@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom";
 import React from "react";
-import type { WorkBook } from "xlsx";
+import type { CellObject, WorkBook } from "xlsx";
 import type { ArchiverDataPoint, DBRType } from "../data-access/interface";
 import type { ArchivedPV, ArchivedSample } from "./support/archiverReplies";
 import {
@@ -78,7 +78,7 @@ const archivedCurrent = (raw: ArchiverReply, changes: Partial<ArchivedPV> = {}):
 });
 
 const plotNamed = async (name: string, optimize = false) => {
-  const plotPVs = require("../use-cases/PlotPVs").default as typeof import("../use-cases/PlotPVs").default;
+  const plotPVs = (require("../use-cases/PlotPVs") as typeof import("../use-cases/PlotPVs")).default;
   plotPVs.plotPV({ name, optimize, diff: false, bins: optimize ? 5 : undefined });
   await settle();
 };
@@ -89,7 +89,7 @@ const plot = async (pv: ArchivedPV, optimize = false) => {
 };
 
 const search = async () => {
-  const queryPVs = require("../use-cases/QueryPVs").default as typeof import("../use-cases/QueryPVs").default;
+  const queryPVs = (require("../use-cases/QueryPVs") as typeof import("../use-cases/QueryPVs")).default;
   const done = queryPVs("FAKE:*");
   await settle();
   await done;
@@ -124,7 +124,7 @@ const drawnLabels = () => {
 
 const openPreview = async () => {
   const { Provider } = require("react-redux") as typeof import("react-redux");
-  const Entries = require("../components/Entries").default as React.ComponentType;
+  const Entries = (require("../components/Entries") as { default: React.ComponentType }).default;
   ui.render(
     <Provider store={app.store}>
       <Entries />
@@ -169,7 +169,7 @@ beforeEach(async () => {
   jest.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
   document.body.style.padding = "0px";
   app = loadApp();
-  ui = require("@testing-library/react");
+  ui = require("@testing-library/react") as typeof ui;
   chart = app.mountChart();
   await app.control.updateStartAndEnd(FIXED_NOW);
   await app.control.updateRef(FIXED_NOW);
@@ -504,14 +504,14 @@ describe("metadata replies", () => {
       const { utils } = require("xlsx") as typeof import("xlsx");
       const [header] = utils.sheet_to_json<string[]>(workbook.Sheets["Sheet Info"], { header: 1 });
       const cell = utils.encode_cell({ r: 1, c: header.indexOf("NELM") });
-      expect(workbook.Sheets["Sheet Info"][cell].v).toBe(elements);
+      expect((workbook.Sheets["Sheet Info"][cell] as CellObject).v).toBe(elements);
     });
   });
 
   describe("known bug: a PV that is disconnected loses its unit and precision", () => {
     it("uses the PV name as the axis and shows no decimals", async () => {
       await plot(archivedCurrent(oneSample, { metadata: metadataWhileDisconnected(CURRENT) }));
-      expect(app.store.getState().chart.dataAxis.slice(-1)[0].id).toBe(CURRENT);
+      expect(app.store.getState().chart.dataAxis.slice(-1)).toMatchObject([{ id: CURRENT }]);
       expect(drawnLabels()).toEqual(["10", "10", "10"]);
     });
   });
