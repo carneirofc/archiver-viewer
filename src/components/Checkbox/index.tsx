@@ -8,7 +8,6 @@ interface CheckboxProps {
   onClick(e: React.MouseEvent): any;
 }
 
-// eslint-disable-next-line react/prop-types
 const Checkbox: React.FC<CheckboxProps> = ({ checked, text, tooltip, onClick }) => {
   const handleClick = (e: React.MouseEvent) => {
     onClick(e);

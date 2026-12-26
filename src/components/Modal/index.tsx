@@ -5,7 +5,6 @@ interface ModalProps {
   visible: boolean;
   bgOnClick?: () => void;
 }
-// eslint-disable-next-line react/prop-types
 const Modal: React.FC<ModalProps> = ({ visible, children, bgOnClick }) => {
   const [opacity, setOpacity] = useState(0);
 
