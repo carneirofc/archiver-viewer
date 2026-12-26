@@ -1,4 +1,3 @@
-/* eslint-disable radix */
 import PlotPVs, { PlotPVParams } from "./interface";
 import control from "../../entities/Chart";
 import archInterface from "../../data-access";

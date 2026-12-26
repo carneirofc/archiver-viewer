@@ -1,4 +1,3 @@
-/* eslint-disable radix */
 
 import archInterface from "../../data-access";
 import chartUtils, { DefaultBinSize } from "../../utility/chartUtils";

@@ -236,17 +236,17 @@ Open <https://127.0.0.1:8080> and accept the self-signed certificate. The develo
 
 ### Commands
 
-| Command                              | Effect                                                                                                     |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `pnpm start`                         | Starts the development server with HTTPS on port 8080                                                      |
-| `pnpm run build`                     | Builds the site into `build`                                                                               |
-| `pnpm test`                          | Runs the unit and integration tests                                                                        |
-| `pnpm test --coverage`               | Also writes a coverage report to `coverage`                                                                |
-| `pnpm run e2e`                       | Runs the browser tests on `build`                                                                          |
-| `pnpm run e2e:compare-release 1.5.2` | Compares `build` with a released version                                                                   |
-| `pnpm run typecheck`                 | Checks the types of the application and its unit tests                                                     |
-| `pnpm run e2e:typecheck`             | Checks the types of the browser tests                                                                      |
-| `pnpm run lint`                      | Checks `src/lib` only. Issue [#11](https://github.com/carneirofc/archiver-viewer/issues/11) will extend it |
+| Command                              | Effect                                                                 |
+| ------------------------------------ | ---------------------------------------------------------------------- |
+| `pnpm start`                         | Starts the development server with HTTPS on port 8080                  |
+| `pnpm run build`                     | Builds the site into `build`                                           |
+| `pnpm test`                          | Runs the unit and integration tests                                    |
+| `pnpm test --coverage`               | Also writes a coverage report to `coverage`                            |
+| `pnpm run e2e`                       | Runs the browser tests on `build`                                      |
+| `pnpm run e2e:compare-release 1.5.2` | Compares `build` with a released version                               |
+| `pnpm run typecheck`                 | Checks the types of the application and its unit tests                 |
+| `pnpm run e2e:typecheck`             | Checks the types of the browser tests                                  |
+| `pnpm run lint`                      | Finds code problems. Existing ones are recorded, so only new ones fail |
 
 `pnpm start` and `pnpm run build` change the version in `src/components/Footer/index.tsx`. Do not commit that change.
 
@@ -266,6 +266,16 @@ Open <https://127.0.0.1:8080> and accept the self-signed certificate. The develo
 | `scripts`         | Release comparison, test server and test summary             |
 | `nginx`           | Web server settings of the `Dockerfile` image                |
 | `.github/next`    | Preview image, release notes and evidence                    |
+
+### Linting
+
+The problems that existed when linting started are counted in `eslint-suppressions.json`, by file and rule. A new problem fails, and so does a count that is too high, so lower it after fixing one:
+
+```bash
+pnpm exec eslint . --prune-suppressions
+```
+
+[pre-commit](https://pre-commit.com/) can format and lint the changed files before each commit. Turn it on with `pre-commit install`.
 
 ### Tests
 
@@ -289,13 +299,15 @@ pnpm run e2e:compare-release 1.5.2
 
 This needs Docker or Podman to extract the site from the released image. It runs the same browser tests on the release and on `build`, then compares their screens pixel by pixel. Run `pnpm run build` first.
 
+A test for a bug that the release still has must fail on the release and pass on `build`. Mark it with `test.fail`, as in [viewDataSpecialValues.spec.ts](./e2e/viewDataSpecialValues.spec.ts).
+
 ### Continuous integration
 
-| Workflow                                       | Runs on                           | What it does                                                                                                                |
-| ---------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| [test.yml](./.github/workflows/test.yml)       | Pull requests, pushes to `master` | Checks types, runs the tests with coverage, builds, and compares the build with v1.5.2. The reports are attached to the run |
-| [next.yml](./.github/workflows/next.yml)       | Pushes to `next`                  | Does the same checks, then publishes the container and a prerelease                                                         |
-| [publish.yml](./.github/workflows/publish.yml) | New releases, but not previews    | Builds and pushes the image of the original project                                                                         |
+| Workflow                                       | Runs on                           | What it does                                                                                                                       |
+| ---------------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| [test.yml](./.github/workflows/test.yml)       | Pull requests, pushes to `master` | Lints, checks types, runs the tests with coverage, builds, and compares the build with v1.5.2. The reports are attached to the run |
+| [next.yml](./.github/workflows/next.yml)       | Pushes to `next`                  | Does the same checks, then publishes the container and a prerelease                                                                |
+| [publish.yml](./.github/workflows/publish.yml) | New releases, but not previews    | Builds and pushes the image of the original project                                                                                |
 
 A preview is published only if its tests and the comparison with v1.5.2 pass. Each one carries its evidence: the release page shows screens of both versions and a test summary, and `archiver-viewer-1.6.0-next.N-evidence.zip` has all screenshots, the browser reports and the coverage report.
 

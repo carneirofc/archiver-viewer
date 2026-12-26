@@ -6,3 +6,5 @@ package.json
 package-lock.json
 public
 package-lock.json
+eslint-suppressions.json
+pnpm-lock.yaml
