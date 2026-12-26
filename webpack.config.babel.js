@@ -1,4 +1,3 @@
-/* eslint-disable camelcase */
 import path from "path";
 import HtmlWebpackPlugin from "html-webpack-plugin";
 import CompressionPlugin from "compression-webpack-plugin";

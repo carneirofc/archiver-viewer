@@ -17,7 +17,6 @@ export const addToDataAxis = {
   reducer(state: ChartState, action: any): void {
     state.dataAxis.push(action.payload);
   },
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
   prepare(data: any) {
     return {
       payload: {
