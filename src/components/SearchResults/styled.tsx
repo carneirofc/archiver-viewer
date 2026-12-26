@@ -49,7 +49,6 @@ export const Table = styled.table`
 `;
 
 export const TableRow = styled.tr<{ $bg?: string; $bg_hover?: string }>`
-
   ${({ $bg }) => ($bg ? `background-color: ${$bg};` : "")};
   &:hover {
     ${({ $bg_hover }) => ($bg_hover ? `background-color: ${$bg_hover};` : "")};

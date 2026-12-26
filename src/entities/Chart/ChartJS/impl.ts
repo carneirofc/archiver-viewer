@@ -26,7 +26,7 @@ class ChartJSControllerImpl implements ChartJSController {
   getDatasets(): { metadata: DatasetInfo; data: ArchiverDataPoint[] }[] {
     const content: { metadata: DatasetInfo; data: ArchiverDataPoint[] }[] = [];
 
-    if(this.chart.data.datasets!=null){
+    if (this.chart.data.datasets != null) {
       for (let i = 0; i < this.chart.data.datasets.length; i++) {
         const { label, data } = this.chart.data.datasets[i];
         const metadata = this.getDatasetSettings(label);
@@ -66,7 +66,7 @@ class ChartJSControllerImpl implements ChartJSController {
 
     if (Math.abs(value * Math.pow(10, 3)) <= 1 || Math.abs(value) > Math.pow(10, 3)) {
       displayValue = value.toExponential(precision);
-    }else{
+    } else {
       displayValue = value.toFixed(precision);
     }
 
@@ -82,7 +82,7 @@ class ChartJSControllerImpl implements ChartJSController {
   }
 
   private getDatasetIndexFromName(name: string): number {
-    if(this.chart.data.datasets!=null){
+    if (this.chart.data.datasets != null) {
       for (let i = 0; i < this.chart.data.datasets.length; i++) {
         const dSet = this.chart.data.datasets[i];
         if (dSet && dSet.label === name) {
@@ -335,23 +335,29 @@ class ChartJSControllerImpl implements ChartJSController {
 
     ChartDispatcher.addAxisY(dataAxisSettings);
   }
-  
-  appendDataset(data: any[], optimized: boolean, diffted: boolean, bins: number, color: string|undefined, metadata: ArchiverMetadata): void {
+
+  appendDataset(
+    data: any[],
+    optimized: boolean,
+    diffted: boolean,
+    bins: number,
+    color: string | undefined,
+    metadata: ArchiverMetadata
+  ): void {
     const { pvName, EGU, PREC } = metadata;
     const unit = eguNormalize(EGU, pvName);
     const precision = PREC === 0 || PREC === undefined || PREC === null ? 4 : PREC;
-    
+
     // Parses the data fetched from the archiver the way that the chart's internal classes can plot
-    if(!color || color==="undefined"){
+    if (!color || color === "undefined") {
       color = colorStack.length > 0 ? colorStack.pop() : randomColorGenerator();
-      if(color === undefined){
-        color = randomColorGenerator()
+      if (color === undefined) {
+        color = randomColorGenerator();
       }
-    }else{
+    } else {
       const idx_color = colorStack.indexOf(color);
       delete colorStack[idx_color];
     }
-
 
     // Adds a new vertical axis if no other with the same unit exists
     this.appendDataAxis(unit, precision);
@@ -373,7 +379,7 @@ class ChartJSControllerImpl implements ChartJSController {
       backgroundColor: color,
       borderColor: color,
       visible: true,
-      pv
+      pv,
     };
 
     this.datasets[pvName] = newDatasetInfo;

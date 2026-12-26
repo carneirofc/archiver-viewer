@@ -41,27 +41,27 @@ class PlotPVsImpl implements PlotPVs {
 
     try {
       const res = await archInterface.fetchData(pv, start, end, ref, optimized, diff, bins);
-      
+
       const { data } = res;
 
       const _data = fixOutOfRangeData(data, control.getStart(), control.getEnd());
       control.appendDataset(_data, optimized, diff, bins, color, metadata);
     } catch (e) {
       let msg: string;
-  
+
       if (e instanceof OptimizeDataError) {
         msg = `Failed to retrieve optimized data for ${pv} using optimize_${bins} [${start}, ${end}]`;
         await this.fetchAndInsertPV(pv, false, false, -1, color, metadata);
 
         console.warn(msg);
         StatusDispatcher.Warning("Append PV: Fetch data", msg);
-      }else if (e instanceof DiffDataError) {
+      } else if (e instanceof DiffDataError) {
         msg = `Failed to retrieve diff data for ${pv} using diff [${start}, ${end}]`;
         await this.fetchAndInsertPV(pv, false, false, -1, color, metadata);
 
         console.warn(msg);
         StatusDispatcher.Warning("Append PV: Fetch data", msg);
-      }else {
+      } else {
         msg = `Failed to retrieve data for ${pv} [${start}, ${end}]`;
         console.error(msg);
         StatusDispatcher.Error("Append PV: Fetch data", msg);
@@ -71,7 +71,13 @@ class PlotPVsImpl implements PlotPVs {
     }
   }
 
-  private async appendPV(pv: string, optimize?: boolean, diff?: boolean, bins = DefaultBinSize, color?: string): Promise<void> {
+  private async appendPV(
+    pv: string,
+    optimize?: boolean,
+    diff?: boolean,
+    bins = DefaultBinSize,
+    color?: string
+  ): Promise<void> {
     const metadata = await this.getPVMetadata(pv);
 
     await this.fetchAndInsertPV(pv, optimize, diff, bins, color, metadata);

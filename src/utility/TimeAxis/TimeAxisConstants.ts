@@ -9,7 +9,7 @@ export enum TimeUnits {
   Day = "day",
   Hour = "hour",
   Minute = "minute",
-  Second = "second"
+  Second = "second",
 }
 
 export enum TimeID {

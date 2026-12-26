@@ -38,6 +38,6 @@ export const Message = styled.p`
 `;
 export const Extra = styled.span`
   padding: 5px;
-  font-size: 0.80rem;
+  font-size: 0.8rem;
   font-weight: 400;
 `;

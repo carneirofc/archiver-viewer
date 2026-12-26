@@ -11,17 +11,17 @@ interface ShortcutData {
   keys: string;
 }
 
-const ShortcutInfo: React.FC<ShortcutData> = ({title, keys}) => {
-  return (<S.Item>
+const ShortcutInfo: React.FC<ShortcutData> = ({ title, keys }) => {
+  return (
+    <S.Item>
       <S.ItemData>{title}</S.ItemData>
       <S.ItemData>{keys}</S.ItemData>
-    </S.Item>);
-}
+    </S.Item>
+  );
+};
 
-function showShortcuts(){
-  return Object.entries(SHORTCUTS).map(([item, data]) => (
-    <ShortcutInfo title={data.title} keys={data.keys}/>
-  ));
+function showShortcuts() {
+  return Object.entries(SHORTCUTS).map(([item, data]) => <ShortcutInfo title={data.title} keys={data.keys} />);
 }
 
 const Info: React.FC = () => {

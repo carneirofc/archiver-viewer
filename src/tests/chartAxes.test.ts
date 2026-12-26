@@ -48,7 +48,7 @@ async function openViewer() {
   });
   const axis = (axisId: string) => dataAxes().find(({ id }) => id === axisId);
   const storedAxis = (axisId: string) => store.getState().chart.dataAxis.find(({ id }) => id === axisId);
-  const scale = (axisId: string) => ((chart as unknown) as DrawnChart).scales[axisId];
+  const scale = (axisId: string) => (chart as unknown as DrawnChart).scales[axisId];
   const formatTicks = (axisId: string, values: number[]) =>
     values.map((value, index) => axis(axisId).ticks.callback(value, index, values));
   const label = (datasetIndex: number, yLabel: number) =>
@@ -463,7 +463,7 @@ describe("tooltip mode", () => {
     const { chart, plot } = await openViewer();
     await plot("PV:1");
     await plot("PV:2");
-    const drawn = (chart as unknown) as DrawnChart;
+    const drawn = chart as unknown as DrawnChart;
     const { x, y } = drawn.getDatasetMeta(0).data[1]._model;
     drawn.ctx.__clearEvents();
     drawn.eventHandler({ type: "mousemove", x, y, native: new MouseEvent("mousemove") });

@@ -30,7 +30,7 @@ const readBytes = (blob: Blob) =>
 
 let app: ReturnType<typeof loadApp>;
 
-const saveAs = () => ((require("file-saver") as typeof import("file-saver")).saveAs as unknown) as jest.Mock;
+const saveAs = () => (require("file-saver") as typeof import("file-saver")).saveAs as unknown as jest.Mock;
 const alerts = () =>
   app.store.getState().status.entries.map(({ level, title, message }) => ({ level, title, message }));
 

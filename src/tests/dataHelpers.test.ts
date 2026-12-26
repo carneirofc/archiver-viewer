@@ -382,9 +382,9 @@ describe("tooltip position", () => {
 });
 
 describe("axis lookup", () => {
-  const chart = ({
+  const chart = {
     options: { scales: { yAxes: [{ id: "default" }, { id: "mA" }, { id: "V" }] } },
-  } as unknown) as Chart;
+  } as unknown as Chart;
 
   it("finds the position of an added axis", () => {
     expect(findAxisIndexById(chart, "mA")).toBe(1);

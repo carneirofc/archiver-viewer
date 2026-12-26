@@ -8,30 +8,30 @@ import handlers from "../../controllers/handlers";
 import { RootState } from "../../reducers";
 import { TimeUnits } from "../../utility/TimeAxis/TimeAxisConstants";
 
-interface intervalSelected{
+interface intervalSelected {
   value: number;
   unit: string;
   activate: (active: boolean) => void;
 }
 
-const CustomInterval: React.FC<intervalSelected> = ({value, unit, activate}) => {
+const CustomInterval: React.FC<intervalSelected> = ({ value, unit, activate }) => {
   const [time, setValue] = useState(value);
   const [unitInput, setUnitInput] = useState(unit);
 
-  function handleSubmit(evt: React.KeyboardEvent){
-    if(isNaN(time)){
+  function handleSubmit(evt: React.KeyboardEvent) {
+    if (isNaN(time)) {
       handlers.updateTimeWindowCustom(1, unit);
-    }else if(evt.key === "Enter"){
+    } else if (evt.key === "Enter") {
       handlers.updateTimeWindowCustom(time, unitInput);
     }
     activate(false);
-  };
+  }
 
-  function handleChange(evt: React.ChangeEvent<HTMLSelectElement>){
+  function handleChange(evt: React.ChangeEvent<HTMLSelectElement>) {
     setUnitInput(evt.target.value);
     handlers.updateTimeWindowCustom(time, evt.target.value);
     activate(false);
-  };
+  }
 
   useEffect(() => {
     setValue(value);
@@ -52,25 +52,20 @@ const CustomInterval: React.FC<intervalSelected> = ({value, unit, activate}) => 
         step="1"
         min="0"
         onChange={(evt) => setValue(parseInt(evt.target.value))}
-        onKeyDown={handleSubmit}/>
-      <S.UnitInput
-        value={unitInput}
-        onChange={handleChange}>
-        {
-          Object.entries(TimeUnits).map(([key, value]) => {
-            let unitShort = value[0];
-            if(key == 'Year' || key == 'Month'){
-              unitShort = unitShort.toUpperCase();
-            }
-            return(
-              <S.opt value={value}>{unitShort}</S.opt>
-            );
-          })
-        }
+        onKeyDown={handleSubmit}
+      />
+      <S.UnitInput value={unitInput} onChange={handleChange}>
+        {Object.entries(TimeUnits).map(([key, value]) => {
+          let unitShort = value[0];
+          if (key == "Year" || key == "Month") {
+            unitShort = unitShort.toUpperCase();
+          }
+          return <S.opt value={value}>{unitShort}</S.opt>;
+        })}
       </S.UnitInput>
     </S.IntervalWrapper>
   );
-}
+};
 
 const Intervals: React.FC = () => {
   const windowTime = useSelector(({ chart: { windowTime } }: RootState) => windowTime);
@@ -80,15 +75,19 @@ const Intervals: React.FC = () => {
   return (
     <S.IntervalsWarpper>
       {chartUtils.timeAxisPreferences.map((val, idx) => (
-        <S.IntervalsItem onClick={() => handleUpdateWindowTime(val.id)} key={idx} pushed={intervalAct?val.id === windowTime:false}>
+        <S.IntervalsItem
+          onClick={() => handleUpdateWindowTime(val.id)}
+          key={idx}
+          pushed={intervalAct ? val.id === windowTime : false}
+        >
           {val.text}
         </S.IntervalsItem>
       ))}
       <CustomInterval
-        value={
-          parseInt(chartUtils.timeAxisPreferences[windowTime].text)}
+        value={parseInt(chartUtils.timeAxisPreferences[windowTime].text)}
         unit={chartUtils.timeAxisPreferences[windowTime].totalUnit}
-        activate={setIntervalAct}/>
+        activate={setIntervalAct}
+      />
     </S.IntervalsWarpper>
   );
 };

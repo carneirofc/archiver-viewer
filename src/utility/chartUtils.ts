@@ -60,8 +60,7 @@ Chart.Tooltip.positioners.cursor = function (chartElements, coordinates) {
   return reboundTooltip(coordinates.x, coordinates.y, this, 0);
 };
 
-
-function getMilliseconds(value: number, unit: string): number{
+function getMilliseconds(value: number, unit: string): number {
   let timeMilliseconds;
   switch (unit) {
     case "year":
@@ -91,51 +90,51 @@ function getMilliseconds(value: number, unit: string): number{
   return timeMilliseconds;
 }
 
-function getUnit(value?: number, unit?: string, windowTime?: number){
-  let stepUnit = 'hour';
-  if(!windowTime){
+function getUnit(value?: number, unit?: string, windowTime?: number) {
+  let stepUnit = "hour";
+  if (!windowTime) {
     switch (unit) {
       case "year":
-        stepUnit = 'month';
+        stepUnit = "month";
         break;
       case "month":
-        stepUnit = 'day';
+        stepUnit = "day";
         break;
       case "week":
-        stepUnit = 'day';
+        stepUnit = "day";
         break;
       case "day":
-        stepUnit = 'hour';
+        stepUnit = "hour";
         break;
       case "hour":
-        if(value>=4){
-          stepUnit = 'hour';
-        }else{
-          stepUnit = 'minute';
+        if (value >= 4) {
+          stepUnit = "hour";
+        } else {
+          stepUnit = "minute";
         }
         break;
       case "minute":
-        if(value>=10){
-          stepUnit = 'minute';
-        }else{
-          stepUnit = 'second';
+        if (value >= 10) {
+          stepUnit = "minute";
+        } else {
+          stepUnit = "second";
         }
         break;
       case "second":
-        stepUnit = 'second';
+        stepUnit = "second";
         break;
       default:
         throw `Unit conversion not impplemented`;
     }
-  }else{
+  } else {
     stepUnit = TIME_AXIS_PREFERENCES[windowTime].unit;
   }
   return stepUnit;
 }
 
-function getUnitStepSize(value?: number, unit?: string, windowTime?: number){
+function getUnitStepSize(value?: number, unit?: string, windowTime?: number) {
   let unitStepSize = 1;
-  if(!windowTime){
+  if (!windowTime) {
     switch (unit) {
       case "year":
         unitStepSize = 2;
@@ -147,23 +146,23 @@ function getUnitStepSize(value?: number, unit?: string, windowTime?: number){
         unitStepSize = 2;
         break;
       case "day":
-        if(value>=2.5){
+        if (value >= 2.5) {
           unitStepSize = 12;
-        }else{
+        } else {
           unitStepSize = 3;
         }
         break;
       case "hour":
-        if(value>=4){
+        if (value >= 4) {
           unitStepSize = 2;
-        }else{
+        } else {
           unitStepSize = 15;
         }
         break;
       case "minute":
-        if(value>=10){
+        if (value >= 10) {
           unitStepSize = 3;
-        }else{
+        } else {
           unitStepSize = 15;
         }
         break;
@@ -173,19 +172,19 @@ function getUnitStepSize(value?: number, unit?: string, windowTime?: number){
       default:
         throw `Unit conversion not impplemented`;
     }
-  }else{
+  } else {
     unitStepSize = TIME_AXIS_PREFERENCES[windowTime].unitStepSize;
   }
   return unitStepSize;
 }
 
-function millisecondsToValUnit(milliseconds: number):Array<string>{
+function millisecondsToValUnit(milliseconds: number): Array<string> {
   let unit = " ";
   let val = 1;
   let flag = 0;
   Object.entries(TimeUnits).map(([key, value]) => {
-    let tempVal = (milliseconds/getMilliseconds(1, value));
-    if(tempVal >= 1 && flag != 1){
+    let tempVal = milliseconds / getMilliseconds(1, value);
+    if (tempVal >= 1 && flag != 1) {
       unit = value;
       val = tempVal;
       flag = 1;
@@ -204,5 +203,5 @@ export default {
   getMilliseconds,
   getUnit,
   millisecondsToValUnit,
-  getUnitStepSize
+  getUnitStepSize,
 };

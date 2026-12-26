@@ -3,10 +3,11 @@ import { DataAccess, ArchiverData, ArchiverMetadataPoint, ArchiverDataPoint, Arc
 import { DataAccessError, OptimizeDataError, InvalidParameterError } from "../utility/errors";
 import control from "../entities/Chart";
 
-export const ipRegExp = /https?\/((?:(?:2(?:[0-4][0-9]|5[0-5])|[0-1]?[0-9]?[0-9])\.){3}(?:(?:2([0-4][0-9]|5[0-5])|[0-1]?[0-9]?[0-9])))\//;
+export const ipRegExp =
+  /https?\/((?:(?:2(?:[0-4][0-9]|5[0-5])|[0-1]?[0-9]?[0-9])\.){3}(?:(?:2([0-4][0-9]|5[0-5])|[0-1]?[0-9]?[0-9])))\//;
 export const defaultHost = "ais-eng-srv-ca.cnpem.br";
 
-export class ArchiverDataAccess implements DataAccess{
+export class ArchiverDataAccess implements DataAccess {
   private url: string;
   private BYPASS_URL: string;
   private GET_DATA_URL: string;
@@ -74,7 +75,7 @@ export class ArchiverDataAccess implements DataAccess{
     if (pv === undefined) {
       throw new InvalidParameterError("PV name is undefined");
     }
-    
+
     for (const appliance of this.APPLIANCES) {
       const jsonurl = `${appliance}/retrieval/bpl/getMetadata?pv=${pv}`;
       const data = await this.fetchMetadataFromAppliance(jsonurl);
@@ -118,14 +119,14 @@ export class ArchiverDataAccess implements DataAccess{
           x,
           y,
           severity,
-          status
+          status,
         });
       }
     });
     return outData;
   }
 
-  private async getDataInArchiver(selectedDate: Date, pv: string){
+  private async getDataInArchiver(selectedDate: Date, pv: string) {
     const interval = 100;
     const startInt = new Date(control.getRefDiff().getTime() - interval);
     const endInt = new Date(control.getRefDiff().getTime() + interval);
@@ -137,16 +138,16 @@ export class ArchiverDataAccess implements DataAccess{
     return valueComp;
   }
 
-  private getDataInArray(selectedDate: Date, dataArray: ArchiverDataPoint[]): number{
+  private getDataInArray(selectedDate: Date, dataArray: ArchiverDataPoint[]): number {
     let valueComp = 0;
     let closestDate = selectedDate.getTime();
 
-    dataArray.map((point) =>{
-      let dateDiff = (selectedDate.getTime() - point.x.getTime());
-      if(dateDiff < 0){
+    dataArray.map((point) => {
+      let dateDiff = selectedDate.getTime() - point.x.getTime();
+      if (dateDiff < 0) {
         dateDiff *= -1;
       }
-      if(closestDate > dateDiff){
+      if (closestDate > dateDiff) {
         closestDate = dateDiff;
         valueComp = point.y;
       }
@@ -154,37 +155,42 @@ export class ArchiverDataAccess implements DataAccess{
     return valueComp;
   }
 
-  private async getClosestDate(pv: string, dataArray: ArchiverDataPoint[]): Promise<number>{
-
+  private async getClosestDate(pv: string, dataArray: ArchiverDataPoint[]): Promise<number> {
     let selectedDate = new Date();
     let valueComp = 0;
 
-    if (control.getRefDiff() !== undefined){
+    if (control.getRefDiff() !== undefined) {
       selectedDate = new Date(control.getRefDiff());
     }
 
-    if (selectedDate >= control.getStart() &&
-      selectedDate <= control.getEnd()){
-        valueComp = this.getDataInArray(selectedDate, dataArray);
-    }else{
+    if (selectedDate >= control.getStart() && selectedDate <= control.getEnd()) {
+      valueComp = this.getDataInArray(selectedDate, dataArray);
+    } else {
       valueComp = await this.getDataInArchiver(selectedDate, pv);
     }
 
     return valueComp;
   }
 
-  private async differentiateData(pv: string, diffData: ArchiverDataPoint[]): Promise<ArchiverDataPoint[]>{
-
+  private async differentiateData(pv: string, diffData: ArchiverDataPoint[]): Promise<ArchiverDataPoint[]> {
     let valueComp = await this.getClosestDate(pv, diffData);
 
-    diffData.map((point) =>{
+    diffData.map((point) => {
       point.y = point.y - valueComp;
     });
 
     return diffData;
   }
 
-  async fetchData(pv: string, from: Date, to: Date, ref?: Date, isOptimized?: boolean, diff?: boolean, bins?: number): Promise<ArchiverData> {
+  async fetchData(
+    pv: string,
+    from: Date,
+    to: Date,
+    ref?: Date,
+    isOptimized?: boolean,
+    diff?: boolean,
+    bins?: number
+  ): Promise<ArchiverData> {
     let finalData = null;
     if (from === undefined || to === undefined) {
       return null;
@@ -213,13 +219,13 @@ export class ArchiverDataAccess implements DataAccess{
           data = data.replace(/(NaN)/g, '"$1"');
           data = JSON.parse(data);
           return data;
-        }
+        },
       })
       .then((res) => {
         if (res.status !== 200) {
           throw new DataAccessError(`Request ${jsonurl} return invalid status code ${res}`);
         }
-	      if (isOptimized && (res.data.length === 0 || (res.data[0].data.length === 0))) {
+        if (isOptimized && (res.data.length === 0 || res.data[0].data.length === 0)) {
           throw new OptimizeDataError(pv, bins, jsonurl);
         }
         if (res.data.length === 0) {
@@ -230,12 +236,12 @@ export class ArchiverDataAccess implements DataAccess{
         return res.data[0];
       });
     finalData = this.parseData(res.data);
-    if(diff == true){
+    if (diff == true) {
       finalData = await this.differentiateData(pv, finalData);
     }
     return {
       meta: res.meta,
-      data: finalData
+      data: finalData,
     };
   }
 }

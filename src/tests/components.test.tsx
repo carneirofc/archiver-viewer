@@ -54,9 +54,11 @@ const withBareNumberWords = (body: unknown) => JSON.stringify(body).replace(/"(N
 const archive = (...pvs: ArchivedPV[]) =>
   app.archiver.handle(({ url }) => {
     const requested = new URL(url).searchParams.get("pv").replace(/^optimized_\d+\((.*)\)$/, "$1");
-    const { name, points = [rawPoint("2024-03-10T14:55:00.000Z", 1)], metadata } = pvs.find(
-      (pv) => pv.name === requested
-    );
+    const {
+      name,
+      points = [rawPoint("2024-03-10T14:55:00.000Z", 1)],
+      metadata,
+    } = pvs.find((pv) => pv.name === requested);
     return url.includes("getMetadata")
       ? { body: rawMetadata(name, metadata) }
       : { body: withBareNumberWords(rawData(name, points)) };

@@ -41,7 +41,7 @@ const Series: React.FC = () => {
     }
 
     const val = parseFloat(yMaxState);
-    if(!isNaN(val)){
+    if (!isNaN(val)) {
       ChartController.setAxisYMax(id, val);
     }
   };

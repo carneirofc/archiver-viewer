@@ -645,7 +645,7 @@ describe("server date", () => {
 
   async function openWithServerDate() {
     const viewer = await openViewer();
-    ((viewer.control as unknown) as { serverDateEnabled: boolean }).serverDateEnabled = true;
+    (viewer.control as unknown as { serverDateEnabled: boolean }).serverDateEnabled = true;
     return viewer;
   }
 

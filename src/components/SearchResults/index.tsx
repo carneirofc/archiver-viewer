@@ -51,7 +51,7 @@ const SearchResults: React.FC = () => {
     const selectedPVs: { name: string; optimize: boolean; diff: boolean }[] = [];
     for (const e in results) {
       if (results[e].selected) {
-        selectedPVs.push({ name: e, optimize: results[e].optimize, diff: results[e].diff});
+        selectedPVs.push({ name: e, optimize: results[e].optimize, diff: results[e].diff });
       }
     }
     handlers.plotSelectedPVs(selectedPVs);

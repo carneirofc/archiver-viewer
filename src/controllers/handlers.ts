@@ -4,7 +4,7 @@ import { StackActionEnum } from "../entities/Chart/StackAction/constants";
 import QueryPVs from "../use-cases/QueryPVs";
 import PlotPVs from "../use-cases/PlotPVs";
 import ExportDataset from "../use-cases/ExportDataset";
-import { StatusDispatcher, ShortcutsDispatcher} from "../utility/Dispatchers";
+import { StatusDispatcher, ShortcutsDispatcher } from "../utility/Dispatchers";
 import { TimeUnits } from "../utility/TimeAxis/TimeAxisConstants";
 
 async function exportAsXlsx(): Promise<void> {
@@ -19,23 +19,22 @@ async function onChangeDateHandler(date: Date): Promise<void> {
 
   await control.updateStartAndEnd(newDate);
 
-  try{
+  try {
     control.updateAllPlots(true);
     control.updateTimeAxis();
-  }catch(e){
-    console.log("Error")
+  } catch (e) {
+    console.log("Error");
   }
 }
 
 async function onChangeSelectedTime(date: Date): Promise<void> {
-
   await control.setRefDiff(date);
 
-  try{
+  try {
     control.updateAllPlots(true);
     control.updateTimeAxis();
-  }catch(e){
-    console.log("Error")
+  } catch (e) {
+    console.log("Error");
   }
 }
 
@@ -45,7 +44,7 @@ async function onChangeSelectedTime(date: Date): Promise<void> {
 function updateTimeWindow(timeId: number): void {
   control.undoStackPush({
     action: StackActionEnum.CHANGE_WINDOW_TIME,
-    windowTime: control.getWindowTime()
+    windowTime: control.getWindowTime(),
   });
   control.updateTimeWindow(timeId);
 }
@@ -53,7 +52,7 @@ function updateTimeWindow(timeId: number): void {
 function updateTimeWindowCustom(value: number, unit: string): void {
   control.undoStackPush({
     action: StackActionEnum.CHANGE_WINDOW_TIME,
-    windowTime: 19
+    windowTime: 19,
   });
   control.updateTimeWindowCustom(value, unit);
 }
@@ -90,11 +89,11 @@ async function backTimeWindow(): Promise<any> {
 
     await control.updateStartAndEnd(new Date(date.getTime() - milliseconds));
 
-    try{
+    try {
       control.updateTimeAxis();
       control.updateAllPlots(true);
-    }catch(e){
-      console.log("Chart Error")
+    } catch (e) {
+      console.log("Chart Error");
     }
   }
 }
@@ -124,7 +123,7 @@ async function queryPVsRetrieval(val: string): Promise<void> {
   QueryPVs(val);
 }
 
-function plotSelectedPVs(pvs: { name: string; optimize: boolean, diff: boolean }[]): void {
+function plotSelectedPVs(pvs: { name: string; optimize: boolean; diff: boolean }[]): void {
   PlotPVs.plot(pvs);
 }
 
@@ -290,7 +289,7 @@ async function undoHandler(): Promise<void> {
           action: StackActionEnum.APPEND_PV,
           pv: undo.pv,
           optimized,
-          diff
+          diff,
         });
         control.removeDataset(index, true);
         break;
@@ -359,7 +358,7 @@ async function redoHandler(): Promise<void> {
         break;
 
       case StackActionEnum.APPEND_PV:
-        PlotPVs.plotPV({ name: redo.pv, optimize: redo.optimized, diff: redo.diff});
+        PlotPVs.plotPV({ name: redo.pv, optimize: redo.optimized, diff: redo.diff });
         break;
 
       case StackActionEnum.CHANGE_WINDOW_TIME:
@@ -427,5 +426,5 @@ export default {
   exportAsXlsx,
   undoHandler,
   redoHandler,
-  updateReferenceTime
+  updateReferenceTime,
 };

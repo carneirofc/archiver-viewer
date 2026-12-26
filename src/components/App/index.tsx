@@ -1,5 +1,5 @@
 import React from "react";
-import useEventListener from '@use-it/event-listener'
+import useEventListener from "@use-it/event-listener";
 import { ShortcutsDispatcher } from "../../utility/Dispatchers";
 import LineChart from "../LineChart";
 import Controls from "../Controls";
@@ -14,18 +14,16 @@ import AlertDisplay from "../AlertDisplay";
 import Footer from "../Footer";
 import * as S from "./styled";
 
-
 const App: React.FC = () => {
-
-  function keyDownRegister( keyObj: any ) {
+  function keyDownRegister(keyObj: any) {
     ShortcutsDispatcher.KeyPress(keyObj.key);
   }
-  function keyUpRegister( keyObj: any ) {
+  function keyUpRegister(keyObj: any) {
     ShortcutsDispatcher.KeyRelease(keyObj.key);
   }
 
-  useEventListener('keydown', keyDownRegister);
-  useEventListener('keyup', keyUpRegister);
+  useEventListener("keydown", keyDownRegister);
+  useEventListener("keyup", keyUpRegister);
 
   return (
     <S.AppLayout>

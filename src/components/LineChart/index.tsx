@@ -17,17 +17,17 @@ import { TIME_AXIS_PREFERENCES } from "../../lib/timeAxisPreferences";
 
 const mapStateToProps = (state: RootState) => {
   const { autoScroll, zooming, singleTooltip } = state.chart;
-  const {stKey, ndKey} = state.shortcuts;
+  const { stKey, ndKey } = state.shortcuts;
   return {
     autoScroll: autoScroll,
     isZooming: zooming,
     singleTooltip: singleTooltip,
     stKey: stKey,
-    ndKey: ndKey
+    ndKey: ndKey,
   };
 };
 
-class ChartMod extends Chart{
+class ChartMod extends Chart {
   getElementsAtXAxis: (e: any) => Array<{}>;
 }
 
@@ -63,7 +63,7 @@ class LineChart extends Component<LineChartProps, LineChartStates> {
         zoomBoxVisible: true,
         zoomBoxWidth: 0,
         zoomTime1,
-        zoomTime2: null
+        zoomTime2: null,
       });
     }
   };
@@ -75,7 +75,7 @@ class LineChart extends Component<LineChartProps, LineChartStates> {
         isDragging: true,
         dragOffsetX: evt.offsetX,
         dragStartTime: control.getStart(),
-        dragEndTime: control.getEnd()
+        dragEndTime: control.getEnd(),
       },
       () => this.setZoomBoxInitialState(evt)
     );
@@ -94,7 +94,7 @@ class LineChart extends Component<LineChartProps, LineChartStates> {
       zoomBoxLeft: x,
       zoomBoxTop: top,
       zoomBoxWidth: w,
-      zoomBoxHeight: height
+      zoomBoxHeight: height,
     });
   };
 
@@ -189,7 +189,7 @@ class LineChart extends Component<LineChartProps, LineChartStates> {
         action: StackActionEnum.ZOOM,
         startTime: control.getStart(),
         endTime: control.getEnd(),
-        windowTime: control.getWindowTime()
+        windowTime: control.getWindowTime(),
       });
 
       // Checks which zoom times should be used as start time or end time
@@ -232,8 +232,8 @@ class LineChart extends Component<LineChartProps, LineChartStates> {
   };
 
   distanceAxisClick = (coordAxis: Array<number>, coordClick: Array<number>) => {
-    return Math.sqrt(((coordAxis[0]-coordClick[0])**2) + ((coordAxis[1]-coordClick[1])**2))
-  }
+    return Math.sqrt((coordAxis[0] - coordClick[0]) ** 2 + (coordAxis[1] - coordClick[1]) ** 2);
+  };
 
   getNearestXAxis = (evt: any) => {
     let activePoints: any = this.chart.getElementsAtXAxis(evt);
@@ -246,92 +246,86 @@ class LineChart extends Component<LineChartProps, LineChartStates> {
     activePoints.map((axis: any) => {
       coordAxis = [axis._model.x, axis._model.y];
       distDataset = this.distanceAxisClick(coordAxis, coordClick);
-      if(nearestDist > distDataset){
+      if (nearestDist > distDataset) {
         nearestDist = distDataset;
         nearestDataset = axis._datasetIndex;
       }
-    })
+    });
     return nearestDataset;
-  }
+  };
 
   removeAxis = async (evt: any) => {
     const datasetIndex = this.getNearestXAxis(evt);
     control.removeDataset(datasetIndex);
-  }
+  };
 
   setInvisible = async (evt: any) => {
     const datasetIndex = this.getNearestXAxis(evt);
     control.hideDatasetByIndex(datasetIndex);
-  }
+  };
 
   setDiff = async (evt: any) => {
     const datasetIndex = this.getNearestXAxis(evt);
     const dataset = control.getDatasets();
     const label = dataset[datasetIndex].metadata.label;
-    await ChartController.setDatasetDiff(
-      label, !dataset[datasetIndex].metadata.pv.diff);
-  }
+    await ChartController.setDatasetDiff(label, !dataset[datasetIndex].metadata.pv.diff);
+  };
 
   setOptimized = async (evt: any) => {
     const datasetIndex = this.getNearestXAxis(evt);
     const dataset = control.getDatasets();
     const label = dataset[datasetIndex].metadata.label;
-    await ChartController.setDatasetOptimized(
-      label, !dataset[datasetIndex].metadata.pv.optimized);
-  }
+    await ChartController.setDatasetOptimized(label, !dataset[datasetIndex].metadata.pv.optimized);
+  };
 
-  getTimePoint = async () =>{
-    const {dragOffsetX} = this.state;
+  getTimePoint = async () => {
+    const { dragOffsetX } = this.state;
     // let windowTime = control.getWindowTime();
     // let ms = chartUtils.timeAxisPreferences[windowTime].milliseconds;
     let ms = control.getIntervalTime();
 
-    let newArea = this.chart.width/(this.chart.chartArea.right - this.chart.chartArea.left);
-    let offsetX = (dragOffsetX - this.chart.chartArea.left)*newArea;
+    let newArea = this.chart.width / (this.chart.chartArea.right - this.chart.chartArea.left);
+    let offsetX = (dragOffsetX - this.chart.chartArea.left) * newArea;
 
-    let timePoint = new Date(control.getStart().getTime() + (offsetX*ms/ this.chart.width));
+    let timePoint = new Date(control.getStart().getTime() + (offsetX * ms) / this.chart.width);
 
     handlers.onChangeSelectedTime(timePoint);
-  }
+  };
 
   handleCanvasClick = async (evt: any) => {
     const { stKey, ndKey } = this.props;
-    if(stKey == 'Control'){
+    if (stKey == "Control") {
       this.getTimePoint();
-    }else if(ndKey == 'Shift' &&
-              (stKey == 'r' || stKey == 'R')){
+    } else if (ndKey == "Shift" && (stKey == "r" || stKey == "R")) {
       this.removeAxis(evt);
-    }else if(ndKey == 'Shift' &&
-              (stKey == 'v' || stKey == 'V')){
+    } else if (ndKey == "Shift" && (stKey == "v" || stKey == "V")) {
       this.setInvisible(evt);
-    }else if(ndKey == 'Shift' &&
-              (stKey == 'd' || stKey == 'D')){
+    } else if (ndKey == "Shift" && (stKey == "d" || stKey == "D")) {
       this.setDiff(evt);
-    }else if(ndKey == 'Shift' &&
-              (stKey == 'f' || stKey == 'F')){
+    } else if (ndKey == "Shift" && (stKey == "f" || stKey == "F")) {
       this.setOptimized(evt);
     }
-  }
+  };
 
   render() {
     const { zoomBoxVisible, zoomBoxHeight, zoomBoxWidth, zoomBoxLeft, zoomBoxTop } = this.state;
     return (
       <S.LineChartWrapper>
-          <canvas
-            id="canvas"
-            ref={this.chartDOMRef}
-            onMouseDown={this.startDragging}
-            onMouseMove={this.doDragging}
-            onMouseUp={this.stopDragging}
-            onClick={this.handleCanvasClick}
-          />
-          <S.ZoomBox
-            $height={zoomBoxHeight}
-            $width={zoomBoxWidth}
-            $top={zoomBoxTop}
-            $left={zoomBoxLeft}
-            $visible={zoomBoxVisible}
-          />
+        <canvas
+          id="canvas"
+          ref={this.chartDOMRef}
+          onMouseDown={this.startDragging}
+          onMouseMove={this.doDragging}
+          onMouseUp={this.stopDragging}
+          onClick={this.handleCanvasClick}
+        />
+        <S.ZoomBox
+          $height={zoomBoxHeight}
+          $width={zoomBoxWidth}
+          $top={zoomBoxTop}
+          $left={zoomBoxLeft}
+          $visible={zoomBoxVisible}
+        />
       </S.LineChartWrapper>
     );
   }

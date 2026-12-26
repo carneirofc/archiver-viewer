@@ -69,10 +69,10 @@ const Entries: React.FC = () => {
     } = datasetInfo;
 
     function showUnit(): string {
-      if(yAxisID  != label){
+      if (yAxisID != label) {
         return yAxisID;
       }
-      return '';
+      return "";
     }
 
     return (
@@ -207,8 +207,8 @@ function RenderDatasetRows(
           !Number.isFinite(y) || !precision || (DBRType != "DBR_SCALAR_DOUBLE" && DBRType != "DBR_SCALAR_FLOAT")
             ? y
             : y > precMax || y < precMin || y < precMin * 10 || y > precMax / 10
-            ? y.toExponential(precision)
-            : y.toFixed(precision);
+              ? y.toExponential(precision)
+              : y.toFixed(precision);
         return (
           <St.TableRow key={x.valueOf()} $bg={SeverityColor(severity)}>
             <St.TableData>{x.toLocaleString()}</St.TableData>

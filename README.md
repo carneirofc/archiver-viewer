@@ -236,18 +236,19 @@ Open <https://127.0.0.1:8080> and accept the self-signed certificate. The develo
 
 ### Commands
 
-| Command                              | Effect                                                                                     |
-| ------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `pnpm start`                         | Starts the development server with HTTPS on port 8080                                      |
-| `pnpm run build`                     | Builds the site into `build`                                                               |
-| `pnpm test`                          | Runs the unit and integration tests                                                        |
-| `pnpm test --coverage`               | Also writes a coverage report to `coverage`                                                |
-| `pnpm run e2e`                       | Runs the browser tests on `build`                                                          |
-| `pnpm run e2e:compare-release 1.5.2` | Compares `build` with a released version                                                   |
-| `pnpm run typecheck`                 | Checks the types of the application and its unit tests                                     |
-| `pnpm run e2e:typecheck`             | Checks the types of the browser tests                                                      |
-| `pnpm run lint`                      | Finds code problems. Existing ones are recorded, so only new ones fail                     |
-| `pnpm run unused`                    | Finds import cycles, and files, exports and packages that nothing uses. Only new ones fail |
+| Command                              | Effect                                                                                      |
+| ------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `pnpm start`                         | Starts the development server with HTTPS on port 8080                                       |
+| `pnpm run build`                     | Builds the site into `build`                                                                |
+| `pnpm test`                          | Runs the unit and integration tests                                                         |
+| `pnpm test --coverage`               | Also writes a coverage report to `coverage`                                                 |
+| `pnpm run e2e`                       | Runs the browser tests on `build`                                                           |
+| `pnpm run e2e:compare-release 1.5.2` | Compares `build` with a released version                                                    |
+| `pnpm run typecheck`                 | Checks the types of the application and its unit tests                                      |
+| `pnpm run e2e:typecheck`             | Checks the types of the browser tests                                                       |
+| `pnpm run format`                    | Formats all files with Prettier. `pnpm run format:check` only reports the ones that need it |
+| `pnpm run lint`                      | Finds code problems. Existing ones are recorded, so only new ones fail                      |
+| `pnpm run unused`                    | Finds import cycles, and files, exports and packages that nothing uses. Only new ones fail  |
 
 `pnpm start` and `pnpm run build` change the version in `src/components/Footer/index.tsx`. Do not commit that change.
 
@@ -267,6 +268,16 @@ Open <https://127.0.0.1:8080> and accept the self-signed certificate. The develo
 | `scripts`         | Release comparison, test server and test summary             |
 | `nginx`           | Web server settings of the `Dockerfile` image                |
 | `.github/next`    | Preview image, release notes and evidence                    |
+
+### Formatting
+
+Run `pnpm run format` before you commit. Pull requests with unformatted files fail.
+
+All files were reformatted in one commit. GitHub leaves it out of the blame view. To do the same locally:
+
+```bash
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
 
 ### Linting
 
@@ -316,11 +327,11 @@ A test for a bug that the release still has must fail on the release and pass on
 
 ### Continuous integration
 
-| Workflow                                       | Runs on                           | What it does                                                                                                                                                            |
-| ---------------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [test.yml](./.github/workflows/test.yml)       | Pull requests, pushes to `master` | Lints, finds import cycles and unused code, checks types, runs the tests with coverage, builds, and compares the build with v1.5.2. The reports are attached to the run |
-| [next.yml](./.github/workflows/next.yml)       | Pushes to `next`                  | Does the same checks, then publishes the container and a prerelease                                                                                                     |
-| [publish.yml](./.github/workflows/publish.yml) | New releases, but not previews    | Builds and pushes the image of the original project                                                                                                                     |
+| Workflow                                       | Runs on                           | What it does                                                                                                                                                                                                                                           |
+| ---------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [test.yml](./.github/workflows/test.yml)       | Pull requests, pushes to `master` | Checks the formatting, lints, finds import cycles and unused code, checks types, runs the tests with coverage, builds, and runs all browser tests on the build and on v1.5.2. The tests run even if a check fails. The reports are attached to the run |
+| [next.yml](./.github/workflows/next.yml)       | Pushes to `next`                  | Does the same checks, then publishes the container and a prerelease                                                                                                                                                                                    |
+| [publish.yml](./.github/workflows/publish.yml) | New releases, but not previews    | Builds and pushes the image of the original project                                                                                                                                                                                                    |
 
 A preview is published only if its tests and the comparison with v1.5.2 pass. Each one carries its evidence: the release page shows screens of both versions and a test summary, and `archiver-viewer-1.6.0-next.N-evidence.zip` has all screenshots, the browser reports and the coverage report.
 

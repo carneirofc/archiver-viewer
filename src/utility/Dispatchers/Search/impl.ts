@@ -1,4 +1,9 @@
-import { SelectSearchResultAction, OptimizeSearchResultAction, actions, DiffSearchResultAction } from "../../../features/search";
+import {
+  SelectSearchResultAction,
+  OptimizeSearchResultAction,
+  actions,
+  DiffSearchResultAction,
+} from "../../../features/search";
 import { SearchDispatcher } from "./interface";
 import store from "../../../store";
 

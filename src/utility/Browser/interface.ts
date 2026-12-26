@@ -27,7 +27,6 @@ export interface ConfigParameters {
   ref?: Date;
 }
 
-
 export interface BrowserInterface {
   updateAddress(settings: Settings): void;
   setCookie(cname: string, cvalue: string, exdays: number): void;

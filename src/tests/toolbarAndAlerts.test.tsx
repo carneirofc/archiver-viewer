@@ -191,7 +191,7 @@ describe("tooltip height", () => {
     }));
     app.handlers.plotSelectedPVs([{ name: "A", optimize: false, diff: false }]);
     await elapse(0);
-    const drawn = (chart as unknown) as DrawnChart;
+    const drawn = chart as unknown as DrawnChart;
     const { x, y } = drawn.getDatasetMeta(0).data[1]._model;
     drawn.eventHandler({ type: "mousemove", x, y, native: new MouseEvent("mousemove") });
     const { y: top, height } = drawn.tooltip._model;

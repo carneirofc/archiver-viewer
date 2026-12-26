@@ -25,6 +25,6 @@ const initialState: ChartState = {
   windowTime: TIME_IDS.MIN_30,
   interval: TIME_AXIS_PREFERENCES[TIME_IDS.MIN_30].milliseconds,
   zooming: false,
-  selectedTime: null
+  selectedTime: null,
 };
 export default initialState;

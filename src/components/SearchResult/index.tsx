@@ -14,7 +14,8 @@ interface SearchResultProps extends SearchResult {
 }
 
 const SearchResult: React.FC<SearchResultProps> = (props: SearchResultProps) => {
-  const { DBRType, PREC, applianceIdentity, hostName, idx, pvName, samplingPeriod, EGU, selected, optimize, diff} = props;
+  const { DBRType, PREC, applianceIdentity, hostName, idx, pvName, samplingPeriod, EGU, selected, optimize, diff } =
+    props;
   const sampleFrequency = 1 / samplingPeriod;
   return (
     <S.TableRow>
@@ -32,10 +33,7 @@ const SearchResult: React.FC<SearchResultProps> = (props: SearchResultProps) => 
         />
       </S.TableData>
       <S.TableData>
-        <Checkbox
-          checked={diff}
-          onClick={() => SearchDispatcher.doSelectDiffResult({ diff: !diff, pvName: pvName })}
-        />
+        <Checkbox checked={diff} onClick={() => SearchDispatcher.doSelectDiffResult({ diff: !diff, pvName: pvName })} />
       </S.TableData>
       <S.TableData>{pvName}</S.TableData>
       <S.TableData>{EGU}</S.TableData>

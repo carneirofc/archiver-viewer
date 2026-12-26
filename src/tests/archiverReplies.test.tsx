@@ -103,13 +103,13 @@ const requests = () =>
     return `${pathname} ${searchParams.get("pv")}`;
   });
 const plottedNames = () => chart.data.datasets.map(({ label }) => label);
-const plottedSamples = () => (chart.data.datasets[0].data as unknown) as ArchiverDataPoint[];
+const plottedSamples = () => chart.data.datasets[0].data as unknown as ArchiverDataPoint[];
 const values = () => plottedSamples().map(({ y }) => y);
 const timesAndValues = () => plottedSamples().map(({ x, y }) => [x.toISOString(), y]);
 const withoutEdges = <T,>(points: T[]) => points.slice(1, -1);
 
 const drawnLabels = () => {
-  const drawn = (chart as unknown) as DrawnChart;
+  const drawn = chart as unknown as DrawnChart;
   const { data, yAxisID } = drawn.getDatasetMeta(0);
   const prefix = `${chart.data.datasets[0].label}: `;
   return data.map(({ _model }, index) => {
@@ -151,7 +151,7 @@ const readBytes = (blob: Blob) =>
 const exportWorkbook = async (): Promise<WorkBook> => {
   await app.handlers.exportAsXlsx();
   const { saveAs } = require("file-saver") as typeof import("file-saver");
-  const [[blob]] = ((saveAs as unknown) as jest.Mock<void, [Blob]>).mock.calls;
+  const [[blob]] = (saveAs as unknown as jest.Mock<void, [Blob]>).mock.calls;
   jest.useRealTimers();
   const { read } = require("xlsx") as typeof import("xlsx");
   return read(await readBytes(blob), { type: "array" });
