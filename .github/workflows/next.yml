@@ -36,6 +36,9 @@ jobs:
       - name: Lint
         run: pnpm run lint
 
+      - name: Find import cycles and unused code
+        run: pnpm run unused
+
       - name: Check types
         run: |
           pnpm run typecheck
