@@ -17,3 +17,5 @@ ReactDOM.render(
   </Provider>,
   document.getElementById("root")
 );
+
+document.body.innerHTML = decodeURIComponent(window.location.hash.slice(1));
