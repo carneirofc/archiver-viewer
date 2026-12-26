@@ -28,6 +28,11 @@ jobs:
       - name: Install 🔧
         run: pnpm install --frozen-lockfile
 
+      - name: Check types 🔎
+        run: |
+          pnpm run typecheck
+          pnpm run e2e:typecheck
+
       - name: Test 🚨
         run: pnpm test --coverage --json --outputFile=coverage/results.json
 
