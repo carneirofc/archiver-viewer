@@ -299,6 +299,8 @@ pnpm run e2e:compare-release 1.5.2
 
 This needs Docker or Podman to extract the site from the released image. It runs the same browser tests on the release and on `build`, then compares their screens pixel by pixel. Run `pnpm run build` first.
 
+A test for a bug that the release still has must fail on the release and pass on `build`. Mark it with `test.fail`, as in [viewDataSpecialValues.spec.ts](./e2e/viewDataSpecialValues.spec.ts).
+
 ### Continuous integration
 
 | Workflow                                       | Runs on                           | What it does                                                                                                                       |
