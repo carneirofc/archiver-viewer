@@ -16,6 +16,24 @@ import Checkbox from "../Checkbox";
 import Modal from "../Modal";
 import { AlarmName, ArchiverDataPoint, SeverityColor, SeverityName } from "../../data-access/interface";
 
+class DataPreviewBoundary extends React.Component<{ onClose: () => void }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div role="alert">
+        <p>Could not show this data.</p>
+        <S.ButtonRed onClick={this.props.onClose}>Fechar</S.ButtonRed>
+      </div>
+    );
+  }
+}
+
 const Entries: React.FC = () => {
   const datasets = useSelector(({ chart: { datasets } }: RootState) => datasets);
 
@@ -84,7 +102,9 @@ const Entries: React.FC = () => {
 
         return (
           <Modal visible bgOnClick={() => setVisible(false)}>
-            {RenderDataset({ label, setVisible })}
+            <DataPreviewBoundary onClose={() => setVisible(false)}>
+              <RenderDataset label={label} setVisible={setVisible} />
+            </DataPreviewBoundary>
           </Modal>
         );
       };
@@ -182,7 +202,7 @@ function RenderDatasetRows(
     <>
       {data.map(({ x, y, severity, status }) => {
         const fmt =
-          !precision || (DBRType != "DBR_SCALAR_DOUBLE" && DBRType != "DBR_SCALAR_FLOAT")
+          !Number.isFinite(y) || !precision || (DBRType != "DBR_SCALAR_DOUBLE" && DBRType != "DBR_SCALAR_FLOAT")
             ? y
             : y > precMax || y < precMin || y < precMin * 10 || y > precMax / 10
             ? y.toExponential(precision)

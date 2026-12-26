@@ -537,13 +537,33 @@ describe("Entries", () => {
       expect(ui.screen.queryByRole("table")).toBeNull();
     });
 
-    describe("known bug: values that are not finite crash the page", () => {
-      it.each(["NaN", "Infinity"])("removes the whole list when a point is %s", async (value) => {
+    describe("values that are not finite", () => {
+      it.each(["NaN", "Infinity", "-Infinity"])("shows %s without removing the list", async (value) => {
         await plot({ name: "A", points: [rawPoint(START, value)] });
         await show("Entries");
+        await openPreview("A");
+        expect(previewValues().slice(0, 1)).toEqual([value]);
         expect(names()).toEqual(["A"]);
-        expect(() => ui.fireEvent.click(entry("A").getByTitle("View Data"))).toThrow(/is not a function/);
-        expect(names()).toEqual([]);
+      });
+
+      it("can close a broken preview and open another entry", async () => {
+        await plot(
+          { name: "A", points: [rawPoint(START, 1)], metadata: { PREC: "101" } },
+          { name: "B", points: [rawPoint(START, 2)] }
+        );
+        await show("Entries");
+        const reported = jest.spyOn(console, "error").mockImplementation(() => {});
+        try {
+          await openPreview("A");
+          expect(ui.screen.getByRole("alert")).toHaveTextContent("Could not show this data.");
+        } finally {
+          reported.mockRestore();
+        }
+        await click(ui.screen.getByRole("button", { name: "Fechar" }));
+        expect(ui.screen.queryByRole("alert")).toBeNull();
+        expect(names()).toEqual(["A", "B"]);
+        await openPreview("B");
+        expect(previewValues()[0]).toEqual("2.000");
       });
     });
 
