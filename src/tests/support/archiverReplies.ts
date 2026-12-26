@@ -53,10 +53,10 @@ function sampleText({ time, val, severity = 0, status = 0, userTag, fields }: Ar
   return `{ "secs": ${secs}, "val": ${val}, "nanos": ${nanos}, "severity":${severity}, "status":${status}${tag}${extra} }`;
 }
 
-export const seriesText = (name: string, headers: Headers, samples: ArchivedSample[]) =>
+const seriesText = (name: string, headers: Headers, samples: ArchivedSample[]) =>
   `{ "meta": { "name": "${name}" ${headersText(headers)}},\n"data": [ \n${samples.map(sampleText).join(",\n")}\n] }`;
 
-export const dataReply = (...series: string[]): ArchiverReply => ({ body: `[ \n${series.join(",\n")}\n ]\n` });
+const dataReply = (...series: string[]): ArchiverReply => ({ body: `[ \n${series.join(",\n")}\n ]\n` });
 
 export const NO_SERIES: ArchiverReply = { body: "[ \n ]\n" };
 

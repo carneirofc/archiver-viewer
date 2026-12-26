@@ -4,7 +4,7 @@ export interface DrawnText {
   y: number;
 }
 
-export interface DrawnLine {
+interface DrawnLine {
   color: string;
   vertices: number;
 }
