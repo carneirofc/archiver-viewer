@@ -109,6 +109,9 @@
     "test": "jest",
     "e2e": "playwright test --project=functional",
     "e2e:compare-release": "scripts/compare-release.sh",
-    "e2e:typecheck": "tsc -p e2e/tsconfig.json"
+    "e2e:typecheck": "tsc -p e2e/tsconfig.json",
+    "bench": "node bench/run.mts",
+    "bench:report": "node bench/report.mts",
+    "bench:typecheck": "tsc -p bench/tsconfig.json"
   }
 }
