@@ -80,13 +80,13 @@ A search asks for at most 500 names. Paused PVs and PVs that are not scalar, suc
 
 PVs with the same unit share a vertical axis. Below the chart, each PV has these controls:
 
-| Control       | Effect                                                                                                                                                                                    |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Coloured eye  | Hides or shows the PV. Hiding and then removing PVs that share an axis can fail ([#37](https://github.com/carneirofc/archiver-viewer/issues/37))                                          |
-| **Diff?**     | Shows the difference from a reference value                                                                                                                                               |
-| **Optimize?** | Asks the archiver for averaged data                                                                                                                                                       |
-| **Remove**    | Removes the PV                                                                                                                                                                            |
-| List icon     | Opens a table with the time, value, severity and status of each sample. It fails if a decimal PV has `NaN` or `Infinity` ([#35](https://github.com/carneirofc/archiver-viewer/issues/35)) |
+| Control       | Effect                                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Coloured eye  | Hides or shows the PV. Hiding and then removing PVs that share an axis can fail ([#37](https://github.com/carneirofc/archiver-viewer/issues/37)) |
+| **Diff?**     | Shows the difference from a reference value                                                                                                      |
+| **Optimize?** | Asks the archiver for averaged data                                                                                                              |
+| **Remove**    | Removes the PV                                                                                                                                   |
+| List icon     | Opens a table with the time, value, severity and status of each sample.                                                                          |
 
 Each axis also has **Log** for a logarithmic scale and **Manual Y Limit** for fixed limits. Type a limit and press Enter.
 
