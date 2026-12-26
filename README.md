@@ -236,17 +236,18 @@ Open <https://127.0.0.1:8080> and accept the self-signed certificate. The develo
 
 ### Commands
 
-| Command                              | Effect                                                                 |
-| ------------------------------------ | ---------------------------------------------------------------------- |
-| `pnpm start`                         | Starts the development server with HTTPS on port 8080                  |
-| `pnpm run build`                     | Builds the site into `build`                                           |
-| `pnpm test`                          | Runs the unit and integration tests                                    |
-| `pnpm test --coverage`               | Also writes a coverage report to `coverage`                            |
-| `pnpm run e2e`                       | Runs the browser tests on `build`                                      |
-| `pnpm run e2e:compare-release 1.5.2` | Compares `build` with a released version                               |
-| `pnpm run typecheck`                 | Checks the types of the application and its unit tests                 |
-| `pnpm run e2e:typecheck`             | Checks the types of the browser tests                                  |
-| `pnpm run lint`                      | Finds code problems. Existing ones are recorded, so only new ones fail |
+| Command                              | Effect                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `pnpm start`                         | Starts the development server with HTTPS on port 8080                                      |
+| `pnpm run build`                     | Builds the site into `build`                                                               |
+| `pnpm test`                          | Runs the unit and integration tests                                                        |
+| `pnpm test --coverage`               | Also writes a coverage report to `coverage`                                                |
+| `pnpm run e2e`                       | Runs the browser tests on `build`                                                          |
+| `pnpm run e2e:compare-release 1.5.2` | Compares `build` with a released version                                                   |
+| `pnpm run typecheck`                 | Checks the types of the application and its unit tests                                     |
+| `pnpm run e2e:typecheck`             | Checks the types of the browser tests                                                      |
+| `pnpm run lint`                      | Finds code problems. Existing ones are recorded, so only new ones fail                     |
+| `pnpm run unused`                    | Finds import cycles, and files, exports and packages that nothing uses. Only new ones fail |
 
 `pnpm start` and `pnpm run build` change the version in `src/components/Footer/index.tsx`. Do not commit that change.
 
@@ -277,6 +278,18 @@ pnpm exec eslint . --prune-suppressions
 
 [pre-commit](https://pre-commit.com/) can format and lint the changed files before each commit. Turn it on with `pre-commit install`.
 
+### Import cycles and unused code
+
+[Knip](https://knip.dev) finds both. What existed when it was added is recorded in `.knip-suppressions.json`. After removing some of it, update the list:
+
+```bash
+pnpm run unused --prune-suppressions
+```
+
+The list uses file paths, so moving a file makes its entries look new. In that case, run `pnpm run unused --suppress-all` and check that the difference contains only the move.
+
+If Knip reports a package that is needed in a way it cannot see, add it to `ignoreDependencies` in `knip.json`. The build needs `@babel/register`, for example, to read `webpack.config.babel.js`.
+
 ### Tests
 
 No test contacts the real archiver. The unit and integration tests use [Jest](https://jestjs.io/). Add part of a file name to run fewer of them, for example `pnpm test urlContract`.
@@ -303,11 +316,11 @@ A test for a bug that the release still has must fail on the release and pass on
 
 ### Continuous integration
 
-| Workflow                                       | Runs on                           | What it does                                                                                                                       |
-| ---------------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| [test.yml](./.github/workflows/test.yml)       | Pull requests, pushes to `master` | Lints, checks types, runs the tests with coverage, builds, and compares the build with v1.5.2. The reports are attached to the run |
-| [next.yml](./.github/workflows/next.yml)       | Pushes to `next`                  | Does the same checks, then publishes the container and a prerelease                                                                |
-| [publish.yml](./.github/workflows/publish.yml) | New releases, but not previews    | Builds and pushes the image of the original project                                                                                |
+| Workflow                                       | Runs on                           | What it does                                                                                                                                                            |
+| ---------------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [test.yml](./.github/workflows/test.yml)       | Pull requests, pushes to `master` | Lints, finds import cycles and unused code, checks types, runs the tests with coverage, builds, and compares the build with v1.5.2. The reports are attached to the run |
+| [next.yml](./.github/workflows/next.yml)       | Pushes to `next`                  | Does the same checks, then publishes the container and a prerelease                                                                                                     |
+| [publish.yml](./.github/workflows/publish.yml) | New releases, but not previews    | Builds and pushes the image of the original project                                                                                                                     |
 
 A preview is published only if its tests and the comparison with v1.5.2 pass. Each one carries its evidence: the release page shows screens of both versions and a test summary, and `archiver-viewer-1.6.0-next.N-evidence.zip` has all screenshots, the browser reports and the coverage report.
 

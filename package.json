@@ -3,7 +3,6 @@
   "homepage": "https://github.com/lnls-sirius/archiver-viewer",
   "version": "1.6.0",
   "description": "Epics Archiver Viewer",
-  "main": "init",
   "author": "SwC",
   "license": "GPLv3",
   "packageManager": "pnpm@12.29.0",
@@ -84,7 +83,7 @@
     "identity-obj-proxy": "^3.0.0",
     "jest": "^29.7.0",
     "jest-canvas-mock": "^2.5.8",
-    "madge": "4.0.2",
+    "knip": "6.58.0",
     "path": "0.12.7",
     "prettier": "2.2.1",
     "simplify-js": "1.2.3",
@@ -96,26 +95,14 @@
     "webpack-cli": "^4.10.0",
     "webpack-dev-server": "^4.9.0"
   },
-  "madge": {
-    "fileExtensions": [
-      "js",
-      "jsx",
-      "ts",
-      "tsx"
-    ]
-  },
   "scripts": {
     "update-browserslist": "pnpm dlx browserslist@latest --update-db",
-    "info": "pnpm run info:circular; pnpm run info:orphans; pnpm run info:leaves",
-    "info:deps": "madge --image graph.svg ./src/",
-    "info:circular": "madge --circular ./src/  || true",
-    "info:orphans": "madge --orphans ./src/  || true",
-    "info:leaves": "madge --leaves ./src/ || true",
     "update-version": "sed -i -e \"s,const version =.*,const version = \\\"$(date -I)-$(git rev-parse --short HEAD)\\\";,g\" ./src/components/Footer/index.tsx",
     "lint": "eslint . --max-warnings 0",
     "build": "rm -rfv build/*; pnpm run update-version; NODE_ENV=production webpack",
     "start": "pnpm run update-version; NODE_ENV=development webpack serve --host 127.0.0.1 --https",
     "build:analyze": "pnpm run build --env.addons=bundleanalyzer",
+    "unused": "knip --files --exports --dependencies --cycles --check-suppressions",
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "e2e": "playwright test --project=functional",
