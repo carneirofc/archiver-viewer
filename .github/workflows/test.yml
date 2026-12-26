@@ -10,6 +10,38 @@ permissions:
   contents: read
 
 jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout 🛎️
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up pnpm 📦
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node 🟢
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install 🔧
+        run: pnpm install --frozen-lockfile
+
+      - name: Check formatting 📐
+        run: pnpm run format:check
+
+      - name: Lint 🧹
+        run: pnpm run lint
+
+      - name: Find import cycles and unused code ✂️
+        run: pnpm run unused
+
+      - name: Check types 🔎
+        run: |
+          pnpm run typecheck
+          pnpm run e2e:typecheck
+
   test:
     runs-on: ubuntu-latest
     steps:
@@ -28,17 +60,6 @@ jobs:
       - name: Install 🔧
         run: pnpm install --frozen-lockfile
 
-      - name: Lint 🧹
-        run: pnpm run lint
-
-      - name: Find import cycles and unused code ✂️
-        run: pnpm run unused
-
-      - name: Check types 🔎
-        run: |
-          pnpm run typecheck
-          pnpm run e2e:typecheck
-
       - name: Test 🚨
         run: pnpm test --coverage --json --outputFile=coverage/results.json
 
@@ -55,6 +76,24 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout 🛎️
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up pnpm 📦
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node 🟢
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install 🔧
+        run: pnpm install --frozen-lockfile
+
       - name: Build 🏗️
         run: pnpm run build
 
@@ -67,7 +106,7 @@ jobs:
           retention-days: 14
 
   browser:
-    needs: test
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
