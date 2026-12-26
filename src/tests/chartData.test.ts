@@ -74,7 +74,7 @@ async function openViewer(samples: Sample[] = EVERY_TWO_MINUTES) {
 
   const pointsOf = (name: string) => {
     const dataset = chart.data.datasets.find(({ label }) => label === name);
-    return ((dataset.data as unknown) as { x: Date; y: number }[]).map(
+    return (dataset.data as unknown as { x: Date; y: number }[]).map(
       ({ x, y }) => `${x.toISOString().slice(11, 19)}=${y}`
     );
   };

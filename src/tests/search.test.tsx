@@ -24,15 +24,17 @@ interface ArchiverContents {
   data?: Record<string, ArchiverReply>;
 }
 
-const describeArchiver = ({ matches, metadata = {}, data = {} }: ArchiverContents): ArchiverHandler => ({ url }) => {
-  const { pathname, searchParams } = new URL(url);
-  const pv = searchParams.get("pv");
-  if (pathname.endsWith("getMatchingPVs")) {
-    return matches;
-  }
-  const replies = pathname.endsWith("getMetadata") ? metadata : data;
-  return replies[pv] ?? { status: 404, body: null };
-};
+const describeArchiver =
+  ({ matches, metadata = {}, data = {} }: ArchiverContents): ArchiverHandler =>
+  ({ url }) => {
+    const { pathname, searchParams } = new URL(url);
+    const pv = searchParams.get("pv");
+    if (pathname.endsWith("getMatchingPVs")) {
+      return matches;
+    }
+    const replies = pathname.endsWith("getMetadata") ? metadata : data;
+    return replies[pv] ?? { status: 404, body: null };
+  };
 
 const points = (...values: RawPoint["val"][]) =>
   values.map((value, index) => rawPoint(`2024-03-10T14:5${index + 1}:00.000Z`, value));

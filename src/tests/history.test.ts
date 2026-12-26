@@ -51,7 +51,7 @@ async function openViewer() {
   const settings = () =>
     store.getState().chart.datasets.map(({ label, pv: { optimized, diff } }) => ({ label, optimized, diff }));
   const drawnTimes = (index: number) =>
-    ((chart.data.datasets[index].data as unknown) as { x: Date }[]).map(({ x }) => x.toISOString().slice(11, 19));
+    (chart.data.datasets[index].data as unknown as { x: Date }[]).map(({ x }) => x.toISOString().slice(11, 19));
   const dataRequests = () =>
     archiver
       .urls()

@@ -18,7 +18,7 @@ export const TIME_IDS = {
   MIN10: 16,
   MIN_5: 17,
   MIN1: 18,
-  SEG_30: 19
+  SEG_30: 19,
 };
 
 export const TIME_AXIS_PREFERENCES = [
@@ -261,5 +261,5 @@ export const TIME_AXIS_PREFERENCES = [
     diff: true,
     bins: 50,
     id: TIME_IDS.SEG_30,
-  }
+  },
 ];

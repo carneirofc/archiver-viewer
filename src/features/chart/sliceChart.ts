@@ -5,7 +5,7 @@ import * as reducers from "./reducers";
 const chartSlice = createSlice({
   name: "chart",
   initialState,
-  reducers
+  reducers,
 });
 
 export const {
@@ -28,7 +28,7 @@ export const {
   setTimeStart,
   setWindowTime,
   setInterval,
-  setZooming
+  setZooming,
 } = chartSlice.actions;
 
 export const actions = chartSlice.actions;

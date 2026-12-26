@@ -17,9 +17,9 @@ export class Browser implements BrowserInterface {
       let diff = false;
       let bins = -1;
       let pvname = str;
-      let color: string|null = null;
-      if(str.indexOf("__") !== -1){
-        const url_param = str.split("__")
+      let color: string | null = null;
+      if (str.indexOf("__") !== -1) {
+        const url_param = str.split("__");
         pvname = url_param[0];
         str = url_param[0];
         color = url_param[1];
@@ -29,7 +29,7 @@ export class Browser implements BrowserInterface {
         bins = parseFloat(str.substr("optimized_".length, str.indexOf("(") + 1));
         pvname = str.slice(str.indexOf("(") + 1, str.indexOf(")"));
         optimize = true;
-      }else if(str.indexOf("_diff") !== -1){
+      } else if (str.indexOf("_diff") !== -1) {
         pvname = pvname.slice(0, pvname.indexOf("_diff"));
         diff = true;
       }
@@ -37,7 +37,7 @@ export class Browser implements BrowserInterface {
       if (str.indexOf("_diff") !== -1 && diff !== true) {
         diff = true;
       }
-      
+
       return { optimize, diff, bins, pvname, color };
     };
 
@@ -52,7 +52,7 @@ export class Browser implements BrowserInterface {
     const params = new URLSearchParams(window.location.search);
     const compressedValues = params.get("pvConfig");
     let url_path: string = searchPath.replace("?", "");
-    if(compressedValues){
+    if (compressedValues) {
       url_path = decompressFromEncodedURIComponent(compressedValues);
     }
     for (const str of decodeURIComponent(url_path).split("&")) {
@@ -78,15 +78,14 @@ export class Browser implements BrowserInterface {
     }
     console.info(`Parsed url parameters`, input);
 
-    if (input.ref == null || input.ref == undefined){
+    if (input.ref == null || input.ref == undefined) {
       input.ref = new Date();
-      if (input.from > input.ref){
+      if (input.from > input.ref) {
         input.ref = input.from;
       }
-      if(input.to < input.ref){
+      if (input.to < input.ref) {
         input.ref = input.to;
       }
-
     }
 
     return input;
@@ -102,7 +101,7 @@ export class Browser implements BrowserInterface {
   updateAddress({ end, start, ref, pvs }: Settings): void {
     let searchString = "";
     pvs.forEach(({ bins, label, optimized, diff, color }) => {
-      let stringPV = ""
+      let stringPV = "";
 
       if (optimized) {
         stringPV += `optimized_${bins}(${encodeURIComponent(label)})`;
@@ -120,10 +119,10 @@ export class Browser implements BrowserInterface {
 
     searchString += `from=${encodeURIComponent(start.toJSON())}&`;
     searchString += `to=${encodeURIComponent(end.toJSON())}&`;
-    if(ref!=null){
+    if (ref != null) {
       searchString += `ref=${encodeURIComponent(ref.toJSON())}`;
     }
-    this.pushAddress("?pvConfig="+compressToEncodedURIComponent(searchString));
+    this.pushAddress("?pvConfig=" + compressToEncodedURIComponent(searchString));
   }
 
   setCookie(cname: string, cvalue: string, exdays: number): void {

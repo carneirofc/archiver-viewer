@@ -57,7 +57,7 @@ export const Item = styled.div`
   &:hover {
     background-color: gray;
   }
-`
+`;
 
 export const ItemHeader = styled.div`
   display: flex;
@@ -68,9 +68,9 @@ export const ItemHeader = styled.div`
   background-color: darkgray;
   font-weight: 700;
   border-radius: 15rem;
-`
+`;
 
 export const ItemData = styled.span`
   width: 30rem;
   text-align: center;
-`
+`;

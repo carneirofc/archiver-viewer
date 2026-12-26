@@ -16,7 +16,7 @@ export interface ChartDispatcher {
   /** Window Time ID */
   setTimeEnd(date: Date): void;
   setTimeStart(date: Date): void;
-  setSelectedTime(date: Date): void
+  setSelectedTime(date: Date): void;
 
   setWindowTime(windowTime: number): void;
   setInterval(interval: number): void;

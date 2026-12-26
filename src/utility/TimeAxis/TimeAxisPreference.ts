@@ -10,7 +10,14 @@ class TimeAxisPreference implements TimeAxisPreferenceInterface {
   private bins: number;
   private timeInterval: number;
 
-  constructor(unit: TimeUnits, timeInterval: number, unitStepSize: number, defaultOptimized: boolean, defaultDiff: boolean, bins: number) {
+  constructor(
+    unit: TimeUnits,
+    timeInterval: number,
+    unitStepSize: number,
+    defaultOptimized: boolean,
+    defaultDiff: boolean,
+    bins: number
+  ) {
     this.unit = unit;
     this.unitStepSize = unitStepSize;
     this.bins = bins;

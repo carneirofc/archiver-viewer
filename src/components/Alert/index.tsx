@@ -26,9 +26,10 @@ const Alert: React.FC<AlertProps> = ({ level, message, title, extra }) => {
   }, []);
 
   return visible ? (
-    <S.Wrapper level={level} opacity={opacity} data-testid='wrapper'>
+    <S.Wrapper level={level} opacity={opacity} data-testid="wrapper">
       <S.Title>
-        {title}<br/>
+        {title}
+        <br />
         <S.Extra>{extra}</S.Extra>
       </S.Title>
       <S.Message>{message}</S.Message>

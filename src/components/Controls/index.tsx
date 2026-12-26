@@ -10,7 +10,7 @@ import {
   faSearchPlus,
   faCarSide,
   faList,
-  faInfo
+  faInfo,
 } from "@fortawesome/free-solid-svg-icons";
 import { IconProp, SizeProp } from "@fortawesome/fontawesome-svg-core";
 
@@ -31,8 +31,8 @@ interface ControlsReduxProps {
 }
 const mapStateToProps = (state: RootState): ControlsReduxProps => {
   const {
-    chart: { autoScroll, zooming, singleTooltip, timeReferenceEnd, timeEnd, timeStart, selectedTime},
-    requests: { pending }
+    chart: { autoScroll, zooming, singleTooltip, timeReferenceEnd, timeEnd, timeStart, selectedTime },
+    requests: { pending },
   } = state;
 
   return {
@@ -43,7 +43,7 @@ const mapStateToProps = (state: RootState): ControlsReduxProps => {
     pending,
     timeEnd,
     timeStart,
-    selectedTime
+    selectedTime,
   };
 };
 
@@ -62,7 +62,7 @@ class Controls extends Component<ControlsReduxProps, ControlsState> {
   constructor(props: ControlsReduxProps) {
     super(props);
     this.state = {
-      isEnd: true
+      isEnd: true,
     };
 
     this.items = [
@@ -126,7 +126,7 @@ class Controls extends Component<ControlsReduxProps, ControlsState> {
       {
         icon: faInfo,
         title: "Shortcuts information",
-        onClick: ()  => handlers.showInfo(),
+        onClick: () => handlers.showInfo(),
         size: "lg",
       },
     ];
@@ -139,7 +139,7 @@ class Controls extends Component<ControlsReduxProps, ControlsState> {
   handleTimeRefChange = (e: any) => {
     const isEndSelected = parseInt(e.target.value) === 1;
     handlers.updateReferenceTime(isEndSelected);
-    this.setState({isEnd: isEndSelected});
+    this.setState({ isEnd: isEndSelected });
   };
 
   renderLeftGroup = () => {
@@ -153,14 +153,14 @@ class Controls extends Component<ControlsReduxProps, ControlsState> {
         <S.DatePickerWrapper
           title="Start/end timestamp"
           showTimeSelect
-          selected={new Date(isEnd?timeEnd:timeStart)}
+          selected={new Date(isEnd ? timeEnd : timeStart)}
           onChange={this.handleDateChange}
           timeFormat="HH:mm"
           timeCaption="time"
           dateFormat="dd/MM/yy HH:mm:ss"
           maxDate={new Date()}
         />
-        <S.ControlSelect onChange={this.handleTimeRefChange} data-testid='select'>
+        <S.ControlSelect onChange={this.handleTimeRefChange} data-testid="select">
           <option value={1}>End</option>
           <option value={0}>Start</option>
         </S.ControlSelect>
@@ -175,7 +175,7 @@ class Controls extends Component<ControlsReduxProps, ControlsState> {
   renderTimeSelect = () => {
     const { selectedTime } = this.props;
 
-    let timeDisplay = (selectedTime != null && selectedTime != undefined) ? new Date(selectedTime):new Date();
+    let timeDisplay = selectedTime != null && selectedTime != undefined ? new Date(selectedTime) : new Date();
 
     return (
       <S.DatePickerWrapper
@@ -214,9 +214,9 @@ class Controls extends Component<ControlsReduxProps, ControlsState> {
           {this.renderControlIcons()}
           <S.TimeDisplay>
             <S.TimeDisplayText>{"from"}</S.TimeDisplayText>
-            <S.TimeDisplayDate>{`${(new Date(timeStart)).toLocaleString('pt-BR')}`}</S.TimeDisplayDate>
+            <S.TimeDisplayDate>{`${new Date(timeStart).toLocaleString("pt-BR")}`}</S.TimeDisplayDate>
             <S.TimeDisplayText>{"to"}</S.TimeDisplayText>
-            <S.TimeDisplayDate>{`${(new Date(timeEnd)).toLocaleString('pt-BR')}`}</S.TimeDisplayDate>
+            <S.TimeDisplayDate>{`${new Date(timeEnd).toLocaleString("pt-BR")}`}</S.TimeDisplayDate>
           </S.TimeDisplay>
         </S.ControlsGroupWrapper>
       </S.ControlsWrapper>

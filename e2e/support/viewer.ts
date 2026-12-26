@@ -37,7 +37,10 @@ export class Viewer {
   readonly dialogOk: Locator;
   readonly alerts: Locator;
 
-  constructor(readonly page: Page, private readonly archiver: FakeArchiver) {
+  constructor(
+    readonly page: Page,
+    private readonly archiver: FakeArchiver
+  ) {
     this.canvas = page.locator("#canvas");
     this.search = page.getByPlaceholder("Search ...");
     this.dialogOk = page.getByRole("button", { name: "Ok", exact: true });

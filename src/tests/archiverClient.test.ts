@@ -34,7 +34,7 @@ function rejectionOf(promise: Promise<unknown>): Promise<unknown> {
 
 function setPageScheme(scheme: "http" | "https") {
   const [implementation] = Object.getOwnPropertySymbols(document);
-  const { _URL } = ((document as unknown) as Record<symbol, { _URL: { scheme: string } }>)[implementation];
+  const { _URL } = (document as unknown as Record<symbol, { _URL: { scheme: string } }>)[implementation];
   _URL.scheme = scheme;
 }
 

@@ -1,4 +1,3 @@
-
 import archInterface from "../../data-access";
 import chartUtils, { DefaultBinSize } from "../../utility/chartUtils";
 import { RequestsDispatcher, StatusDispatcher, ChartDispatcher } from "../../utility/Dispatchers";
@@ -73,12 +72,19 @@ class ChartImpl implements ChartInterface {
     const unit = chartUtils.getUnit(parseInt(valueUnit[0]), valueUnit[1]);
     const unitStepSize = chartUtils.getUnitStepSize(parseInt(valueUnit[0]), valueUnit[1]);
 
-    if(this.chartjs!=null){
+    if (this.chartjs != null) {
       this.chartjs.updateTimeAxis(unit, unitStepSize, start, end);
     }
   }
 
-  appendDataset(data: any[], optimized: boolean, diff: boolean, bins: number, color: string, metadata: ArchiverMetadata): void {
+  appendDataset(
+    data: any[],
+    optimized: boolean,
+    diff: boolean,
+    bins: number,
+    color: string,
+    metadata: ArchiverMetadata
+  ): void {
     this.chartjs.appendDataset(data, optimized, diff, bins, color, metadata);
   }
 
@@ -89,7 +95,7 @@ class ChartImpl implements ChartInterface {
   }
 
   update(settings: Chart.ChartUpdateProps = { lazy: false, duration: 0, easing: "linear" }) {
-    if(this.chartjs!=null){
+    if (this.chartjs != null) {
       this.chartjs.update(settings);
     }
   }
@@ -141,14 +147,14 @@ class ChartImpl implements ChartInterface {
     const valueUnit = chartUtils.millisecondsToValUnit(this.interval);
     const unit = chartUtils.getUnit(parseInt(valueUnit[0]), valueUnit[1]);
     const unitStepSize = chartUtils.getUnitStepSize(parseInt(valueUnit[0]), valueUnit[1]);
-    if(this.chartjs!=null){
+    if (this.chartjs != null) {
       this.chartjs.updateTimeAxis(unit, unitStepSize, this.time.getStart(), this.time.getEnd());
     }
     this.updateOptimizedWarning();
 
     this.updateURL();
     const promises: Promise<void>[] = [];
-    if(this.chart!=null){
+    if (this.chart != null) {
       this.chart.data.datasets.forEach(async (dataset, datasetIndex) => {
         const {
           label,
@@ -157,7 +163,7 @@ class ChartImpl implements ChartInterface {
         if (optimized) {
           dataset.data = [];
         }
-        if (diff){
+        if (diff) {
           dataset.data = [];
         }
         const promise = this.updatePlot(datasetIndex, { waitResult: true });
@@ -219,19 +225,12 @@ class ChartImpl implements ChartInterface {
     }
 
     if (this.reference === REFERENCE.END) {
-      this.time.setStart(
-        new Date(this.time.getEnd().getTime() - this.interval)
-      );
+      this.time.setStart(new Date(this.time.getEnd().getTime() - this.interval));
     } else if (this.reference === REFERENCE.START) {
       const now = await this.getDateNow();
 
-      if (
-        this.time.getStart().getTime() + this.interval <=
-        now.getTime()
-      ) {
-        this.time.setEnd(
-          new Date(this.time.getStart().getTime() + this.interval)
-        );
+      if (this.time.getStart().getTime() + this.interval <= now.getTime()) {
+        this.time.setEnd(new Date(this.time.getStart().getTime() + this.interval));
       } else {
         this.time.setEnd(now);
       }
@@ -246,7 +245,7 @@ class ChartImpl implements ChartInterface {
     const unit = chartUtils.getUnit(parseInt(valueUnit[0]), valueUnit[1]);
     const unitStepSize = chartUtils.getUnitStepSize(parseInt(valueUnit[0]), valueUnit[1]);
 
-    if(this.chartjs!=null){
+    if (this.chartjs != null) {
       this.chartjs.updateTimeAxis(unit, unitStepSize, this.time.getStart(), this.time.getEnd());
     }
     await this.updateAllPlots(true);
@@ -258,18 +257,11 @@ class ChartImpl implements ChartInterface {
     this.updateIntervalOnly(timeMilliseconds);
 
     if (this.reference === REFERENCE.END) {
-      this.time.setStart(
-        new Date(this.time.getEnd().getTime() - timeMilliseconds)
-      );
+      this.time.setStart(new Date(this.time.getEnd().getTime() - timeMilliseconds));
     } else if (this.reference === REFERENCE.START) {
       const now = await this.getDateNow();
-      if (
-        this.time.getStart().getTime() + timeMilliseconds <=
-        now.getTime()
-      ) {
-        this.time.setEnd(
-          new Date(this.time.getStart().getTime() + timeMilliseconds)
-        );
+      if (this.time.getStart().getTime() + timeMilliseconds <= now.getTime()) {
+        this.time.setEnd(new Date(this.time.getStart().getTime() + timeMilliseconds));
       } else {
         this.time.setEnd(now);
       }
@@ -286,7 +278,9 @@ class ChartImpl implements ChartInterface {
     this.chartjs.updateTimeAxis(
       chartUtils.getUnit(newValue, newUnit),
       chartUtils.getUnitStepSize(newValue, newUnit),
-      this.time.getStart(), this.time.getEnd());
+      this.time.getStart(),
+      this.time.getEnd()
+    );
 
     await this.updateAllPlots(true);
   }
@@ -331,7 +325,6 @@ class ChartImpl implements ChartInterface {
     this.time.setStart(newStartDate);
   }
 
-
   async updateStartTime(date: Date, now: Date) {
     let newStart;
     let newEnd;
@@ -340,20 +333,15 @@ class ChartImpl implements ChartInterface {
       newStart = now;
     }
     //chartUtils.timeAxisPreferences[this.windowTime].milliseconds
-    const isStartDatePlusWindowTimeSmallerThanNow =
-      date.getTime() + this.interval <= now.getTime();
+    const isStartDatePlusWindowTimeSmallerThanNow = date.getTime() + this.interval <= now.getTime();
 
     if (isStartDatePlusWindowTimeSmallerThanNow) {
-      const startDatePlusOffset = new Date(
-        date.getTime() + this.interval
-      );
+      const startDatePlusOffset = new Date(date.getTime() + this.interval);
 
       newStart = date;
       newEnd = startDatePlusOffset;
     } else {
-      const startDateMinusOffset = new Date(
-        now.getTime() - this.interval
-      );
+      const startDateMinusOffset = new Date(now.getTime() - this.interval);
       newStart = startDateMinusOffset;
       newEnd = now;
     }
@@ -384,7 +372,6 @@ class ChartImpl implements ChartInterface {
       }
       await this.updateStartTime(date, now);
     }
-
   }
 
   async updateRef(date: Date): Promise<void> {
@@ -397,8 +384,8 @@ class ChartImpl implements ChartInterface {
 
   updateOptimizedWarning(): void {
     let canOptimize = false;
-    if(this.chart!=null){
-      if(this.chart.data!=null){
+    if (this.chart != null) {
+      if (this.chart.data != null) {
         for (let i = 0; i < this.chart.data.datasets.length; i++) {
           const label = this.chart.data.datasets[i].label;
           canOptimize = this.chartjs.getDatasetSettings(label).pv.optimized || canOptimize;
@@ -414,8 +401,8 @@ class ChartImpl implements ChartInterface {
 
   updateDiffWarning(): void {
     let canDiff = false;
-    if(this.chart!=null){
-      if(this.chart.data!=null){
+    if (this.chart != null) {
+      if (this.chart.data != null) {
         for (let i = 0; i < this.chart.data.datasets.length; i++) {
           const label = this.chart.data.datasets[i].label;
           canDiff = this.chartjs.getDatasetSettings(label).pv.diff || canDiff;
@@ -434,7 +421,10 @@ class ChartImpl implements ChartInterface {
     start: Date,
     end: Date,
     ref: Date,
-    { label, pv: { optimized, diff, bins } }: DatasetInfo | { label: string; pv: { optimized: boolean; diff:boolean; bins: number } }
+    {
+      label,
+      pv: { optimized, diff, bins },
+    }: DatasetInfo | { label: string; pv: { optimized: boolean; diff: boolean; bins: number } }
   ): Promise<ArchiverDataPoint[]> {
     RequestsDispatcher.IncrementActiveRequests();
     const thisDatasetRequestTime = new Date().getTime();
@@ -457,7 +447,12 @@ class ChartImpl implements ChartInterface {
     }
   }
 
-  async fetchDatasetDataOrOptimize(start: Date, end: Date, ref: Date, datasetInfo: DatasetInfo): Promise<ArchiverDataPoint[]> {
+  async fetchDatasetDataOrOptimize(
+    start: Date,
+    end: Date,
+    ref: Date,
+    datasetInfo: DatasetInfo
+  ): Promise<ArchiverDataPoint[]> {
     const { label } = datasetInfo;
 
     try {
@@ -472,7 +467,12 @@ class ChartImpl implements ChartInterface {
     }
   }
 
-  async fetchDatasetDataOrDiff(start: Date, end: Date, ref: Date, datasetInfo: DatasetInfo): Promise<ArchiverDataPoint[]> {
+  async fetchDatasetDataOrDiff(
+    start: Date,
+    end: Date,
+    ref: Date,
+    datasetInfo: DatasetInfo
+  ): Promise<ArchiverDataPoint[]> {
     const { label } = datasetInfo;
 
     try {
@@ -504,7 +504,12 @@ class ChartImpl implements ChartInterface {
     const settings = this.chartjs.getDatasetSettingsByIndex(datasetIndex);
 
     try {
-      await this.fetchDatasetDataOrOptimize(this.time.getStart(), this.time.getEnd(), this.time.getRefDiff(), settings).then((data) => {
+      await this.fetchDatasetDataOrOptimize(
+        this.time.getStart(),
+        this.time.getEnd(),
+        this.time.getRefDiff(),
+        settings
+      ).then((data) => {
         this.updateDatasetData(datasetIndex, data);
       });
     } catch (e) {
@@ -698,11 +703,15 @@ class ChartImpl implements ChartInterface {
     this.updateDiffWarning();
 
     const promises: Promise<void>[] = [];
-    if(this.chart!=null){
+    if (this.chart != null) {
       this.chart.data.datasets.map(async (dataset, i) => {
         const label = dataset.label;
 
-        if (this.chartjs.getDatasetSettings(label).pv.optimized || this.chartjs.getDatasetSettings(label).pv.diff || reset) {
+        if (
+          this.chartjs.getDatasetSettings(label).pv.optimized ||
+          this.chartjs.getDatasetSettings(label).pv.diff ||
+          reset
+        ) {
           dataset.data = [];
         }
 
@@ -733,8 +742,8 @@ class ChartImpl implements ChartInterface {
    **/
   getPlotIndex(pvName: string): number {
     // Iterates over the dataset to check if a pv named pvName exists
-    if(this.chart!=null){
-      if(this.chart.data!=null){
+    if (this.chart != null) {
+      if (this.chart.data != null) {
         for (let i = 0; i < this.chart.data.datasets.length; i++) {
           if (
             this.chart.data.datasets[i].label === pvName ||
@@ -751,17 +760,22 @@ class ChartImpl implements ChartInterface {
 
   updateURL(): void {
     const pvs: SettingsPVs[] = [];
-    if(this.chart != null){
+    if (this.chart != null) {
       this.chart.data.datasets.forEach((e) => {
         const {
           label,
           pv: { bins, optimized, diff },
-          backgroundColor
+          backgroundColor,
         } = this.chartjs.getDatasetSettings(e.label);
-        pvs.push({ bins, label, optimized, diff, color:backgroundColor });
+        pvs.push({ bins, label, optimized, diff, color: backgroundColor });
       });
     }
-    const settings: Settings = { end: this.time.getEnd(), start: this.time.getStart(), ref: this.time.getRefDiff(), pvs };
+    const settings: Settings = {
+      end: this.time.getEnd(),
+      start: this.time.getStart(),
+      ref: this.time.getRefDiff(),
+      pvs,
+    };
     Browser.updateAddress(settings);
   }
 
@@ -786,8 +800,7 @@ class ChartImpl implements ChartInterface {
 
   loadTooltipSettings() {
     const singleTipCookie = Browser.getCookie("singleTip");
-    this.setSingleTipEnabled(singleTipCookie === "true" ||
-                              singleTipCookie == '');
+    this.setSingleTipEnabled(singleTipCookie === "true" || singleTipCookie == "");
     this.chartjs.toggleTooltipBehavior(this.singleTipEnabled);
   }
 
@@ -876,7 +889,7 @@ class ChartImpl implements ChartInterface {
         action: StackActionEnum.REMOVE_PV,
         pv: label,
         optimized: optimized,
-        diff: diff
+        diff: diff,
       });
     }
 
@@ -886,7 +899,7 @@ class ChartImpl implements ChartInterface {
     this.updateDiffWarning();
   }
 
-  hideDatasetByIndex(datasetIndex: number){
+  hideDatasetByIndex(datasetIndex: number) {
     this.chartjs.hideDatasetByIndex(datasetIndex);
   }
 

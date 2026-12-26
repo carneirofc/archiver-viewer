@@ -1,5 +1,5 @@
 import { TimeAxisID } from "../../utility/TimeAxis/TimeAxisConstants";
-import {Chart} from "chart.js";
+import { Chart } from "chart.js";
 
 export const options: Chart.ChartOptions = {
   showLines: true,
@@ -21,7 +21,7 @@ export const options: Chart.ChartOptions = {
   hover: {
     mode: "nearest",
     intersect: false,
-    animationDuration: 0
+    animationDuration: 0,
   },
   title: { display: false },
   scales: {
@@ -50,9 +50,9 @@ export const options: Chart.ChartOptions = {
           autoSkipPadding: 5,
           maxRotation: 0,
           minRotation: 0,
-          stepSize: 1
-        }
-      }
+          stepSize: 1,
+        },
+      },
     ],
     yAxes: [
       {
@@ -61,10 +61,10 @@ export const options: Chart.ChartOptions = {
         display: false,
         position: "left",
         id: "y-axis-0",
-      }
-    ]
+      },
+    ],
   },
   legend: {
     display: false,
-  }
+  },
 };

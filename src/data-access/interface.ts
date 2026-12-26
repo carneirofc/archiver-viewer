@@ -5,8 +5,8 @@ export interface ArchiverDataPoint {
   status: number;
 }
 
-export interface ArchiverMetadataPoint { 
-  name: string; 
+export interface ArchiverMetadataPoint {
+  name: string;
   PREC: string;
 }
 
@@ -105,7 +105,15 @@ export interface ArchiverData {
 export interface DataAccess {
   query(search: string): Promise<string[]>;
   fetchMetadata(pv: string): Promise<null | ArchiverMetadata>;
-  fetchData(pv: string, from: Date, to: Date, ref: Date, isOptimized?: boolean, diff?: boolean, bins?: number): Promise<ArchiverData>;
+  fetchData(
+    pv: string,
+    from: Date,
+    to: Date,
+    ref: Date,
+    isOptimized?: boolean,
+    diff?: boolean,
+    bins?: number
+  ): Promise<ArchiverData>;
   getRemoteDate(): Promise<Date>;
 }
 

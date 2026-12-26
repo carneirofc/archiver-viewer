@@ -65,7 +65,7 @@ export const searchSlice = createSlice({
       const { diff, pvName } = action.payload;
       const result = state.results[pvName];
       result.diff = diff;
-    }
+    },
   },
 });
 

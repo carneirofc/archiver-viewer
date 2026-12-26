@@ -10,7 +10,7 @@ const rootReducer = combineReducers({
   requests: requestsReducer,
   search: searchReducer,
   status: statusReducer,
-  shortcuts: shortcutsReducer
+  shortcuts: shortcutsReducer,
 });
 export default rootReducer;
 export type RootState = ReturnType<typeof rootReducer>;
