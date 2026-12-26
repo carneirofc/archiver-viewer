@@ -1,0 +1,11 @@
+{
+  "scenario": "large/table",
+  "runs": 1,
+  "processor": "11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
+  "loadAverageBefore": 72.8,
+  "loadAverageAfter": 85.8,
+  "measures": {
+    "table.cpu": 18408.08,
+    "table.wall": 18944.1
+  }
+}

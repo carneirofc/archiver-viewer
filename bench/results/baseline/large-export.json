@@ -1,0 +1,11 @@
+{
+  "scenario": "large/export",
+  "runs": 1,
+  "processor": "11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
+  "loadAverageBefore": 71.9,
+  "loadAverageAfter": 72.8,
+  "measures": {
+    "export.cpu": 5121.32,
+    "export.wall": 7837.3
+  }
+}

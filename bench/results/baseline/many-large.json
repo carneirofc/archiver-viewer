@@ -1,0 +1,20 @@
+{
+  "scenario": "many-large",
+  "runs": 1,
+  "processor": "11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
+  "loadAverageBefore": 72.3,
+  "loadAverageAfter": 28.2,
+  "measures": {
+    "load.settled": 90373.9,
+    "load.longestFreeze": 4754,
+    "load.replyToDrawn": 4844.2,
+    "load.replyToSettled": 8008.7,
+    "load.cpu": 24545,
+    "load.heapMB": 391.24,
+    "tooltip.cpu": 1604.3,
+    "tooltip.wall": 1847.42,
+    "hide.cpu": 1474.93,
+    "hide.wall": 3470.78,
+    "unfinished after 120 s": "pan"
+  }
+}
