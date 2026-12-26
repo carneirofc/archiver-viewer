@@ -16,6 +16,13 @@ import Checkbox from "../Checkbox";
 import Modal from "../Modal";
 import { AlarmName, ArchiverDataPoint, SeverityColor, SeverityName } from "../../data-access/interface";
 
+const previewHeader: React.CSSProperties = {
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  margin: "2rem",
+};
+
 class DataPreviewBoundary extends React.Component<{ onClose: () => void }, { failed: boolean }> {
   state = { failed: false };
 
@@ -26,9 +33,11 @@ class DataPreviewBoundary extends React.Component<{ onClose: () => void }, { fai
   render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <div role="alert">
+      <div role="alert" style={previewHeader}>
         <p>Could not show this data.</p>
-        <S.ButtonRed onClick={this.props.onClose}>Fechar</S.ButtonRed>
+        <S.ButtonRed style={{ padding: "1.2rem" }} onClick={this.props.onClose}>
+          Fechar
+        </S.ButtonRed>
       </div>
     );
   }
@@ -141,14 +150,7 @@ function RenderDataset({
   } = dataset.metadata;
   return (
     <div>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          margin: "2rem",
-        }}
-      >
+      <div style={previewHeader}>
         <span style={{ fontSize: "1.5rem", fontWeight: 700 }}>{label}</span>
         <span style={{ fontSize: "1.1rem", fontWeight: 500 }}>{egu}</span>
         <span style={{ fontSize: "1.1rem", fontWeight: 500 }}>{diff ? "Diff" : ""}</span>
