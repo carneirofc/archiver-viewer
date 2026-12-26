@@ -305,6 +305,8 @@ If Knip reports a package that is needed in a way it cannot see, add it to `igno
 
 No test contacts the real archiver. The unit and integration tests use [Jest](https://jestjs.io/). Add part of a file name to run fewer of them, for example `pnpm test urlContract`.
 
+CI fails if coverage falls below the limits in `jest.config.js`. Check it with `pnpm test --coverage`. When coverage grows, raise the limits.
+
 The browser tests use [Playwright](https://playwright.dev/) with a fake archiver and fake PVs:
 
 ```bash
@@ -327,11 +329,12 @@ A test for a bug that the release still has must fail on the release and pass on
 
 ### Continuous integration
 
-| Workflow                                       | Runs on                           | What it does                                                                                                                                                                                                                                           |
-| ---------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [test.yml](./.github/workflows/test.yml)       | Pull requests, pushes to `master` | Checks the formatting, lints, finds import cycles and unused code, checks types, runs the tests with coverage, builds, and runs all browser tests on the build and on v1.5.2. The tests run even if a check fails. The reports are attached to the run |
-| [next.yml](./.github/workflows/next.yml)       | Pushes to `next`                  | Does the same checks, then publishes the container and a prerelease                                                                                                                                                                                    |
-| [publish.yml](./.github/workflows/publish.yml) | New releases, but not previews    | Builds and pushes the image of the original project                                                                                                                                                                                                    |
+| Workflow                                         | Runs on                                       | What it does                                                                                                                                                                                                                                           |
+| ------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [test.yml](./.github/workflows/test.yml)         | Pull requests, pushes to `master`             | Checks the formatting, lints, finds import cycles and unused code, checks types, runs the tests with coverage, builds, and runs all browser tests on the build and on v1.5.2. The tests run even if a check fails. The reports are attached to the run |
+| [security.yml](./.github/workflows/security.yml) | Pull requests, pushes to `next`, every Monday | Scans the code and the workflows with CodeQL. On pull requests, also fails if a new package has a known vulnerability rated high or critical                                                                                                           |
+| [next.yml](./.github/workflows/next.yml)         | Pushes to `next`                              | Does the same checks, then publishes the container and a prerelease                                                                                                                                                                                    |
+| [publish.yml](./.github/workflows/publish.yml)   | New releases, but not previews                | Builds and pushes the image of the original project                                                                                                                                                                                                    |
 
 A preview is published only if its tests and the comparison with v1.5.2 pass. Each one carries its evidence: the release page shows screens of both versions and a test summary, and `archiver-viewer-1.6.0-next.N-evidence.zip` has all screenshots, the browser reports and the coverage report.
 

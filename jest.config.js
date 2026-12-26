@@ -18,5 +18,6 @@ module.exports = {
   },
   roots: ["<rootDir>/src/tests/"],
   collectCoverageFrom: ["src/**/*.{ts,tsx,js}", "!src/tests/**", "!src/**/*.d.ts"],
+  coverageThreshold: { global: { statements: 93, branches: 87, functions: 92, lines: 93 } },
   coverageReporters: ["text-summary", "json-summary", "html"],
 };
