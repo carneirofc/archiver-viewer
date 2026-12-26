@@ -129,20 +129,24 @@ export class FakeArchiver {
     this.queue = this.queue.then(async () => {
       await this.gate;
       const { status, body } = this.reply(url);
-      await route
-        .fulfill({
-          status,
-          headers: { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        })
-        .catch((error: Error) => {
-          if (!/closed|disposed/i.test(error.message)) {
-            throw error;
-          }
-        });
+      await this.deliver(route, {
+        status,
+        headers: { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }).catch((error: Error) => {
+        if (!/closed|disposed/i.test(error.message)) {
+          throw error;
+        }
+      });
       this.unanswered--;
     });
     return this.queue;
+  }
+
+  private async deliver(route: Route, reply: Parameters<Route["fulfill"]>[0]): Promise<void> {
+    await route.fulfill(reply);
+    const response = await route.request().response();
+    await response?.finished();
   }
 
   private reply(url: URL): Reply {
