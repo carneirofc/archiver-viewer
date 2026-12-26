@@ -244,6 +244,7 @@ Open <https://127.0.0.1:8080> and accept the self-signed certificate. The develo
 | `pnpm test --coverage`               | Also writes a coverage report to `coverage`                                                                |
 | `pnpm run e2e`                       | Runs the browser tests on `build`                                                                          |
 | `pnpm run e2e:compare-release 1.5.2` | Compares `build` with a released version                                                                   |
+| `pnpm run typecheck`                 | Checks the types of the application and its unit tests                                                     |
 | `pnpm run e2e:typecheck`             | Checks the types of the browser tests                                                                      |
 | `pnpm run lint`                      | Checks `src/lib` only. Issue [#11](https://github.com/carneirofc/archiver-viewer/issues/11) will extend it |
 
@@ -290,11 +291,11 @@ This needs Docker or Podman to extract the site from the released image. It runs
 
 ### Continuous integration
 
-| Workflow                                       | Runs on                           | What it does                                                                                                  |
-| ---------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| [test.yml](./.github/workflows/test.yml)       | Pull requests, pushes to `master` | Runs the tests with coverage, builds, and compares the build with v1.5.2. The reports are attached to the run |
-| [next.yml](./.github/workflows/next.yml)       | Pushes to `next`                  | Does the same checks, then publishes the container and a prerelease                                           |
-| [publish.yml](./.github/workflows/publish.yml) | New releases, but not previews    | Builds and pushes the image of the original project                                                           |
+| Workflow                                       | Runs on                           | What it does                                                                                                                |
+| ---------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| [test.yml](./.github/workflows/test.yml)       | Pull requests, pushes to `master` | Checks types, runs the tests with coverage, builds, and compares the build with v1.5.2. The reports are attached to the run |
+| [next.yml](./.github/workflows/next.yml)       | Pushes to `next`                  | Does the same checks, then publishes the container and a prerelease                                                         |
+| [publish.yml](./.github/workflows/publish.yml) | New releases, but not previews    | Builds and pushes the image of the original project                                                                         |
 
 A preview is published only if its tests and the comparison with v1.5.2 pass. Each one carries its evidence: the release page shows screens of both versions and a test summary, and `archiver-viewer-1.6.0-next.N-evidence.zip` has all screenshots, the browser reports and the coverage report.
 
