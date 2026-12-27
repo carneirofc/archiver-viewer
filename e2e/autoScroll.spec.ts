@@ -126,16 +126,17 @@ test("a variable without an answer is marked, and the others go on", async ({ pa
   archiver.silent.add(FAST.name);
   archiver.forgetRequests();
 
-  for (let second = 0; second < 90; second += 5) {
+  const currentRequests = () => archiver.dataRequests().filter(({ pv }) => pv === CURRENT.name).length;
+  for (let round = 1; round <= 18; round += 1) {
     await page.clock.runFor(5 * SECOND);
-    await page.waitForTimeout(50);
+    await expect.poll(currentRequests).toBe(round);
+    await expect(viewer.pending).toHaveText(/^(No requests|1 request) pending$/);
   }
 
   await expect(viewer.channel(FAST.name)).toContainText("Not updated since 12:01:00");
   await expect(viewer.channel(CURRENT.name)).not.toContainText("Not updated");
   await expect(page.getByText("1 of 2 PVs not updated")).toBeVisible();
   await expect(viewer.latestAlert).toContainText(`Failed to fetch ${FAST.name} data`);
-  expect(archiver.dataRequests().filter(({ pv }) => pv === CURRENT.name)).toHaveLength(18);
   await expect(page.getByText(/^Data until 10\/03\/2024 12:01:00, 1 min ago$/)).toBeVisible();
 
   archiver.silent.clear();
