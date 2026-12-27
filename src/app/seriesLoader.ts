@@ -373,7 +373,11 @@ export function createSeriesLoader(
       names.forEach((name) => undecided.add(name));
     },
     async finished() {
-      await Promise.all([...running.values()].map(({ done }) => done));
+      let awaited = [...running.values()];
+      while (awaited.length > 0) {
+        await Promise.all(awaited.map(({ done }) => done));
+        awaited = [...running.values()].filter(({ cause }) => cause !== "follow");
+      }
     },
   };
 }

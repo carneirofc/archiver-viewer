@@ -113,3 +113,25 @@ test("every failure is reported, however many there are", async ({ viewer, archi
   }
   await expect(viewer.button("Alerts (13)")).toBeVisible();
 });
+
+test("a chart that cannot be drawn says so and can be tried again", async ({ page, viewer }) => {
+  await viewer.open(plainLink(inTestWindow(CURRENT.name)));
+  await page.evaluate(() => {
+    const prototype = HTMLCanvasElement.prototype;
+    const working = Object.getOwnPropertyDescriptor(prototype, "getContext") ?? {};
+    const breaking = (): never => {
+      throw new Error("Broken");
+    };
+    Object.defineProperty(prototype, "getContext", { ...working, value: breaking });
+    addEventListener("repair", () => Object.defineProperty(prototype, "getContext", working));
+  });
+  await viewer.press("Separate axes");
+  await expect(page.getByText("The chart could not be drawn.", { exact: true })).toBeVisible();
+  await expect(viewer.latestAlert).toContainText("Chart: The chart could not be drawn, error Error: Broken");
+  await expect(viewer.channel(CURRENT.name)).toBeVisible();
+
+  await page.evaluate(() => dispatchEvent(new Event("repair")));
+  await viewer.button("Try again").click();
+  await expect(page.getByText("The chart could not be drawn.", { exact: true })).toBeHidden();
+  expect(await viewer.samples(CURRENT)).toHaveLength(61);
+});
