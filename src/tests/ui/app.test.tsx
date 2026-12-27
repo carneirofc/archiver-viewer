@@ -23,7 +23,7 @@ async function open(query: string, prepare: (archiver: FakeArchiver) => void = (
   });
   const search = createSearch(viewer.archiver, viewer.notify, () => lengthOf(viewOf(viewer.state.get()).window));
   const exportFile = vi.fn(() => Promise.resolve());
-  const services = { viewer, search, exportFile, version: "1.0.0", now: () => NOW, ...plotStores() };
+  const services = { viewer, search, exportFile, version: "1.0.0", logos: [], now: () => NOW, ...plotStores() };
   render(<App services={services} />);
   await act(() => viewer.open());
   await waitFor(() => expect(services.plotLayout.get()).not.toBeNull());

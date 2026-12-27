@@ -5,6 +5,7 @@ import type { ChartPoint } from "../chart/chart";
 import type { ChartLayout } from "../chart/layout";
 import type { Scale } from "../chart/scale";
 import { createStore, type Store } from "../app/store";
+import type { Logo } from "./Logos";
 
 export interface PlotLayout {
   readonly layout: ChartLayout;
@@ -15,6 +16,7 @@ export interface Services {
   readonly viewer: Viewer;
   readonly search: Search;
   readonly version: string;
+  readonly logos: readonly Logo[];
   readonly now: () => number;
   readonly exportFile: (viewer: Viewer) => Promise<void>;
   readonly cursor: Store<ChartPoint | null>;

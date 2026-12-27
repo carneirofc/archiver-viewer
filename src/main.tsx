@@ -11,6 +11,8 @@ import { createArchiver } from "./archiver/archiver";
 import { createWorkerPool } from "./archiver/workerPool";
 import { lengthOf } from "./core/timeWindow";
 import { createExporter } from "./export/exporter";
+import cnpemLogo from "./img/labLogo1.png";
+import siriusLogo from "./img/labLogo2.png";
 import { App } from "./ui/App";
 import { plotStores } from "./ui/services";
 import "./ui/instrument.css";
@@ -45,6 +47,10 @@ createRoot(root).render(
         viewer,
         search,
         version: __VERSION__,
+        logos: [
+          { name: "CNPEM", picture: cnpemLogo },
+          { name: "LNLS Sirius", picture: siriusLogo },
+        ],
         now: systemClock.now,
         exportFile: createFileExport(buildWorkbook, downloadFile, viewer.notify),
         ...plotStores(),

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { viewOf } from "../app/state";
 import { HelpDialog } from "./HelpDialog";
+import { Logos } from "./Logos";
 import { SearchBox } from "./SearchBox";
 import { useServices } from "./services";
 import { useTheme } from "./theme";
@@ -8,7 +9,7 @@ import { ToolButton } from "./ToolButton";
 import { useViewerState } from "./useStore";
 
 export function CommandBar() {
-  const { viewer, exportFile } = useServices();
+  const { viewer, exportFile, logos } = useServices();
   const theme = useTheme();
   const isZooming = useViewerState((state) => state.isZooming);
   const isSingleTooltip = useViewerState((state) => state.isSingleTooltip);
@@ -27,6 +28,7 @@ export function CommandBar() {
 
   return (
     <header className="command">
+      <Logos logos={logos} />
       <h1>Archiver Viewer</h1>
       <SearchBox />
       <div className="tools" role="toolbar" aria-label="Chart tools">
