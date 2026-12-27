@@ -4,6 +4,11 @@ on:
   push:
     branches:
       - next
+    paths-ignore:
+      - docs/**
+      - README.md
+      - ROADMAP.md
+      - .github/workflows/docs.yml
 
 permissions:
   contents: read
