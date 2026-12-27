@@ -42,6 +42,15 @@ Versions follow [Semantic Versioning](https://semver.org/). Version 1.5.2 is the
 
 No breaking release is planned.
 
+## End of the comparison with v1.5.2
+
+Every change is compared with v1.5.2, as long as people move from that version to this one. The comparison ends when both are true:
+
+- `1.7.0` is released, so the refactoring and the upgrades were compared in full.
+- The original site runs a version from this repository.
+
+Then the approved pictures and the browser tests protect the behaviour alone. The recorded behaviour of v1.5.2, `agreed-differences.json` and the scripts that compare them are removed. The tests of links, requests and exports stay, because [those must keep working](#what-must-keep-working).
+
 ## Branches
 
 - `next` is the default branch and collects finished work.
