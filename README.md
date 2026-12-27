@@ -2,7 +2,7 @@
 
 A web page to search, plot and export data stored in an [EPICS Archiver Appliance](https://epicsarchiver.readthedocs.io/en/latest/). It was made at CNPEM/LNLS for the Sirius accelerator, where it is in daily use.
 
-![Three PVs with different units plotted over ten minutes, each unit in its own strip, with the values at the crosshair and the list of PVs below](./e2e/approved/three-variables.png)
+![Three PVs plotted over ten minutes, with the toolbar above the chart and the list of PVs below it](https://github.com/carneirofc/archiver-viewer/releases/download/v1.6.0-next.4/tooltip-cursor-preview.png)
 
 _PV names and values in this picture are fake._
 
@@ -76,21 +76,19 @@ Open <https://127.0.0.1:8443> and accept the browser warning about the certifica
 2. Select PVs in the list. **Optimize** and **Diff** can be set here or later.
 3. Press **Ok**.
 
-A search asks for at most 500 names. The names appear first and their details follow. Paused PVs and PVs that are not scalar, such as waveforms, are listed but cannot be selected.
+A search asks for at most 500 names. Paused PVs and PVs that are not scalar, such as waveforms, are left out of the list.
 
-PVs with the same unit share a vertical axis. Each axis has its own strip; turn off **Separate axes** to draw them all in one plot. The table below the chart shows the value of each PV at the crosshair, or at the end of the window, and has these controls:
+PVs with the same unit share a vertical axis. Below the chart, each PV has these controls:
 
-| Control        | Effect                                                                                     |
-| -------------- | ------------------------------------------------------------------------------------------ |
-| Coloured field | Changes the colour of the line. Colours too close to the background are drawn more visibly |
-| Eye            | Hides or shows the PV                                                                      |
-| **Diff?**      | Shows the difference from a reference value                                                |
-| **Optimize?**  | Asks the archiver for averaged data, in the number of bins beside it                       |
-| **View Data**  | Opens a table with the time, value, severity and status of each sample                     |
-| **Remove**     | Removes the PV                                                                             |
-| **Retry**      | Loads a PV that failed again                                                               |
+| Control       | Effect                                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Coloured eye  | Hides or shows the PV. Hiding and then removing PVs that share an axis can fail ([#37](https://github.com/carneirofc/archiver-viewer/issues/37)) |
+| **Diff?**     | Shows the difference from a reference value                                                                                                      |
+| **Optimize?** | Asks the archiver for averaged data                                                                                                              |
+| **Remove**    | Removes the PV                                                                                                                                   |
+| List icon     | Opens a table with the time, value, severity and status of each sample.                                                                          |
 
-Each axis also has **Log** for a logarithmic scale and **Manual Y Limit** for fixed limits. Type a limit and press Enter. The coloured marks at the bottom of a strip show samples with an alarm.
+Each axis also has **Log** for a logarithmic scale and **Manual Y Limit** for fixed limits. Type a limit and press Enter.
 
 ### Choose the time range
 
@@ -98,17 +96,19 @@ The viewer opens with the last 10 minutes.
 
 - **Presets**, from `1Y` to `30s`, set the length of the window.
 - **Interval** sets any other length. Press Enter to apply a number; a new unit applies at once.
-- **Start** and **End** move the window to a date. **Fixed** chooses the side that presets and intervals keep in place.
+- **The date field** sets one side of the window. The list beside it chooses which side, **End** or **Start**, and presets keep that side fixed.
 - **Backward** and **Forward** move by one window. **Now** moves the end to the present.
 
 Times are shown in the time zone of the browser, with the day before the month.
 
-A longer window turns on **Optimize?** for the PVs that expect more than 800 samples. Clear it on a PV to get raw data.
+Changing the window length turns on **Optimize?** for every PV, even when it is not needed ([#16](https://github.com/carneirofc/archiver-viewer/issues/16)). Clear it on a PV to get raw data.
 
 ### Zoom and pan
 
 - **Pan:** drag the chart sideways. The window cannot go past the present.
-- **Zoom:** press **Zoom**, then drag across the period you want. Zoom turns off after each use, or with Escape. The shortest selection is one second.
+- **Zoom:** press **Zoom**, then drag across the period you want. Zoom turns off after each use.
+
+The result of a zoom is often shorter than the selection, because the viewer uses the longest preset that fits in it. With **End** selected, dragging from 11:03 to 11:05 shows 11:04 to 11:05 ([#47](https://github.com/carneirofc/archiver-viewer/issues/47)). Use the date field and **Interval** for an exact range.
 
 ### Optimised and difference data
 
@@ -118,45 +118,41 @@ A longer window turns on **Optimize?** for the PVs that expect more than 800 sam
 
 ### Tooltip
 
-Move the pointer over the chart to see the closest PV at that time. **Show all in tooltip** lists every PV. The browser remembers this choice for one day.
+Point at a sample to see its time and value. **Show all in tooltip** adds a vertical line at the pointer, but it still lists only one PV ([#48](https://github.com/carneirofc/archiver-viewer/issues/48)). The browser remembers this choice for one day.
 
 ### Undo and redo
 
-Undo and redo step through every change of the time range and of the plotted PVs. Each step also has its own entry in the history of the browser. Reload the page after using the Back button.
+Undo works for one simple step, such as a new preset, a zoom or a removed PV. Longer sequences, and undo after a pan, do not return to the earlier view ([#39](https://github.com/carneirofc/archiver-viewer/issues/39)). Use the Back button of the browser and reload the page to open an earlier address.
 
 ### Auto scroll
 
-**Auto scroll** moves the window to the present every 5 seconds. Any other move through time turns it off, and so does a preset of `1h` or longer or an interval shorter than 30 seconds.
+**Auto scroll**, the car icon, moves the window to the present every 5 seconds. While it is on, zoom, export, undo, redo, **Backward**, **Now** and **Forward** do not work. Choosing a preset of `1h` or longer turns it off.
 
 ### Export
 
 **Export as xlsx** saves `export.xlsx`, with one sheet for each PV and a **Sheet Info** sheet with their details. It contains the data on the chart, so an optimised PV exports averages and a difference PV exports differences.
 
-Sheets are named after the PV, with `_` in place of `:`. Names longer than 31 characters are replaced by a number, which **Sheet Info** explains. Excel does not accept some names, such as those with `/`, and has at most 1,048,575 samples per sheet. The export then stops with an alert that says why.
+Sheets are named after the PV, with `_` in place of `:`. Names longer than 31 characters are replaced by a number, which **Sheet Info** explains. Some PV names, such as those with `/`, stop the export without a message ([#38](https://github.com/carneirofc/archiver-viewer/issues/38)).
 
 ### Keyboard and mouse shortcuts
 
-For the shortcuts with a letter, hold Shift and the letter, then click near the line of the PV.
+For the shortcuts with a letter, press Shift first, then the letter, then click near the line of the PV. Release the letter before Shift, or the viewer behaves as if it were still pressed ([#45](https://github.com/carneirofc/archiver-viewer/issues/45)).
 
-| Shortcut                    | Effect                                                  |
-| --------------------------- | ------------------------------------------------------- |
-| `/`                         | Go to the search field                                  |
-| Drag                        | Pan, or select a period when **Zoom** is on             |
-| Control + click             | Set the reference time for difference data              |
-| Shift + R + click           | Remove the closest PV                                   |
-| Shift + V + click           | Hide the closest PV                                     |
-| Shift + F + click           | Turn optimised data on or off for the closest PV        |
-| Shift + D + click           | Turn difference data on or off for the closest PV       |
-| Left, Right                 | Move the crosshair, when the chart has focus            |
-| Shift + Left, Shift + Right | Move the window, when the chart has focus               |
-| Enter in a text field       | Search, or apply the date, interval or axis limit       |
-| Escape                      | Leave zoom, close a list or restore the text of a field |
+| Shortcut              | Effect                                            |
+| --------------------- | ------------------------------------------------- |
+| Drag                  | Pan, or select a period when **Zoom** is on       |
+| Control + click       | Set the reference time for difference data        |
+| Shift + R + click     | Remove the closest PV                             |
+| Shift + V + click     | Hide the closest PV                               |
+| Shift + F + click     | Turn optimised data on or off for the closest PV  |
+| Shift + D + click     | Turn difference data on or off for the closest PV |
+| Enter in a text field | Search, or apply the interval or axis limit       |
 
-**Shortcuts** shows this list in the viewer. The button beside it changes between the dark and the light theme.
+The **i** button shows the click shortcuts in the viewer.
 
 ## Shared links
 
-The address of the page describes the view: PVs, options, colours and times. Copy it to share or save the view. A PV that fails to load stays in it.
+The address of the page describes the view: PVs, options, colours and times. Copy it to share or save the view. A PV that fails to load is removed from the address, so keep the original link if that happens ([#34](https://github.com/carneirofc/archiver-viewer/issues/34)).
 
 ### Readable form
 
@@ -176,7 +172,7 @@ http://127.0.0.1:8080/?pv=FAKE:Demo-Beam:Current&pv=optimized_800(FAKE:Toy-Vacuu
 | `from`, `to`                       | Start and end of the window. Without both, the link opens the last 10 minutes                      |
 | `ref`                              | Reference time for difference data. When `to` is in the past, the default is the end of the window |
 
-Write dates as `2024-03-10T14:00:00Z`, in UTC. A date and time without a time zone is read in the time zone of the browser. With only one of `from` and `to`, the window is one hour long.
+Write dates as `2024-03-10T14:00:00Z`, in UTC. A date and time without a time zone is read in the time zone of the browser. Always give both `from` and `to`: a link with only `from` does not open ([#40](https://github.com/carneirofc/archiver-viewer/issues/40)).
 
 Names that contain `&`, `__`, `_diff` or `optimized_` do not work in links ([#17](https://github.com/carneirofc/archiver-viewer/issues/17)).
 
@@ -199,7 +195,7 @@ When a link has `pvConfig`, its other parameters are ignored.
 
 ## Configuration and limits
 
-There are no settings yet. The archiver address, `ais-eng-srv-ca.cnpem.br`, is fixed in [src/archiver/addresses.ts](./src/archiver/addresses.ts). To use another archiver, change it there and build again. Issue [#28](https://github.com/carneirofc/archiver-viewer/issues/28) will make it configurable.
+There are no settings yet. The archiver address, `ais-eng-srv-ca.cnpem.br`, is fixed in [src/data-access/impl.ts](./src/data-access/impl.ts). To use another archiver, change it there and build again. Issue [#28](https://github.com/carneirofc/archiver-viewer/issues/28) will make it configurable.
 
 - The browser contacts the archiver, not the server of the page. The computer that opens the page needs access to it.
 - The archiver is contacted with the protocol of the page: HTTP from an HTTP page, HTTPS from an HTTPS page.
@@ -208,16 +204,18 @@ There are no settings yet. The archiver address, `ais-eng-srv-ca.cnpem.br`, is f
 
 ## Troubleshooting
 
-| Problem                                                           | Cause and solution                                                                                                                   |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| The page opens, but a search shows a **Query PV** error           | The browser cannot get an answer from the archiver. Check the network, and see [Configuration and limits](#configuration-and-limits) |
-| A PV is missing from the search results                           | It may be after the first 500 names. Search for a more exact name                                                                    |
-| Nothing loads when `index.html` is opened from disk               | The viewer uses the protocol of the page to contact the archiver, and `file:` does not work. Use a web server                        |
-| `localhost` resets the connection when the preview runs in Podman | The container listens only on IPv4. Use `127.0.0.1` instead                                                                          |
-| The image built from source stops with `cannot load certificate`  | Mount `nginx.crt` and `nginx.key`, as shown in [Build from source with Docker](#build-from-source-with-docker)                       |
-| The browser warns about the certificate of `pnpm start`           | The development server uses a self-signed certificate. Accept it for local work                                                      |
-| The browser tests stop with `index.html not found`                | They test the files in `build`. Run `pnpm run build` first                                                                           |
-| The browser tests cannot use port 43170                           | Choose another one, for example `E2E_PORT=43171 pnpm run e2e`                                                                        |
+| Problem                                                           | Cause and solution                                                                                                                                                                 |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The page opens, but a search shows a **Query PV** error           | The browser cannot get an answer from the archiver. Check the network, and see [Configuration and limits](#configuration-and-limits)                                               |
+| A PV is missing from the search results                           | It may be paused, not scalar, or after the first 500 names. Search for a more exact name                                                                                           |
+| Nothing loads when `index.html` is opened from disk               | The viewer uses the protocol of the page to contact the archiver, and `file:` does not work. Use a web server                                                                      |
+| `localhost` resets the connection when the preview runs in Podman | The container listens only on IPv4. Use `127.0.0.1` instead                                                                                                                        |
+| The image built from source stops with `cannot load certificate`  | Mount `nginx.crt` and `nginx.key`, as shown in [Build from source with Docker](#build-from-source-with-docker)                                                                     |
+| The browser warns about the certificate of `pnpm start`           | The development server uses a self-signed certificate. Accept it for local work                                                                                                    |
+| `src/components/Footer/index.tsx` changes by itself               | `pnpm start` and `pnpm run build` write the version there. Undo it with `git restore src/components/Footer/index.tsx`                                                              |
+| The browser tests stop with `index.html not found`                | They test the files in `build`. Run `pnpm run build` first                                                                                                                         |
+| The browser tests cannot use port 43170                           | Choose another one, for example `E2E_PORT=43171 pnpm run e2e`                                                                                                                      |
+| One unit test fails, but passes when run again                    | Some tests depend on timing and can fail on a busy computer. Run the file alone, for example `pnpm test Controls` ([#49](https://github.com/carneirofc/archiver-viewer/issues/49)) |
 
 Other known bugs are in the [Known bugs milestone](https://github.com/carneirofc/archiver-viewer/milestone/5).
 
@@ -253,28 +251,27 @@ Open <https://127.0.0.1:8080> and accept the self-signed certificate. The develo
 | `pnpm run bench:typecheck`           | Checks the types of the benchmark                                                           |
 | `pnpm run format`                    | Formats all files with Prettier. `pnpm run format:check` only reports the ones that need it |
 | `pnpm run lint`                      | Finds code problems. Existing ones are recorded, so only new ones fail                      |
-| `pnpm run unused`                    | Finds import cycles, and files, exports and packages that nothing uses                      |
+| `pnpm run unused`                    | Finds import cycles, and files, exports and packages that nothing uses. Only new ones fail  |
+
+`pnpm start` and `pnpm run build` change the version in `src/components/Footer/index.tsx`. Do not commit that change.
 
 ### Project structure
 
-| Path           | Content                                                                 |
-| -------------- | ----------------------------------------------------------------------- |
-| `src/core`     | Samples in typed arrays, their summary for each zoom level, time ranges |
-| `src/domain`   | Views, undo history, presets, alarms, formats, what to load             |
-| `src/link`     | Reading and writing the address                                         |
-| `src/archiver` | Requests to the archiver and the worker that reads its replies          |
-| `src/chart`    | Drawing on the canvas, and the gestures on it                           |
-| `src/export`   | The Excel file and the worker that builds it                            |
-| `src/app`      | The state of the viewer, loading and search                             |
-| `src/ui`       | React components and styles                                             |
-| `src/tests`    | Unit and integration tests, in folders with the same names              |
-| `e2e`          | Browser tests, the fake archiver they use and the approved pictures     |
-| `bench`        | Speed measurements and their recorded results                           |
-| `scripts`      | Release comparison, test server and test summary                        |
-| `nginx`        | Web server settings of the `Dockerfile` image                           |
-| `.github/next` | Preview image, release notes and evidence                               |
-
-Each folder of `src` may import only from the ones listed for it in `MODULE_IMPORTS` of [eslint.config.mjs](./eslint.config.mjs). `core` imports from none, and only `ui` knows React.
+| Path              | Content                                                      |
+| ----------------- | ------------------------------------------------------------ |
+| `src/components`  | React components                                             |
+| `src/controllers` | Actions of the toolbar and the PV list, link loading, export |
+| `src/use-cases`   | Searching, plotting and exporting PVs                        |
+| `src/entities`    | The chart, its time range, history and auto scroll           |
+| `src/data-access` | Requests to the archiver                                     |
+| `src/features`    | Redux state                                                  |
+| `src/utility`     | Links, colours, units and other helpers                      |
+| `src/tests`       | Unit and integration tests                                   |
+| `e2e`             | Browser tests and the fake archiver they use                 |
+| `bench`           | Speed measurements and their recorded results                |
+| `scripts`         | Release comparison, test server and test summary             |
+| `nginx`           | Web server settings of the `Dockerfile` image                |
+| `.github/next`    | Preview image, release notes and evidence                    |
 
 ### Benchmarks
 
@@ -315,15 +312,23 @@ pnpm exec eslint . --prune-suppressions
 
 ### Import cycles and unused code
 
-[Knip](https://knip.dev) finds both, and any finding fails.
+[Knip](https://knip.dev) finds both. What existed when it was added is recorded in `.knip-suppressions.json`. After removing some of it, update the list:
+
+```bash
+pnpm run unused --prune-suppressions
+```
+
+The list uses file paths, so moving a file makes its entries look new. In that case, run `pnpm run unused --suppress-all` and check that the difference contains only the move.
 
 If Knip reports a package that is needed in a way it cannot see, add it to `ignoreDependencies` in `knip.json`.
 
 ### Tests
 
-No test contacts the real archiver. The unit and integration tests use [Vitest](https://vitest.dev/). Those of `src/ui` run in a simulated page. Add part of a file name to run fewer of them, for example `pnpm test parseLink`.
+No test contacts the real archiver. The unit and integration tests use [Jest](https://jestjs.io/). Add part of a file name to run fewer of them, for example `pnpm test urlContract`.
 
-CI fails if coverage falls below the limits in `vitest.config.mjs`. Check it with `pnpm test --coverage`. When coverage grows, raise the limits.
+The modules of the rewrite are tested with [Vitest](https://vitest.dev/) in `src/tests/app`, `archiver`, `chart`, `core`, `domain`, `export` and `link`. Run only those with `pnpm run test:modules`. The app does not use these modules yet.
+
+CI fails if coverage falls below the limits in `jest.config.js` or `vitest.config.mjs`. Check it with `pnpm test --coverage`. When coverage grows, raise the limits.
 
 The browser tests use [Playwright](https://playwright.dev/) with a fake archiver and fake PVs:
 
@@ -341,26 +346,26 @@ The report is `playwright-report/current/index.html`, and the screenshots are in
 pnpm run e2e:compare-release 1.5.2
 ```
 
-This needs Docker or Podman to extract the site from the released image. It runs the browser tests on `build`, compares its behaviour with the release, and compares its look with the approved pictures. Run `pnpm run build` first.
+This needs Docker or Podman to extract the site from the released image. It runs the same browser tests on the release and on `build`, compares their behaviour, then compares their screens pixel by pixel. Run `pnpm run build` first.
 
-To compare behaviour, [compatibility.spec.ts](./e2e/compatibility.spec.ts) uses both builds in the same way. After each step it records the requests to the archiver, the address, the time range, the plotted PVs, the alerts and the errors. A difference fails the comparison unless [agreed-differences.json](./e2e/agreed-differences.json) lists it under a reason:
+To compare behaviour, [compatibility.spec.ts](./e2e/compatibility.spec.ts) uses both builds in the same way. After each step it records the requests to the archiver, the address, the time range, the plotted PVs, the alerts and the errors. A difference fails the comparison unless [agreed-differences.json](./e2e/agreed-differences.json) lists it:
 
 ```json
-{ "reason": "why it changed", "differences": [{ "where": "scenario / step / field", "was": 1, "now": 2 }] }
+{ "where": "scenario / step / field", "was": "in the release", "now": "in the build", "reason": "why it changed" }
 ```
 
-The output of a failed comparison has these differences ready to copy. One that no longer applies also fails the comparison.
+The output of a failed comparison has these entries ready to copy, except for the reason. An entry that no longer applies also fails the comparison.
 
-The approved pictures are in `e2e/approved`. Text looks different on each system, so they come from CI and this step can fail on your computer. To approve a new look, download `browser-reports` from the failed run, check the `-actual.png` files in `test-results` and copy them over the old ones, without `-actual`.
+A test for a bug that the release still has must fail on the release and pass on `build`. Mark it with `test.fail`, as in [viewDataSpecialValues.spec.ts](./e2e/viewDataSpecialValues.spec.ts).
 
 ### Continuous integration
 
-| Workflow                                         | Runs on                                       | What it does                                                                                                                                                                                                                                                                                                                    |
-| ------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [test.yml](./.github/workflows/test.yml)         | Pull requests, pushes to `master`             | Checks the formatting, lints, finds import cycles and unused code, checks types, runs the tests with coverage, builds, runs the browser tests in Chromium and Firefox, and compares the behaviour with v1.5.2 and the look with the approved pictures. The tests run even if a check fails. The reports are attached to the run |
-| [security.yml](./.github/workflows/security.yml) | Pull requests, pushes to `next`, every Monday | Scans the code and the workflows with CodeQL. On pull requests, also fails if a new package has a known vulnerability rated high or critical                                                                                                                                                                                    |
-| [next.yml](./.github/workflows/next.yml)         | Pushes to `next`                              | Does the same checks, then publishes the container and a prerelease                                                                                                                                                                                                                                                             |
-| [publish.yml](./.github/workflows/publish.yml)   | New releases, but not previews                | Builds and pushes the image of the original project                                                                                                                                                                                                                                                                             |
+| Workflow                                         | Runs on                                       | What it does                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------ | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [test.yml](./.github/workflows/test.yml)         | Pull requests, pushes to `master`             | Checks the formatting, lints, finds import cycles and unused code, checks types, runs the tests with coverage, builds, and runs all browser tests on the build and on v1.5.2, and those of the build also in Firefox. The tests run even if a check fails. The reports are attached to the run |
+| [security.yml](./.github/workflows/security.yml) | Pull requests, pushes to `next`, every Monday | Scans the code and the workflows with CodeQL. On pull requests, also fails if a new package has a known vulnerability rated high or critical                                                                                                                                                   |
+| [next.yml](./.github/workflows/next.yml)         | Pushes to `next`                              | Does the same checks, then publishes the container and a prerelease                                                                                                                                                                                                                            |
+| [publish.yml](./.github/workflows/publish.yml)   | New releases, but not previews                | Builds and pushes the image of the original project                                                                                                                                                                                                                                            |
 
 A preview is published only if its tests and the comparison with v1.5.2 pass. Each one carries its evidence: the release page shows screens of both versions and a test summary, and `archiver-viewer-1.6.0-next.N-evidence.zip` has all screenshots, the browser reports and the coverage report.
 
@@ -371,6 +376,8 @@ A preview is published only if its tests and the comparison with v1.5.2 pass. Ea
 3. Run `pnpm test`, `pnpm run build` and `pnpm run e2e`.
 4. Write commit messages as [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), for example `fix: keep failed PVs in the link`.
 5. Open a pull request to `next`.
+
+Tests whose group title starts with `known bug` record what the viewer does today, even though it is wrong. They pass while the bug exists. To fix a bug, first change its test to expect the correct result and see it fail, then change the code and remove `known bug` from the title.
 
 Report problems in the [issues](https://github.com/carneirofc/archiver-viewer/issues). Use fake PV names, such as `FAKE:Demo-Beam:Current`, in issues, tests and screenshots.
 
