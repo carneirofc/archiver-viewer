@@ -19,7 +19,7 @@ _PV names and values in this picture are fake._
 
 `archiver-viewer-next` is the upstream project of Archiver Viewer: development, issues and new versions are here. It continues [lnls-sirius/archiver-viewer](https://github.com/lnls-sirius/archiver-viewer), where the viewer began and versions up to 1.5.2 were released. Links made with those versions still open the same view, and exports keep their format.
 
-There is a preview of every change. The plan for the next versions is in [ROADMAP.md](./ROADMAP.md). The documentation is written in [docs/content](./docs/content).
+There is a preview after every change to the viewer. The plan for the next versions is in [ROADMAP.md](./ROADMAP.md). The documentation is written in [docs/content](./docs/content).
 
 ## Run it
 
