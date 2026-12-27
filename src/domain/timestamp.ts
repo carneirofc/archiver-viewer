@@ -1,0 +1,35 @@
+import type { EpochMs } from "../core/timeWindow";
+
+const STAMP = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})[ ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
+const CENTURY = 2000;
+
+const pad = (part: number, width = 2): string => String(part).padStart(width, "0");
+
+function formatClock(time: EpochMs): string {
+  const date = new Date(time);
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+const formatPreciseClock = (time: EpochMs): string =>
+  `${formatClock(time)}.${pad(new Date(time).getMilliseconds(), 3)}`;
+
+function formatDate(time: EpochMs): string {
+  const date = new Date(time);
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+}
+
+export const formatStamp = (time: EpochMs): string => `${formatDate(time)} ${formatClock(time)}`;
+
+export const formatPreciseStamp = (time: EpochMs): string => `${formatDate(time)} ${formatPreciseClock(time)}`;
+
+export function parseStamp(text: string): EpochMs | null {
+  const parts = STAMP.exec(text.trim());
+  if (parts === null) {
+    return null;
+  }
+  const [day, month, writtenYear, hours, minutes, seconds] = parts.slice(1).map((part) => Number(part ?? 0));
+  const year = writtenYear < 100 ? CENTURY + writtenYear : writtenYear;
+  const date = new Date(year, month - 1, day, hours, minutes, seconds);
+  const isReal = date.getMonth() === month - 1 && date.getDate() === day && hours < 24 && minutes < 60 && seconds < 60;
+  return isReal ? date.getTime() : null;
+}

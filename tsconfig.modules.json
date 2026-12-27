@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "es2022",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": ["vite/client"],
+    "isolatedModules": true,
+    "noEmit": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true
+  },
+  "include": [
+    "src/archiver",
+    "src/core",
+    "src/domain",
+    "src/export",
+    "src/link",
+    "src/tests/archiver",
+    "src/tests/core",
+    "src/tests/domain",
+    "src/tests/export",
+    "src/tests/link"
+  ]
+}
