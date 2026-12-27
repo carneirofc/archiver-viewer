@@ -1,4 +1,4 @@
-import type { Archiver } from "../archiver/archiver";
+import type { PatientArchiver } from "./requestQueue";
 
 function untilCancelled<Result>(signal: AbortSignal, request: () => Promise<Result>): Promise<Result> {
   return new Promise((resolve, reject) => {
@@ -11,7 +11,7 @@ function untilCancelled<Result>(signal: AbortSignal, request: () => Promise<Resu
   });
 }
 
-export function countRequests(archiver: Archiver, onChange: (change: 1 | -1) => void): Archiver {
+export function countRequests(archiver: PatientArchiver, onChange: (change: 1 | -1) => void): PatientArchiver {
   const counted = async <Result>(signal: AbortSignal, request: () => Promise<Result>): Promise<Result> => {
     onChange(1);
     try {
@@ -23,6 +23,6 @@ export function countRequests(archiver: Archiver, onChange: (change: 1 | -1) => 
   return {
     searchNames: (text, signal) => counted(signal, () => archiver.searchNames(text, signal)),
     metadata: (name, signal) => counted(signal, () => archiver.metadata(name, signal)),
-    samples: (request, signal) => counted(signal, () => archiver.samples(request, signal)),
+    samples: (request, signal, limits) => counted(signal, () => archiver.samples(request, signal, limits)),
   };
 }

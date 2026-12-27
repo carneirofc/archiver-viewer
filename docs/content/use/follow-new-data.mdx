@@ -18,15 +18,21 @@ The line at the bottom says until when the chart has data, and how old that is. 
 
 Next to it, a warning appears when something is wrong:
 
-| Warning                          | Meaning                                                                                                                       |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| "1 of 3 PVs not loaded"          | The first load of a PV failed                                                                                                 |
-| "1 of 3 PVs not updated"         | A PV was loaded, but its latest update failed or is late                                                                      |
-| "No PV has a new sample since …" | The archiver answers, but has no new samples. This is noticed only for PVs whose usual rate the archiver knows, after a while |
+| Warning                  | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| "1 of 3 PVs not loaded"  | The first load of a PV failed                                                                                                                                                                                                                                                                                                                                                                                            |
+| "1 of 3 PVs not updated" | A PV was loaded, but its latest update failed or is late                                                                                                                                                                                                                                                                                                                                                                 |
+| "No new sample since …"  | The archiver answers, but has no newer sample of any PV in the list. This is noticed after one to six minutes with PVs that change every few seconds, and later with averages over long periods. The archiver has to know the usual rate of a PV that had samples until then. It is not said while a PV loads, or is so far behind that it may have newer samples, nor for a period that ended more than two minutes ago |
 
 ## When a PV is not up to date
 
-An update without an answer is marked after 10 seconds and given up after 60. Any other load is given up after 2 minutes. The other PVs continue meanwhile.
+An update without an answer is marked after 10 seconds. Its request is given up after 60 seconds, and one of any other load after 2 minutes, as is one for a PV whose last answer took more than 10 seconds. The other PVs continue meanwhile.
+
+The viewer sends at most six requests at once, and at most five of them for samples. PVs that answer quickly go first and keep one place, so slow ones do not hold them back.
+
+A request that takes much longer than usual can be cancelled to make room when later ones were answered much faster. It is sent again after others, and its time starts again. While the archiver answers nothing, only one or two requests at a time make room for others. So a link that starts with several PVs without an answer shows the rest a little later.
+
+The time that a request waits for its turn counts for the mark, but not for giving up. With several PVs without an answer it can therefore take many minutes until each of them is reported. After five requests in a row without an answer, those that wait are given up as well.
 
 - **Not updated since:** the value is grey, and the line ends at that time. **Auto scroll** keeps trying. **Retry** loads the PV at once.
 - **Not loaded:** the chart has nothing of this PV, and **Auto scroll** does not try again. Press **Retry**. The PV stays in the list and in [the address](./shared-links.mdx).

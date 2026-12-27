@@ -24,8 +24,9 @@ address bar ──► link ──► app/viewer ◄── ui  (buttons, fields, 
 1. The interface calls an action of the [viewer](https://github.com/carneirofc/archiver-viewer-next/blob/next/src/app/viewer.ts), such as `step` or `plot`.
 2. The action makes a new view with a function of `src/domain/view.ts`, records it for undo, and writes it to the address bar.
 3. The [loader](https://github.com/carneirofc/archiver-viewer-next/blob/next/src/app/seriesLoader.ts) asks `src/domain/loadPlan.ts` which samples are missing, and requests only those.
-4. A worker reads the reply into typed arrays, so that a large reply does not block the page.
-5. The state changes. React updates the interface, and `src/app/scene.ts` describes the plot for the chart, which draws it.
+4. The [queue](https://github.com/carneirofc/archiver-viewer-next/blob/next/src/app/requestQueue.ts) sends at most six requests at once, as many as a browser opens to one server. Search goes first, then details, then PVs that answered quickly. An overdue request is cancelled and sent again later when newer ones were answered in a third of its time. While nothing is answered, only the newest one or two make room for others. What counts as overdue follows from earlier answers, which [the history of replies](https://github.com/carneirofc/archiver-viewer-next/blob/next/src/app/replyHistory.ts) keeps for each PV. The deadline of a request starts when it is sent.
+5. A worker reads the reply into typed arrays, so that a large reply does not block the page.
+6. The state changes. React updates the interface, and `src/app/scene.ts` describes the plot for the chart, which draws it.
 
 ## State
 
@@ -52,15 +53,16 @@ The pointer and a drag move too often for that store. They have small stores of 
 
 ## Where to make a change
 
-| To change                              | Start in                                         |
-| -------------------------------------- | ------------------------------------------------ |
-| What a button or a key does            | `src/app/viewer.ts`, then its region in `src/ui` |
-| How time ranges, axes and options work | `src/domain/view.ts`                             |
-| When samples are requested             | `src/domain/loadPlan.ts`                         |
-| A request or the reading of its reply  | `src/archiver`                                   |
-| What a link contains                   | `src/link`, both reading and writing             |
-| How the plot looks                     | `src/chart/paint.ts`                             |
-| The Excel file                         | `src/export/workbook.ts`                         |
-| A setting of the installation          | `src/app/installation.ts`                        |
+| To change                              | Start in                                             |
+| -------------------------------------- | ---------------------------------------------------- |
+| What a button or a key does            | `src/app/viewer.ts`, then its region in `src/ui`     |
+| How time ranges, axes and options work | `src/domain/view.ts`                                 |
+| When samples are requested             | `src/domain/loadPlan.ts`                             |
+| The order and deadlines of requests    | `src/app/requestQueue.ts`, `src/app/replyHistory.ts` |
+| A request or the reading of its reply  | `src/archiver`                                       |
+| What a link contains                   | `src/link`, both reading and writing                 |
+| How the plot looks                     | `src/chart/paint.ts`                                 |
+| The Excel file                         | `src/export/workbook.ts`                             |
+| A setting of the installation          | `src/app/installation.ts`                            |
 
 Links, archiver requests and exports [must keep working](https://github.com/carneirofc/archiver-viewer-next/blob/next/ROADMAP.md#what-must-keep-working). The [comparison with v1.5.2](./browser-tests.mdx#compare-with-a-released-version) fails when one of them changes.
