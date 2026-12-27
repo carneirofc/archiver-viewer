@@ -1,0 +1,54 @@
+---
+title: Checks and unit tests
+description: The commands that check the code of the viewer, and how to handle recorded problems.
+---
+
+| Command                  | What it does                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| `pnpm run format`        | Formats all files with Prettier. `pnpm run format:check` only reports the ones that need it |
+| `pnpm run lint`          | Finds code problems. Existing ones are recorded, so only new ones fail                      |
+| `pnpm run unused`        | Finds import cycles, and files, exports and packages that nothing uses. Only new ones fail  |
+| `pnpm run typecheck`     | Checks the types of the application and its unit tests                                      |
+| `pnpm run e2e:typecheck` | Checks the types of the browser tests                                                       |
+| `pnpm test`              | Runs the unit and integration tests                                                         |
+| `pnpm test --coverage`   | Also writes a coverage report to `coverage`                                                 |
+
+[Browser tests](./browser-tests.mdx) have their own page. The `docs` folder has [its own checks](./documentation.mdx#checks).
+
+## Formatting
+
+Run `pnpm run format` before you commit. Pull requests with unformatted files fail.
+
+All files were reformatted in one commit. GitHub leaves it out of the blame view. To do the same locally:
+
+```bash
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
+## Linting
+
+The problems that existed when linting started are counted in `eslint-suppressions.json`, by file and rule. A new problem fails, and so does a count that is too high, so lower it after fixing one:
+
+```bash
+pnpm exec eslint . --prune-suppressions
+```
+
+[pre-commit](https://pre-commit.com/) can format and lint the changed files before each commit. Turn it on with `pre-commit install`.
+
+## Import cycles and unused code
+
+[Knip](https://knip.dev) finds both. What existed when it was added is recorded in `.knip-suppressions.json`. After removing some of it, update the list:
+
+```bash
+pnpm run unused --prune-suppressions
+```
+
+The list uses file paths, so moving a file makes its entries look new. In that case, run `pnpm run unused --suppress-all` and check that the difference contains only the move.
+
+If Knip reports a package that is needed in a way it cannot see, add it to `ignoreDependencies` in `knip.json`. The build needs `@babel/register`, for example, to read `webpack.config.babel.js`.
+
+## Unit and integration tests
+
+They use [Jest](https://jestjs.io/), and none of them contacts the real archiver. Add part of a file name to run fewer of them, for example `pnpm test urlContract`.
+
+CI fails if coverage falls below the limits in `jest.config.js`. Check it with `pnpm test --coverage`. When coverage grows, raise the limits.

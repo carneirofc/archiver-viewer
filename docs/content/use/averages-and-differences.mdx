@@ -1,0 +1,18 @@
+---
+title: Averages and differences
+description: What the Optimize and Diff options do to the data, and when not to use them.
+---
+
+## Averages
+
+With **Optimize?** on, the chart gets fewer points. The archiver divides the window into bins, 800 by default, and the viewer shows the average of each one.
+
+Short peaks can disappear, so use raw data to look for them.
+
+The search list proposes this option when it expects more than 800 samples in the window, except for enumerations. If the archiver has no averages for a PV, the viewer loads its raw data and shows a warning.
+
+## Differences
+
+With **Diff?** on, the chart shows each value minus the value closest to a reference time.
+
+To set the reference, use **Diff Time**, or hold Control and click the chart. All PVs use the same reference time.

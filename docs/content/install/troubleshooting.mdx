@@ -1,0 +1,28 @@
+---
+title: Troubleshooting
+description: Common problems when running the viewer, with their causes and solutions.
+---
+
+## The page opens, but a search shows a "Query PV" error
+
+The browser cannot get an answer from the archiver. Check the network and the points in [Network access](./archiver.mdx#network-access).
+
+## A PV is missing from the search results
+
+It may be paused, not scalar, or after the first 500 names. Search for a more exact name.
+
+## Nothing loads when index.html is opened from disk
+
+The viewer uses the protocol of the page to contact the archiver, and `file:` does not work. Use a web server, as in [Preview archive](./run.mdx#preview-archive).
+
+## The connection to localhost is reset with Podman
+
+The preview container listens only on IPv4. Use `127.0.0.1` instead of `localhost`.
+
+## The image built from source stops with "cannot load certificate"
+
+Mount `nginx.crt` and `nginx.key`, as shown in [Build an image from source](./run.mdx#build-an-image-from-source).
+
+## Something else
+
+Known bugs are in the [Known bugs milestone](https://github.com/carneirofc/archiver-viewer/milestone/5). Report others in the [issues](https://github.com/carneirofc/archiver-viewer/issues), with fake PV names. Problems with the tools of the project are in [Set up the project](../develop/set-up.mdx#problems).

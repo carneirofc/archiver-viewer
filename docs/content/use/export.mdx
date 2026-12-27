@@ -1,0 +1,17 @@
+---
+title: Export to Excel
+description: Save the data on the chart as an Excel file.
+---
+
+**Export as xlsx** saves `export.xlsx`. It has one sheet for each PV, with the time, value, status and severity of its samples, and a **Sheet Info** sheet with the details of all PVs.
+
+The file contains the data on the chart. A PV with **Optimize?** on exports averages, and one with **Diff?** on exports differences.
+
+## Names of the sheets
+
+Sheets are named after the PV, with `_` in place of `:`. A name longer than 31 characters is replaced by a number, which **Sheet Info** explains.
+
+## When no file appears
+
+- **Auto scroll is on.** Turn it off first. The viewer shows a warning.
+- **A PV name does not work as a sheet name.** Names with `/`, for example, stop the export without a message ([issue 38](https://github.com/carneirofc/archiver-viewer/issues/38)). Remove that PV and export again.

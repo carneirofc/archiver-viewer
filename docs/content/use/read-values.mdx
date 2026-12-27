@@ -1,0 +1,16 @@
+---
+title: Read values
+description: See the value of a sample on the chart, or list every sample in a table.
+---
+
+## Tooltip
+
+Point at a sample to see its time and value. **Show all in tooltip** adds a vertical line at the pointer, but it still lists only one PV ([issue 48](https://github.com/carneirofc/archiver-viewer/issues/48)). The browser remembers this choice for one day.
+
+## Table of samples
+
+Press the list icon of a PV to open a table with the time, value, severity and status of each sample. **Fechar** closes it.
+
+## Points added at the edges
+
+The line always reaches both sides of the chart. When there is no sample at the start or the end of the window, the viewer adds a point there with the value of the nearest sample. These points also appear in the table and in exports.

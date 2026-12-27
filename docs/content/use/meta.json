@@ -1,0 +1,13 @@
+{
+  "title": "Use the viewer",
+  "defaultOpen": true,
+  "pages": [
+    "search-and-plot",
+    "time-range",
+    "read-values",
+    "averages-and-differences",
+    "export",
+    "shared-links",
+    "shortcuts"
+  ]
+}

@@ -1,1 +1,5 @@
-{ "title": "Develop", "defaultOpen": true, "pages": ["documentation"] }
+{
+  "title": "Develop",
+  "defaultOpen": true,
+  "pages": ["set-up", "contributing", "checks", "browser-tests", "previews", "documentation"]
+}

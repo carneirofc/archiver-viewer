@@ -1,0 +1,22 @@
+---
+title: Propose a change
+description: Branches, commits, known bugs and the rules for names in tests and pictures.
+---
+
+1. Start a branch from `next`, the default branch. `master` mirrors the original project; a change meant for it starts from `master`, as explained in the [roadmap](https://github.com/carneirofc/archiver-viewer/blob/next/ROADMAP.md#branches).
+2. Keep each change to one topic, and add or update its tests.
+3. Run `pnpm test`, `pnpm run build` and `pnpm run e2e`, and the [other checks](./checks.mdx).
+4. Write commit messages as [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), for example `fix: keep failed PVs in the link`.
+5. Open a pull request to `next`.
+
+## Fix a known bug
+
+Tests whose group title starts with `known bug` record what the viewer does today, even though it is wrong. They pass while the bug exists.
+
+1. Change the test to expect the correct result, and see it fail.
+2. Change the code until it passes.
+3. Remove `known bug` from the title.
+
+## Report a problem
+
+Use the [issues](https://github.com/carneirofc/archiver-viewer/issues). Use fake PV names, such as `FAKE:Demo-Beam:Current`, in issues, tests and screenshots.

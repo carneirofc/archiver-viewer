@@ -1,0 +1,19 @@
+---
+title: CI and previews
+description: What runs on GitHub for each change, and what a preview release contains.
+---
+
+| Workflow                                                                                               | Runs on                                                          | What it does                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [test.yml](https://github.com/carneirofc/archiver-viewer/blob/next/.github/workflows/test.yml)         | Pull requests, pushes to `master`                                | Checks the formatting, lints, finds import cycles and unused code, checks types, runs the tests with coverage, builds, and runs all browser tests on the build and on v1.5.2. The tests run even if a check fails. The reports are attached to the run |
+| [security.yml](https://github.com/carneirofc/archiver-viewer/blob/next/.github/workflows/security.yml) | Pull requests, pushes to `next`, every Monday                    | Scans the code and the workflows with CodeQL. On pull requests, also fails if a new package has a known vulnerability rated high or critical                                                                                                           |
+| [next.yml](https://github.com/carneirofc/archiver-viewer/blob/next/.github/workflows/next.yml)         | Pushes to `next`                                                 | Does the same checks as `test.yml`, then publishes the container and a prerelease                                                                                                                                                                      |
+| [docs.yml](https://github.com/carneirofc/archiver-viewer/blob/next/.github/workflows/docs.yml)         | Pull requests and pushes to `next` that change the documentation | Checks and builds this site, and [publishes it](./documentation.mdx#publishing) from `next`                                                                                                                                                            |
+| [publish.yml](https://github.com/carneirofc/archiver-viewer/blob/next/.github/workflows/publish.yml)   | New releases, but not previews                                   | Builds and pushes the image of the original project                                                                                                                                                                                                    |
+
+## Evidence of a preview
+
+A preview is published only if its tests and the comparison with v1.5.2 pass. Each one carries its evidence:
+
+- The release page shows screens of both versions and a test summary.
+- `archiver-viewer-1.6.0-next.N-evidence.zip` has all screenshots, the browser reports and the coverage report.

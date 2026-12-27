@@ -1,0 +1,41 @@
+---
+title: Search and plot
+description: Find PVs by name, plot them, and change how each one is shown.
+---
+
+1. Type a PV name in **Search ...** and press Enter. `*` matches any text and `?` matches one character, for example `FAKE:Demo-*`.
+2. Select PVs in the list. **Optimize** and **Diff** can be set here or later. [Averages and differences](./averages-and-differences.mdx) explains them.
+3. Press **Ok**.
+
+The list also shows the unit, precision, type, sampling rate and appliance of each PV. **Select All** and **Deselect All** change every row at once.
+
+A search asks for at most 500 names. Paused PVs and PVs that are not scalar, such as waveforms, are left out of the list.
+
+The number to the left of the search field counts the requests that are still waiting for an answer.
+
+## Change a PV
+
+Below the chart, each PV has these controls:
+
+| Control       | Effect                                                                            |
+| ------------- | --------------------------------------------------------------------------------- |
+| Coloured eye  | Hides or shows the PV                                                             |
+| **Diff?**     | Shows the difference from a reference value                                       |
+| **Optimize?** | Asks the archiver for averaged data. The number beside it is the number of points |
+| **Remove**    | Removes the PV                                                                    |
+| List icon     | Opens [a table with every sample](./read-values.mdx#table-of-samples)             |
+
+Hiding and then removing PVs that share an axis can fail ([issue 37](https://github.com/carneirofc/archiver-viewer/issues/37)).
+
+## Change an axis
+
+PVs with the same unit share a vertical axis. A PV without a unit gets an axis with its own name.
+
+Each axis has two controls:
+
+- **Log** uses a logarithmic scale.
+- **Manual Y Limit** opens two fields for fixed limits. Type a limit and press Enter. Clear the box to return to automatic limits.
+
+## Undo a change
+
+**Undo action** works for one simple step, such as a new preset, a zoom or a removed PV. Longer sequences, and undo after a pan, do not return to the earlier view ([issue 39](https://github.com/carneirofc/archiver-viewer/issues/39)). Use the Back button of the browser and reload the page to open an earlier address.

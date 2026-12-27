@@ -1,0 +1,24 @@
+---
+title: Browser tests
+description: Test the built viewer in a browser with a fake archiver, and compare it with a release.
+---
+
+The browser tests use [Playwright](https://playwright.dev/) with a fake archiver and fake PVs. They test the files in `build`:
+
+```bash
+pnpm exec playwright install chromium
+pnpm run build
+pnpm run e2e
+```
+
+The report is `playwright-report/current/index.html`, and the screenshots are in `evidence/current`.
+
+## Compare with a released version
+
+```bash
+pnpm run e2e:compare-release 1.5.2
+```
+
+This needs Docker or Podman to extract the site from the released image. It runs the same browser tests on the release and on `build`, then compares their screens pixel by pixel. Run `pnpm run build` first.
+
+A test for a bug that the release still has must fail on the release and pass on `build`. Mark it with `test.fail`, as in [viewDataSpecialValues.spec.ts](https://github.com/carneirofc/archiver-viewer/blob/next/e2e/viewDataSpecialValues.spec.ts).
