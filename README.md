@@ -383,4 +383,4 @@ Report problems in the [issues](https://github.com/carneirofc/archiver-viewer/is
 
 ## Licence
 
-`package.json` declares `GPLv3`, but there is no licence file in this repository.
+Archiver Viewer is available under the [GNU General Public License, version 3](./LICENSE).
