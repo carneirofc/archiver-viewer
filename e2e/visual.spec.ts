@@ -8,7 +8,10 @@ import type { Viewer } from "./support/viewer";
 const threeVariables = compressedLink(inTestWindow(CURRENT.name, PRESSURE.name, MODE.name));
 
 async function expectApprovedAppearance(page: Page, name: string): Promise<void> {
-  await expect(page).toHaveScreenshot(`${name}.png`, { mask: [page.getByText("Version:")] });
+  await page.getByText("Version:").evaluate((element) => {
+    element.textContent = "Version: 0.0.0-picture";
+  });
+  await expect(page).toHaveScreenshot(`${name}.png`);
 }
 
 async function openWithFixedTime(viewer: Viewer, link: string): Promise<void> {

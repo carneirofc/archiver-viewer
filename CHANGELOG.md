@@ -16,6 +16,7 @@ Changes since 1.5.2.
 - A new interface: each unit has its own strip in the chart, and **Separate axes** draws all of them in one plot instead.
 - A table below the chart with the value of every PV at the crosshair, or at the end of the window.
 - A dark theme, used at first, and a light one.
+- The viewer brings its own typefaces, Geist and Geist Mono, so it looks the same on every computer and needs no internet for them. A zero has a slash, which sets it apart from the letter O in PV names.
 - Keyboard control: `/` for the search, arrows for the crosshair, Shift and arrows for the window.
 - A list of alerts, and a **Retry** button for a PV that failed to load.
 - The line at the bottom says until when the data goes and how old it is. It also says how many PVs are not updated, and warns when no PV has a new sample although the archiver answers.
@@ -28,13 +29,14 @@ Changes since 1.5.2.
 - The project is built with pnpm and Node.js 24 instead of npm and Node.js 16. Packages are installed from a lockfile, so every build uses the same versions.
 - The site is built with Vite instead of webpack. Its code is now minified, and the container images compress it.
 - The repository is now called `archiver-viewer-next`. Preview containers move from `ghcr.io/carneirofc/archiver-viewer`, which ends at `1.6.0-next.16`, to `ghcr.io/carneirofc/archiver-viewer-next`.
-- The viewer is much faster with much data and hardly changes with little. Compared with 1.5.2 on a laptop, one pointer move keeps the page busy for 7 ms instead of 362 ms with 100,000 samples, and for 9.5 ms instead of 21.7 s with a million. Loading 50 PVs with 2,000 samples each takes 0.6 s instead of 5.5 s, and 20 PVs with 50,000 samples each 0.7 s instead of 34 s. The first page is a 110 KB download instead of 1,026 KB. All results are in `bench/results`.
+- The viewer is much faster with much data and hardly changes with little. Compared with 1.5.2 on a laptop, one pointer move keeps the page busy for 7 ms instead of 362 ms with 100,000 samples, and for 9.5 ms instead of 21.7 s with a million. Loading 50 PVs with 2,000 samples each takes 0.6 s instead of 5.5 s, and 20 PVs with 50,000 samples each 0.7 s instead of 34 s. The first page is a 163 KB download instead of 1,026 KB. All results are in `bench/results`.
 - Two things are slower: the Excel file of 100,000 samples takes 1.5 s instead of 1.1 s, although the page no longer freezes meanwhile, and with one PV of 800 samples some actions take 2 to 6 ms longer.
 - The start and the end of the window are two date fields instead of one.
 - A longer window turns on **Optimize?** only for PVs that expect more than 800 samples.
 - Search lists the names first and their details afterwards. Paused PVs and waveforms are listed, but cannot be selected. The results are numbered. The rate in Hz follows the sampling method, and is empty when the archiver gives no period.
 - View Data colours the row of a sample by its severity in tones that stay readable in both themes, and names the severity.
 - View Data shows every decimal instead of four significant digits.
+- The button that closes View Data says **Close** instead of **Fechar**.
 - Lines too dark for the background are drawn lighter. The address keeps the chosen colour.
 - **Export as xlsx** is unavailable while no PV is plotted.
 - Dragging the chart into the past, or choosing dates, ends **Auto scroll** with a message.
