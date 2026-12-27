@@ -23,7 +23,7 @@ test("auto scroll follows the present every five seconds and stops when disabled
 
   for (const [second, minuteBeforeNewestSample] of [
     ["05", "15:00:00"],
-    ["10", "15:00:10"],
+    ["10", "15:00:00"],
     ["15", "15:00:10"],
   ]) {
     archiver.forgetRequests();

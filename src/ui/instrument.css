@@ -791,6 +791,20 @@ dialog::backdrop {
   }
 }
 @media (max-width: 1199px) {
+  .channels table {
+    min-width: 976px;
+  }
+  .column-value {
+    width: 148px;
+  }
+  .column-time {
+    width: 112px;
+  }
+  td.sample-time {
+    font-size: 11px;
+    line-height: 13px;
+    white-space: normal;
+  }
   .command h1 {
     position: absolute;
     width: 1px;
