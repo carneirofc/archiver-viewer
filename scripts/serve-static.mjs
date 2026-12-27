@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 
 const root = resolve(process.argv[2] ?? "build");
-const port = Number(process.argv[3] ?? 43170);
+const port = Number(process.argv[3] ?? 23170);
 const fallbackPage = join(root, "index.html");
 
 const contentTypes = {

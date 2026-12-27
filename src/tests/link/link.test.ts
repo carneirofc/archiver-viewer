@@ -1,6 +1,6 @@
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from "lz-string";
 import { describe, expect, test } from "vitest";
-import { addVariables, linkedView, type NewVariable } from "../../domain/view";
+import { addVariables, linkedView, type NewVariable, openingView } from "../../domain/view";
 import { formatLink } from "../../link/formatLink";
 import { parseLink } from "../../link/parseLink";
 
@@ -170,4 +170,59 @@ test("special characters of a name are written encoded", () => {
   ]);
   const text = decompressFromEncodedURIComponent(formatLink(view).replace("?pvConfig=", ""));
   expect(text).toBe(`pv=A%3FB%3DC%20D__${NAVY}&pv=%C3%87%C3%83__${GREEN}&${WRITTEN_TIMES}`);
+});
+
+describe("names that look like options", () => {
+  const NAMES = [
+    "A__B",
+    "SR__BPM:X",
+    "A_",
+    "Temp_diff",
+    "X_diff:Y",
+    "BL_diffractometer:X",
+    "optimized_5(A)",
+    "SI-01:optimized_x",
+    "A__red",
+    "A&B",
+    "A&pv=B",
+    "A=B",
+    "A(1)",
+    "A)",
+    "A%5FB",
+    "A%26_diff",
+    "%%25_",
+    "100%",
+  ];
+  const OPTIONS: Partial<NewVariable>[] = [
+    {},
+    { difference: true },
+    { optimized: true, bins: 400 },
+    { optimized: true, bins: 400, difference: true },
+  ];
+  const cases = NAMES.flatMap((name) => OPTIONS.map((options) => [name, options] as const));
+
+  test.each(cases)("%s with %o returns from its own link", (name, options) => {
+    const written = variable(name, { color: NAVY, ...options });
+    const link = formatLink(addVariables(openingView(NOW), [written, variable("B", { color: GREEN })]));
+    expect(parseLink(link, NOW).variables).toEqual([written, variable("B", { color: GREEN })]);
+  });
+
+  test.each([
+    [`SR__BPM:X__${NAVY}`, variable("SR__BPM:X", { color: NAVY })],
+    [`BL_diffractometer:X__${NAVY}`, variable("BL_diffractometer:X", { color: NAVY })],
+    [`SI-01:optimized_x__${NAVY}`, variable("SI-01:optimized_x", { color: NAVY })],
+    ["A__undefined", variable("A", { color: "undefined" })],
+  ])("a link of an earlier version with %s opens", (value, expected) => {
+    const link = `?pvConfig=${compressToEncodedURIComponent(`pv=${value}&${WRITTEN_TIMES}`)}`;
+    expect(parseLink(link, NOW).variables).toEqual([expected]);
+  });
+
+  test.each([
+    ["SR__BPM", variable("SR__BPM")],
+    ["SR__BPM:X_diff", variable("SR__BPM:X", { difference: true })],
+    ["A__Red", variable("A", { color: "Red" })],
+    ["A__rgba(0, 0", variable("A", { color: "rgba(0, 0" })],
+  ])("pv=%s, written by hand, opens", (value, expected) => {
+    expect(parseLink(`?pv=${value}`, NOW).variables).toEqual([expected]);
+  });
 });
