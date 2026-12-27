@@ -12,6 +12,7 @@ Changes since 1.5.2.
 
 - Every change to the viewer publishes a preview, as a container image and as an archive of the built site.
 - A documentation site in `docs`. It is not published yet.
+- The full text of the licence. The project already declared GPLv3, but without a licence file.
 
 ### Changed
 
