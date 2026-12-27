@@ -107,7 +107,7 @@ export async function findSiteProblems({ root, origin, basePath, documents = [] 
   const documentProblems = await Promise.all(
     documents.map(async (path) =>
       linksInMarkdown(await readFile(path, "utf8")).flatMap((link) => {
-        const isSiteLink = link.startsWith(home.href);
+        const isSiteLink = URL.parse(link)?.origin === home.origin;
         const reason = isSiteLink ? explainBrokenLink(link, home) : null;
         return reason ? [`${path}: ${link} ${reason}`] : [];
       }),

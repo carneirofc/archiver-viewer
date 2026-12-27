@@ -76,3 +76,10 @@ test("reports a document that links to a missing page of the site", async () => 
   assert.equal(problems.length, 1);
   assert.match(String(problems[0]), /\/viewer\/old\/ leads to no file$/);
 });
+
+test("reports a document that links to the site under another name", async () => {
+  const files = { ...target, "README.md": `[docs](${origin}/old-name/use/)` };
+  const problems = await problemsOf(files, ["README.md"]);
+  assert.equal(problems.length, 1);
+  assert.match(String(problems[0]), /leaves \/viewer\/$/);
+});

@@ -1,9 +1,10 @@
+import { site } from "../site.config.mjs";
 import { findSiteProblems } from "./site-problems.mjs";
 
 const problems = await findSiteProblems({
   root: "out",
-  origin: "https://carneirofc.github.io",
-  basePath: "/archiver-viewer",
+  origin: site.origin,
+  basePath: site.basePath,
   documents: ["../README.md"],
 });
 

@@ -5,7 +5,9 @@ import { mdxComponentsFor } from "@/components/mdx";
 import { editUrl } from "@/lib/site";
 import { source } from "@/lib/source";
 
-type Props = PageProps<"/[[...slug]]">;
+interface Props {
+  params: Promise<{ slug?: string[] }>;
+}
 
 const findPage = async ({ params }: Props) => source.getPage((await params).slug) ?? notFound();
 

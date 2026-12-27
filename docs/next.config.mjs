@@ -1,15 +1,18 @@
 import { createMDX } from "fumadocs-mdx/next";
-
-const basePath = "/archiver-viewer";
+import { site } from "./site.config.mjs";
 
 /** @type {import('next').NextConfig} */
 const config = {
   output: "export",
-  basePath,
+  basePath: site.basePath,
   trailingSlash: true,
   reactStrictMode: true,
   images: { unoptimized: true },
-  env: { NEXT_PUBLIC_BASE_PATH: basePath },
+  env: {
+    NEXT_PUBLIC_ORIGIN: site.origin,
+    NEXT_PUBLIC_BASE_PATH: site.basePath,
+    NEXT_PUBLIC_REPOSITORY_URL: site.repositoryUrl,
+  },
   turbopack: { root: import.meta.dirname },
 };
 
