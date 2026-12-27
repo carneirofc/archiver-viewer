@@ -3,6 +3,7 @@
   "defaultOpen": true,
   "pages": [
     "set-up",
+    "architecture",
     "contributing",
     "checks",
     "browser-tests",
