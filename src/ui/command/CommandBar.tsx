@@ -10,7 +10,7 @@ import { useViewerState } from "../useStore";
 import styles from "./command.module.css";
 
 export function CommandBar() {
-  const { viewer, exportFile, logos } = useServices();
+  const { viewer, exportFile, installation } = useServices();
   const theme = useTheme();
   const isZooming = useViewerState((state) => state.isZooming);
   const isSingleTooltip = useViewerState((state) => state.isSingleTooltip);
@@ -29,8 +29,8 @@ export function CommandBar() {
 
   return (
     <header className={styles.command}>
-      <Logos logos={logos} />
-      <h1>Archiver Viewer</h1>
+      <Logos logos={installation.logos} theme={theme.name} />
+      <h1>{installation.title}</h1>
       <SearchBox />
       <div className={styles.tools} role="toolbar" aria-label="Chart tools">
         <div className="button-group">

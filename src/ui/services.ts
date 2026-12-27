@@ -1,11 +1,11 @@
 import { createContext, useContext } from "react";
+import type { Installation } from "../app/installation";
 import type { Search } from "../app/search";
 import type { Viewer } from "../app/viewer";
 import type { ChartPoint } from "../chart/drawing";
 import type { ChartLayout } from "../chart/layout";
 import type { Scale } from "../chart/scale";
 import { createStore, type Store } from "../app/store";
-import type { Logo } from "./command/Logos";
 
 export interface PlotLayout {
   readonly layout: ChartLayout;
@@ -16,7 +16,7 @@ export interface Services {
   readonly viewer: Viewer;
   readonly search: Search;
   readonly version: string;
-  readonly logos: readonly Logo[];
+  readonly installation: Pick<Installation, "title" | "logos">;
   readonly now: () => number;
   readonly exportFile: (viewer: Viewer) => Promise<void>;
   readonly cursor: Store<ChartPoint | null>;

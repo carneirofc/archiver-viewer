@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { browserAddress, cookiePreferences, downloadFile } from "./app/browser";
 import { systemClock } from "./app/clock";
 import { createFileExport } from "./app/exportFile";
+import { type Installation, type ReadInstallation, readInstallation, reportProblems } from "./app/installation";
 import { createSearch } from "./app/search";
 import { viewOf } from "./app/state";
 import { reportUnexpectedErrors } from "./app/unexpectedErrors";
@@ -32,43 +33,62 @@ const buildWorkbook = createExporter(
   () => new Worker(new URL("./export/export.worker.ts", import.meta.url), { type: "module" })
 );
 
-const viewer = createViewer({
-  archiver: createArchiver(archiverAddress(location.protocol), loadSamples, (input, init) => fetch(input, init)),
-  clock: systemClock,
-  address: browserAddress,
-  preferences: cookiePreferences,
-});
-reportUnexpectedErrors(window, viewer.notify);
-const search = createSearch(viewer.archiver, viewer.notify, () => lengthOf(viewOf(viewer.state.get()).window));
+const iconLink = document.querySelector<HTMLLinkElement>("link[rel=icon]");
+const defaults: Installation = {
+  title: document.title,
+  icon: iconLink?.href ?? "",
+  logos: [
+    { name: "CNPEM", picture: cnpemLogo },
+    { name: "LNLS Sirius", picture: siriusLogo },
+  ],
+  archiver: archiverAddress(location.protocol),
+};
 
-const root = document.getElementById("root");
-if (root === null) {
-  throw new Error("The page has no root element");
-}
-createRoot(root).render(
-  <StrictMode>
-    <ErrorBoundary name="viewer" action={{ text: "Reload", run: () => location.reload() }}>
-      <App
-        services={{
-          viewer,
-          search,
-          version: __VERSION__,
-          logos: [
-            { name: "CNPEM", picture: cnpemLogo },
-            { name: "LNLS Sirius", picture: siriusLogo },
-          ],
-          now: systemClock.now,
-          exportFile: createFileExport(buildWorkbook, downloadFile, viewer.notify),
-          ...plotStores(),
-        }}
-      />
-    </ErrorBoundary>
-  </StrictMode>
-);
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") {
-    viewer.catchUp();
+function start({ installation, problems }: ReadInstallation): void {
+  document.title = installation.title;
+  if (iconLink !== null) {
+    iconLink.href = installation.icon;
   }
-});
-window.addEventListener("popstate", () => void viewer.visitAddress());
-void viewer.open();
+  const viewer = createViewer({
+    archiver: createArchiver(installation.archiver, loadSamples, (input, init) => fetch(input, init)),
+    clock: systemClock,
+    address: browserAddress,
+    preferences: cookiePreferences,
+  });
+  reportUnexpectedErrors(window, viewer.notify);
+  reportProblems(problems, viewer.notify);
+  const search = createSearch(viewer.archiver, viewer.notify, () => lengthOf(viewOf(viewer.state.get()).window));
+
+  const root = document.getElementById("root");
+  if (root === null) {
+    throw new Error("The page has no root element");
+  }
+  createRoot(root).render(
+    <StrictMode>
+      <ErrorBoundary name="viewer" action={{ text: "Reload", run: () => location.reload() }}>
+        <App
+          services={{
+            viewer,
+            search,
+            version: __VERSION__,
+            installation,
+            now: systemClock.now,
+            exportFile: createFileExport(buildWorkbook, downloadFile, viewer.notify),
+            ...plotStores(),
+          }}
+        />
+      </ErrorBoundary>
+    </StrictMode>
+  );
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      viewer.catchUp();
+    }
+  });
+  window.addEventListener("popstate", () => void viewer.visitAddress());
+  void viewer.open();
+}
+
+void readInstallation(defaults, new URL("custom/", document.baseURI).href, (input, init) => fetch(input, init)).then(
+  start
+);

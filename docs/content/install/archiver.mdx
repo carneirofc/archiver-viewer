@@ -3,12 +3,12 @@ title: Connect to an archiver
 description: Which archiver the viewer uses, what it requests, and what the network must allow.
 ---
 
-There are no settings yet. The address of the archiver is the constant `ARCHIVER_HOST` in [src/archiver/addresses.ts](https://github.com/carneirofc/archiver-viewer-next/blob/next/src/archiver/addresses.ts). To use another archiver, change it there and build again. [Issue 85](https://github.com/carneirofc/archiver-viewer-next/issues/85) will make it configurable.
+Set the address with `archiver` in the [settings of the installation](./customize.mdx). Without it, the viewer uses the archiver of its original site.
 
 ## Network access
 
 - **Who connects:** the browser contacts the archiver, not the server of the page. The computer that opens the page needs access to the archiver. The viewer contacts no other server, not even for its typefaces.
-- **Protocol:** the viewer uses the protocol of the page: HTTP from an HTTP page, HTTPS from an HTTPS page. The archiver must answer on the same one.
+- **Protocol:** the viewer uses the protocol of the page, unless the address in the settings names one. Browsers block requests to an HTTP archiver from an HTTPS page.
 - **CORS:** the page and the archiver usually have different addresses. The archiver, or a proxy in front of it, must then allow requests from the page with the `Access-Control-Allow-Origin` header.
 
 ## Requests
