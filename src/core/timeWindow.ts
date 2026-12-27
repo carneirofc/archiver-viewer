@@ -5,6 +5,8 @@ export interface TimeWindow {
   readonly end: EpochMs;
 }
 
+export const lengthOf = ({ start, end }: TimeWindow): number => end - start;
+
 export const contains = (outer: TimeWindow, inner: TimeWindow): boolean =>
   outer.start <= inner.start && outer.end >= inner.end;
 

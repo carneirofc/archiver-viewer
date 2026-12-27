@@ -1,0 +1,452 @@
+import { decompressFromEncodedURIComponent } from "lz-string";
+import { describe, expect, test } from "vitest";
+import { ArchiverError } from "../../archiver/errors";
+import { seriesOf, viewOf } from "../../app/state";
+import { createViewer, type Viewer } from "../../app/viewer";
+import type { Samples } from "../../core/samples";
+import { samplesOf } from "../core/columns";
+import { everyMinute, FakeAddress, FakeArchiver, FakeClock, FakePreferences, MINUTE, NOW, settled } from "./fakes";
+import { metadataOf } from "../archiver/metadata";
+
+const TEN_MINUTES = "from=2024-03-10T14:50:00Z&to=2024-03-10T15:00:00Z";
+const HOUR_BEFORE = "from=2024-03-10T13:00:00Z&to=2024-03-10T14:00:00Z&ref=2024-03-10T13:30:00Z";
+
+function start(query = "", prepare: (archiver: FakeArchiver) => void = () => undefined) {
+  const archiver = new FakeArchiver();
+  prepare(archiver);
+  const clock = new FakeClock(NOW);
+  const address = new FakeAddress(query);
+  const preferences = new FakePreferences();
+  const viewer = createViewer({ archiver, clock, address, preferences });
+  const state = () => viewer.state.get();
+  return {
+    archiver,
+    clock,
+    address,
+    preferences,
+    viewer,
+    state,
+    view: () => viewOf(state()),
+    names: () => viewOf(state()).variables.map(({ name }) => name),
+    minutes: () => [viewOf(state()).window.start, viewOf(state()).window.end].map((time) => (time - NOW) / MINUTE),
+    alerts: () => state().alerts.map(({ title, message }) => `${title}: ${message}`),
+    addressText: () => decompressFromEncodedURIComponent(address.read().replace("?pvConfig=", "")),
+    held: (name: string) => seriesOf(state(), name).held,
+  };
+}
+
+async function open(query: string, prepare?: (archiver: FakeArchiver) => void) {
+  const app = start(query, prepare);
+  await app.viewer.open();
+  app.archiver.takeRequests();
+  return app;
+}
+
+const plain = (...names: string[]) => names.map((name) => ({ name, optimized: false, difference: false }));
+
+describe("opening", () => {
+  test("without a link nothing is requested or written", async () => {
+    const app = await open("");
+    expect(app.minutes()).toEqual([-10, 0]);
+    expect(app.address.entries).toEqual([""]);
+  });
+
+  test("each variable of a link asks for its metadata and then for its samples", async () => {
+    const app = start(`?pv=A&pv=optimized_50(B)&${TEN_MINUTES}`);
+    await app.viewer.open();
+    expect(app.archiver.requests).toEqual(["metadata A", "metadata B", "A -10..0", "50 bins of B -10..0"]);
+    expect(app.names()).toEqual(["A", "B"]);
+    expect(app.state().pendingRequests).toBe(0);
+  });
+
+  test("a variable known by another name takes the one the archiver reports", async () => {
+    const app = await open(`?pv=ALIAS&${TEN_MINUTES}`, (archiver) => {
+      archiver.answerMetadata = () => metadataOf("REAL");
+    });
+    expect(app.names()).toEqual(["REAL"]);
+    expect(app.addressText()).toContain("pv=REAL__");
+  });
+
+  test("two names of the same variable are plotted once", async () => {
+    const app = await open(`?pv=REAL&pv=ALIAS&${TEN_MINUTES}`, (archiver) => {
+      archiver.answerMetadata = () => metadataOf("REAL");
+    });
+    expect(app.names()).toEqual(["REAL"]);
+  });
+
+  test("reopening the written address gives the same view", async () => {
+    const app = await open(`?pv=A&pv=optimized_50(B)_diff&${HOUR_BEFORE}`);
+    const again = await open(app.address.read());
+    expect(again.view()).toEqual(app.view());
+    expect(again.address.entries).toHaveLength(1);
+  });
+});
+
+describe("failures", () => {
+  test.each<[string, () => Promise<Samples | null>]>([
+    ["the request fails", () => Promise.reject(new ArchiverError("status", "/data"))],
+    ["the archiver has no series", () => Promise.resolve(null)],
+  ])("when %s the variable stays listed as failed and in the address", async (_description, answerSamples) => {
+    const app = await open(`?pv=A&pv=B&${TEN_MINUTES}`, (archiver) => {
+      archiver.answerSamples = (request) => (request.name === "A" ? answerSamples() : everyMinute(request));
+    });
+    expect(seriesOf(app.state(), "A").status).toBe("failed");
+    expect(app.names()).toEqual(["A", "B"]);
+    expect(app.address.entries).toHaveLength(1);
+    expect(app.alerts()).toHaveLength(1);
+    expect(app.alerts()[0]).toMatch(/^Append PV: Fetch data: Failed to retrieve data for A \[/);
+    app.archiver.answerSamples = everyMinute;
+    await app.viewer.retry("A");
+    expect(seriesOf(app.state(), "A").status).toBe("plotted");
+  });
+
+  test.each(["empty", "missing"] as const)("%s metadata still asks for samples and then fails", async (kind) => {
+    const app = start(`?pv=A&${TEN_MINUTES}`, (archiver) => {
+      archiver.answerMetadata = () => ({ kind });
+    });
+    await app.viewer.open();
+    expect(app.archiver.requests).toEqual(["metadata A", "A -10..0"]);
+    expect(seriesOf(app.state(), "A").status).toBe("failed");
+  });
+
+  test("a variable without averages is plotted raw, with a warning", async () => {
+    const app = await open(`?pv=optimized_50(A)_diff&${TEN_MINUTES}`, (archiver) => {
+      archiver.answerSamples = (request) => (request.source.optimized ? samplesOf() : everyMinute(request));
+    });
+    expect(app.view().variables[0]).toMatchObject({ optimized: false, difference: false });
+    expect(app.alerts().join()).toContain("Failed to retrieve optimized data for A using optimize_50");
+  });
+
+  test("a failed refresh leaves the variable plotted and empty", async () => {
+    const app = await open(`?pv=A&${TEN_MINUTES}`);
+    app.archiver.answerSamples = () => Promise.reject(new ArchiverError("network", "/data"));
+    await app.viewer.moveEdge("end", NOW - 60 * MINUTE);
+    expect(seriesOf(app.state(), "A")).toMatchObject({ status: "plotted", held: null });
+    expect(app.alerts()[0]).toMatch(/^Archiver data acquisition: Failed to fetch A data/);
+  });
+});
+
+describe("requests while moving", () => {
+  test("raw variables ask only for what is missing", async () => {
+    const app = await open(`?pv=A&${HOUR_BEFORE}`);
+    await app.viewer.panBy(-5 * MINUTE);
+    await app.viewer.panBy(10 * MINUTE);
+    await app.viewer.panBy(-3 * MINUTE);
+    expect(app.archiver.takeRequests()).toEqual(["A -125..-120", "A -60..-55"]);
+    expect(app.held("A")?.samples.length).toBe(71);
+  });
+
+  test("averaged variables ask for the whole window", async () => {
+    const app = await open(`?pv=optimized_50(A)&${HOUR_BEFORE}`);
+    await app.viewer.panBy(-5 * MINUTE);
+    expect(app.archiver.takeRequests()).toEqual(["50 bins of A -125..-65"]);
+  });
+
+  test("a zoom inside held samples requests nothing and keeps the chosen period", async () => {
+    const app = await open(`?pv=A&${HOUR_BEFORE}`);
+    await app.viewer.zoomTo({ start: NOW - 100 * MINUTE, end: NOW - 90 * MINUTE });
+    expect(app.archiver.takeRequests()).toEqual([]);
+    expect(app.minutes()).toEqual([-100, -90]);
+  });
+
+  test("a preset averages only the variables that expect many samples", async () => {
+    const app = await open(`?pv=SLOW&pv=FAST&${TEN_MINUTES}`, (archiver) => {
+      archiver.answerMetadata = (name) => metadataOf(name, { computedEventRate: name === "FAST" ? 10 : 0.01 });
+    });
+    await app.viewer.choosePreset(60 * MINUTE);
+    expect(app.archiver.takeRequests()).toEqual(["SLOW -60..-10", "800 bins of FAST -60..0"]);
+  });
+
+  test("only the last reply of a variable counts, whichever comes first", async () => {
+    const replies: ((samples: Samples) => void)[] = [];
+    const app = await open(`?pv=optimized_50(A)&${HOUR_BEFORE}`);
+    app.archiver.answerSamples = () => new Promise((resolve) => replies.push(resolve));
+    const first = app.viewer.step(-1);
+    await settled();
+    const second = app.viewer.step(-1);
+    await settled();
+    replies[1](samplesOf([NOW - 200 * MINUTE, 2]));
+    replies[0](samplesOf([NOW - 150 * MINUTE, 1]));
+    await Promise.all([first, second]);
+    expect([...(app.held("A")?.samples.values ?? [])]).toEqual([2]);
+    expect(app.state().pendingRequests).toBe(0);
+  });
+});
+
+describe("requests that overlap", () => {
+  const blocked = (app: { archiver: FakeArchiver }) => {
+    const replies: (() => void)[] = [];
+    app.archiver.answerSamples = (request) =>
+      new Promise((resolve) => replies.push(() => resolve(everyMinute(request))));
+    return () => replies.splice(0).forEach((reply) => reply());
+  };
+
+  test("a load that already runs is not started again", async () => {
+    const app = start(`?pv=A&pv=B&${HOUR_BEFORE}`);
+    const release = blocked(app);
+    const opening = app.viewer.open();
+    await settled();
+    const removing = app.viewer.remove("B");
+    await settled();
+    release();
+    await Promise.all([opening, removing]);
+    expect(app.archiver.requests).toEqual(["metadata A", "metadata B", "A -120..-60", "B -120..-60"]);
+    expect(seriesOf(app.state(), "A").status).toBe("plotted");
+  });
+
+  test("a variable removed while it loads does not come back", async () => {
+    const app = start(`?pv=A&pv=B&${HOUR_BEFORE}`);
+    const release = blocked(app);
+    const opening = app.viewer.open();
+    await settled();
+    await Promise.all([app.viewer.remove("B"), Promise.resolve().then(release), opening]);
+    expect([app.names(), app.state().series.has("B"), app.alerts()]).toEqual([["A"], false, []]);
+  });
+
+  test("an export waits until nothing loads", async () => {
+    const app = await open(`?pv=A&${HOUR_BEFORE}`);
+    const release = blocked(app);
+    const moving = app.viewer.step(-1);
+    await settled();
+    let isSettled = false;
+    const waiting = app.viewer.settled().then(() => (isSettled = true));
+    await settled();
+    expect(isSettled).toBe(false);
+    release();
+    await Promise.all([moving, waiting]);
+    expect(isSettled).toBe(true);
+  });
+
+  test("a variable that failed is not asked again when another one is removed", async () => {
+    const app = await open(`?pv=A&pv=B&${HOUR_BEFORE}`, (archiver) => {
+      archiver.answerSamples = (request) => (request.name === "A" ? null : everyMinute(request));
+    });
+    await app.viewer.remove("B");
+    expect([app.archiver.takeRequests(), app.alerts().length]).toEqual([[], 1]);
+  });
+});
+
+describe("samples that are held", () => {
+  test("a window that ends in the future is asked for again once time has passed", async () => {
+    const app = await open("?pv=A&from=2024-03-10T14:50:00Z&to=2024-03-10T15:30:00Z");
+    await app.clock.pass(10 * MINUTE);
+    await app.viewer.zoomTo({ start: NOW - 5 * MINUTE, end: NOW + 10 * MINUTE });
+    expect(app.archiver.takeRequests()).toEqual(["A 0..10"]);
+  });
+
+  test("a failed extension keeps the samples that are already there", async () => {
+    const app = await open(`?pv=A&${HOUR_BEFORE}`);
+    app.archiver.answerSamples = () => Promise.reject(new ArchiverError("network", "/data"));
+    await app.viewer.panBy(5 * MINUTE);
+    expect(app.held("A")?.samples.length).toBe(61);
+    app.archiver.answerSamples = everyMinute;
+    app.archiver.takeRequests();
+    await app.viewer.panBy(MINUTE);
+    expect(app.archiver.takeRequests()).toEqual(["A -60..-54"]);
+  });
+
+  test("auto scroll does not collect samples without end", async () => {
+    const app = await open(`?pv=A&${TEN_MINUTES}`);
+    app.viewer.toggleAutoScroll();
+    await settled();
+    for (let minute = 0; minute < 120; minute++) {
+      await app.clock.pass(MINUTE);
+    }
+    expect(app.held("A")?.samples.length).toBeLessThan(35);
+  });
+});
+
+test.each([
+  [10, true],
+  [0.01, false],
+])(
+  "a variable chosen before its details arrive and with %d samples a second: averaged is %s",
+  async (rate, optimized) => {
+    const app = await open("", (archiver) => {
+      archiver.answerMetadata = (name) => metadataOf(name, { computedEventRate: rate });
+    });
+    await app.viewer.plot([{ name: "A", optimized: "undecided", difference: false }]);
+    expect(app.view().variables[0].optimized).toBe(optimized);
+    expect(app.archiver.requests.filter((request) => !request.startsWith("metadata"))).toHaveLength(1);
+    expect(app.addressText().includes("optimized_800")).toBe(optimized);
+  }
+);
+
+test("a period too short to be seen becomes one second", async () => {
+  const app = await open(`?pv=A&${HOUR_BEFORE}`);
+  await app.viewer.zoomTo({ start: NOW - 70 * MINUTE, end: NOW - 70 * MINUTE });
+  const { start: from, end } = app.view().window;
+  expect([end - from, from <= NOW - 70 * MINUTE, end >= NOW - 70 * MINUTE]).toEqual([1000, true, true]);
+});
+
+describe("differences", () => {
+  test("a reference without samples does not switch averages off", async () => {
+    const app = await open(`?pv=optimized_50(A)&${HOUR_BEFORE}`);
+    app.archiver.answerSamples = (request) => (request.source.optimized ? everyMinute(request) : null);
+    await app.viewer.setReference(NOW);
+    await app.viewer.change("A", { difference: true });
+    expect(app.view().variables[0]).toMatchObject({ optimized: true, difference: true });
+  });
+
+  test("the value at a reference inside the window is subtracted without a request", async () => {
+    const app = await open(`?pv=A_diff&${HOUR_BEFORE}`);
+    expect(app.held("A")?.offset).toBe(30);
+  });
+
+  test("a reference outside the window is asked for", async () => {
+    const app = await open(`?pv=A_diff&${HOUR_BEFORE}`);
+    await app.viewer.setReference(NOW);
+    expect(app.archiver.takeRequests()).toEqual([`A ${-100 / MINUTE}..${100 / MINUTE}`]);
+    expect(app.held("A")?.offset).toBe(0);
+  });
+});
+
+describe("undo and redo", () => {
+  test("a removed variable comes back in its place with its options", async () => {
+    const app = await open(`?pv=A&pv=optimized_50(B)&pv=C&${TEN_MINUTES}`);
+    await app.viewer.change("B", { visible: false });
+    const before = app.view();
+    await app.viewer.remove("B");
+    expect(app.names()).toEqual(["A", "C"]);
+    await app.viewer.undo();
+    expect(app.view()).toEqual(before);
+    expect(seriesOf(app.state(), "B").status).toBe("plotted");
+    await app.viewer.redo();
+    expect(app.names()).toEqual(["A", "C"]);
+  });
+
+  test("moves in time are undone one by one", async () => {
+    const app = await open(`?pv=A&${HOUR_BEFORE}`);
+    await app.viewer.step(-1);
+    await app.viewer.panBy(-MINUTE);
+    await app.viewer.undo();
+    await app.viewer.undo();
+    await app.viewer.undo();
+    expect(app.minutes()).toEqual([-120, -60]);
+  });
+});
+
+describe("the address", () => {
+  test("one action adds one entry", async () => {
+    const app = await open(`?pv=A&pv=B&pv=C&${HOUR_BEFORE}`);
+    const count = app.address.entries.length;
+    await app.viewer.step(-1);
+    expect(app.address.entries).toHaveLength(count + 1);
+    expect(app.addressText()).toContain("from=2024-03-10T12%3A00%3A00.000Z");
+  });
+
+  test("hiding a variable does not change it", async () => {
+    const app = await open(`?pv=A&${HOUR_BEFORE}`);
+    const count = app.address.entries.length;
+    await app.viewer.change("A", { visible: false });
+    expect(app.address.entries).toHaveLength(count);
+  });
+});
+
+describe("auto scroll", () => {
+  test("it asks for the time that passed, five seconds after the last reply", async () => {
+    const app = await open(`?pv=A&${TEN_MINUTES}`);
+    const count = app.address.entries.length;
+    app.viewer.toggleAutoScroll();
+    await settled();
+    await app.clock.pass(5000);
+    expect(app.archiver.takeRequests()).toEqual([`A 0..${5000 / MINUTE}`]);
+    await app.clock.pass(4999);
+    expect(app.archiver.takeRequests()).toEqual([]);
+    expect(app.address.entries).toHaveLength(count);
+    app.viewer.toggleAutoScroll();
+    await app.clock.pass(60_000);
+    expect(app.archiver.takeRequests()).toEqual([]);
+  });
+
+  test("switching it off and on again does not double the requests", async () => {
+    const app = await open(`?pv=A&${TEN_MINUTES}`);
+    app.viewer.toggleAutoScroll();
+    app.viewer.toggleAutoScroll();
+    app.viewer.toggleAutoScroll();
+    await settled();
+    app.archiver.takeRequests();
+    await app.clock.pass(5000);
+    expect(app.archiver.takeRequests()).toHaveLength(1);
+  });
+
+  test("a variable that failed is left alone and reported once", async () => {
+    const app = await open(`?pv=A&${TEN_MINUTES}`, (archiver) => {
+      archiver.answerSamples = () => null;
+    });
+    app.viewer.toggleAutoScroll();
+    await settled();
+    await app.clock.pass(5000);
+    await app.clock.pass(5000);
+    expect([app.archiver.takeRequests(), app.alerts().length]).toEqual([[], 1]);
+  });
+
+  test("it adds nothing to undo", async () => {
+    const app = await open(`?pv=A&${TEN_MINUTES}`);
+    app.viewer.toggleAutoScroll();
+    await settled();
+    await app.clock.pass(5000);
+    expect(app.state().history.past).toEqual([]);
+  });
+
+  test.each<[string, (viewer: Viewer) => Promise<void>, number[]]>([
+    ["a step", (viewer) => viewer.step(-1), [-20, -10]],
+    ["a pan", (viewer) => viewer.panBy(-MINUTE), [-11, -1]],
+    ["a zoom", (viewer) => viewer.zoomTo({ start: NOW - 5 * MINUTE, end: NOW - MINUTE }), [-5, -1]],
+    ["a date", (viewer) => viewer.moveEdge("start", NOW - 30 * MINUTE), [-30, -20]],
+  ])("%s stops it", async (_description, move, expected) => {
+    const app = await open(`?pv=A&${TEN_MINUTES}`);
+    app.viewer.toggleAutoScroll();
+    await settled();
+    await move(app.viewer);
+    await app.clock.pass(60_000);
+    expect(app.state().isAutoScrolling).toBe(false);
+    expect(app.minutes()).toEqual(expected);
+  });
+
+  test("a preset of an hour or more stops it and a shorter one does not", async () => {
+    const app = await open(`?pv=A&${TEN_MINUTES}`);
+    app.viewer.toggleAutoScroll();
+    await settled();
+    await app.viewer.choosePreset(30 * MINUTE);
+    expect(app.state().isAutoScrolling).toBe(true);
+    await app.viewer.choosePreset(60 * MINUTE);
+    expect(app.state().isAutoScrolling).toBe(false);
+  });
+});
+
+test("variables chosen in a search are plotted in order and once", async () => {
+  const app = await open("");
+  await app.viewer.plot(plain("A", "B"));
+  await app.viewer.plot(plain("B", "C"));
+  expect(app.names()).toEqual(["A", "B", "C"]);
+  expect(app.archiver.requests.filter((request) => request.startsWith("metadata"))).toHaveLength(3);
+});
+
+test("choices about the drawing request nothing", async () => {
+  const app = await open(`?pv=A&${TEN_MINUTES}`);
+  app.viewer.setAnchor("start");
+  app.viewer.changeAxis("mA", { logarithmic: true });
+  app.viewer.toggleSeparateAxes();
+  app.viewer.toggleZooming();
+  expect(app.view()).toMatchObject({ anchor: "start", axes: { mA: { logarithmic: true, manual: false } } });
+  expect(app.state()).toMatchObject({ hasSeparateAxes: false, isZooming: true });
+  expect(app.archiver.takeRequests()).toEqual([]);
+});
+
+test("Now brings the window to the present and keeps the end in place afterwards", async () => {
+  const app = await open(`?pv=A&${HOUR_BEFORE}`);
+  app.viewer.setAnchor("start");
+  await app.viewer.goToPresent();
+  expect([app.minutes(), app.view().anchor]).toEqual([[-60, 0], "end"]);
+  app.viewer.toggleAutoScroll();
+  app.viewer.stopAutoScroll();
+  app.viewer.stopAutoScroll();
+  expect(app.state().isAutoScrolling).toBe(false);
+});
+
+test("the tooltip choice is remembered", () => {
+  const app = start();
+  app.viewer.toggleSingleTooltip();
+  expect([app.state().isSingleTooltip, app.preferences.isSingle]).toEqual([false, false]);
+});

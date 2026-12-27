@@ -12,6 +12,8 @@ const MODULE_IMPORTS = {
   link: ["core", "domain"],
   archiver: ["core", "domain"],
   export: ["core", "domain"],
+  chart: ["core", "domain"],
+  app: ["archiver", "chart", "core", "domain", "export", "link"],
 };
 
 const moduleBoundaries = Object.entries(MODULE_IMPORTS).map(([name, allowed]) => ({

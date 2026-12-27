@@ -13,7 +13,11 @@ export interface Holding {
 export type LoadPlan =
   | { readonly kind: "keep" }
   | { readonly kind: "replace"; readonly window: TimeWindow }
-  | { readonly kind: "extend"; readonly earlier: TimeWindow | null; readonly later: TimeWindow | null };
+  | {
+      readonly kind: "extend";
+      readonly earlier: TimeWindow | null;
+      readonly later: TimeWindow | null;
+    };
 
 export function planLoad(holding: Holding | null, wanted: TimeWindow, source: Source): LoadPlan {
   if (holding === null || holding.source.optimized !== source.optimized) {

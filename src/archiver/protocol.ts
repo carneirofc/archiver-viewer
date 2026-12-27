@@ -6,5 +6,13 @@ export type WorkerRequest =
   | { readonly kind: "cancel"; readonly job: number };
 
 export type WorkerReply =
-  | { readonly kind: "loaded"; readonly job: number; readonly samples: Samples | null }
-  | { readonly kind: "failed"; readonly job: number; readonly failure: ArchiverFailure };
+  | {
+      readonly kind: "loaded";
+      readonly job: number;
+      readonly samples: Samples | null;
+    }
+  | {
+      readonly kind: "failed";
+      readonly job: number;
+      readonly failure: ArchiverFailure;
+    };

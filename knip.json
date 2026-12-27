@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["src/{app,archiver,chart,core,domain,export}/*.ts"],
   "project": ["src/**/*.{ts,tsx,js}", "e2e/**/*.ts", "scripts/*.mjs", "bench/*.mts"],
   "rules": { "cycles": "error" }
 }

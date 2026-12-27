@@ -6,10 +6,7 @@ import { loadSamples } from "../../archiver/loadSamples";
 const HOST = "http://ais-eng-srv-ca.cnpem.br";
 const METADATA = `${HOST}/retrieval/bpl/getMetadata?pv=FAKE:Demo`;
 const BEAMLINES_METADATA = `${HOST}/archiver-beamlines/retrieval/bpl/getMetadata?pv=FAKE:Demo`;
-const window = {
-  start: Date.UTC(2024, 2, 10, 14),
-  end: Date.UTC(2024, 2, 10, 15),
-};
+const window = { start: Date.UTC(2024, 2, 10, 14), end: Date.UTC(2024, 2, 10, 15) };
 const open = new AbortController().signal;
 
 type Answer = { readonly status?: number; readonly body: string } | Error;
@@ -30,11 +27,7 @@ describe("addresses", () => {
   test("raw and optimised samples are asked as today", () => {
     const period = "from=2024-03-10T14:00:00.000Z&to=2024-03-10T15:00:00.000Z";
     const ask = (optimized: boolean) =>
-      samplesUrl(HOST, {
-        name: "FAKE:Demo",
-        window,
-        source: { optimized, bins: 800 },
-      });
+      samplesUrl(HOST, { name: "FAKE:Demo", window, source: { optimized, bins: 800 } });
     expect(ask(false)).toBe(`${HOST}/retrieval/data/getData.json?pv=FAKE:Demo&${period}`);
     expect(ask(true)).toBe(`${HOST}/retrieval/data/getData.json?pv=optimized_800(FAKE:Demo)&${period}`);
   });
@@ -88,9 +81,7 @@ describe("metadata", () => {
 
   test("an empty answer is final", async () => {
     const request = fakeFetch({ [METADATA]: { body: "" } });
-    expect(await archiverWith(request).metadata("FAKE:Demo", open)).toEqual({
-      kind: "empty",
-    });
+    expect(await archiverWith(request).metadata("FAKE:Demo", open)).toEqual({ kind: "empty" });
     expect(request).toHaveBeenCalledTimes(1);
   });
 
@@ -106,11 +97,7 @@ describe("metadata", () => {
 });
 
 describe("samples", () => {
-  const request = {
-    name: "FAKE:Demo",
-    window,
-    source: { optimized: false, bins: 800 },
-  };
+  const request = { name: "FAKE:Demo", window, source: { optimized: false, bins: 800 } };
   const url = samplesUrl(HOST, request);
 
   test("a reply is decoded", async () => {

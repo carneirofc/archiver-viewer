@@ -15,12 +15,7 @@ function exported(name: string, rows: readonly Row[], offset = 0): ExportedVaria
   if (reply.kind !== "found") {
     throw new Error("The fake metadata is missing");
   }
-  return {
-    name,
-    metadata: reply.metadata,
-    samples: samplesOf(...rows),
-    offset,
-  };
+  return { name, metadata: reply.metadata, samples: samplesOf(...rows), offset };
 }
 
 const text = (time: number): string => {
@@ -156,11 +151,7 @@ describe("the worker", () => {
     [
       "reports a failure",
       ({ onmessage }: ExportWorker) =>
-        onmessage?.(
-          new MessageEvent("message", {
-            data: { kind: "failed", message: "same name twice" },
-          })
-        ),
+        onmessage?.(new MessageEvent("message", { data: { kind: "failed", message: "same name twice" } })),
     ],
     ["crashes", ({ onerror }: ExportWorker) => onerror?.({ message: "same name twice" } as ErrorEvent)],
   ])("the export fails and it is stopped when it %s", async (_description, answer) => {

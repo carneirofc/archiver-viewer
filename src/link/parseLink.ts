@@ -90,9 +90,5 @@ export function parseLink(query: string, now: EpochMs): LinkedView {
       reference = parseDate(value);
     }
   }
-  return {
-    variables,
-    window: completeWindow(from, to),
-    reference: reference ?? defaultReference(from, to, now),
-  };
+  return { variables, window: completeWindow(from, to), reference: reference ?? defaultReference(from, to, now) };
 }
