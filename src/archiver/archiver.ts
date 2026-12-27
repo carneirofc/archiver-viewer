@@ -1,5 +1,5 @@
 import type { Samples } from "../core/samples";
-import { matchingNamesUrl, metadataUrls, type SampleRequest, samplesUrl } from "./addresses";
+import { type ArchiverLocation, matchingNamesUrl, metadataUrls, type SampleRequest, samplesUrl } from "./addresses";
 import { ArchiverError } from "./errors";
 import { type MetadataReply, parseMetadata } from "./metadata";
 import type { LoadSamples } from "./workerPool";
@@ -31,7 +31,13 @@ async function withDeadline<Result>(
   }
 }
 
-export function createArchiver(address: string, loadSamples: LoadSamples, request: typeof fetch): Archiver {
+export function createUnknownArchiver(): Archiver {
+  const refuse = () => Promise.reject(new Error("The address of the archiver is not known"));
+  return { searchNames: refuse, metadata: refuse, samples: refuse };
+}
+
+export function createArchiver(location: ArchiverLocation, loadSamples: LoadSamples, request: typeof fetch): Archiver {
+  const { address } = location;
   const requestMetadata = async (url: string, signal: AbortSignal): Promise<MetadataReply> => {
     try {
       return await withDeadline(signal, METADATA_TIMEOUT, async (limited) => {
@@ -60,7 +66,7 @@ export function createArchiver(address: string, loadSamples: LoadSamples, reques
       return reply.filter((name) => typeof name === "string");
     },
     async metadata(name, signal) {
-      for (const url of metadataUrls(address, name)) {
+      for (const url of metadataUrls(location, name)) {
         const reply = await requestMetadata(url, signal);
         if (reply.kind !== "missing") {
           return reply;

@@ -20,12 +20,21 @@ The repository has this example with its pictures in [examples/custom](https://g
 
 Every setting is optional. The viewer uses its own value for the ones you leave out.
 
-| Setting    | Meaning                                                                                |
-| ---------- | -------------------------------------------------------------------------------------- |
-| `title`    | The name in the header and in the browser tab                                          |
-| `icon`     | The picture in the browser tab                                                         |
-| `logos`    | The logos in the header, from left to right. An empty list, `[]`, shows none           |
-| `archiver` | The host of the archiver, with a port or path if it needs one, or its complete address |
+| Setting           | Meaning                                                                                       |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| `title`           | The name in the header and in the browser tab                                                 |
+| `icon`            | The picture in the browser tab                                                                |
+| `logos`           | The logos in the header, from left to right. An empty list, `[]`, shows none                  |
+| `archiver`        | The archiver to use, in one of the forms below                                                |
+| `secondAppliance` | A path of the archiver where the viewer also looks for the details of a PV, such as `/second` |
+
+`archiver` can be:
+
+- **A host**, such as `archiver.example.org`, with a port or path if it needs one. The viewer uses the protocol of the page.
+- **A complete address**, such as `https://archiver.example.org:17668`.
+- **A path**, such as `/archiver`, when the server of the page [passes requests on to the archiver](./archiver.mdx#use-the-server-of-the-page).
+
+Without `archiver`, the viewer uses `ais-eng-srv-ca.cnpem.br` with `/archiver-beamlines` as the second appliance. When you set `archiver`, there is no second appliance unless you set that too.
 
 Each logo has an `image` and a `name`, which screen readers say. `darkImage` is an optional version for the dark theme. The viewer uses the dark versions only when every logo has one. Otherwise it shows all logos on a white background.
 
@@ -48,5 +57,7 @@ Changes to the folder apply when the page is loaded again. The files must be rea
 ## When something is wrong
 
 With a mistake in `config.json`, the viewer still starts. It uses its own value for that setting and says what is wrong in the line at the bottom and under **Alerts**.
+
+The archiver is the exception. When `archiver` has a mistake, or the file cannot be read, the viewer asks no archiver at all, so your searches never go to the archiver of another site.
 
 When the folder is missing, the viewer uses its own values and shows no warning. The browser console then lists `config.json` as not found, which is harmless.

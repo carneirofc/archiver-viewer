@@ -2,7 +2,7 @@ import { vi } from "vitest";
 import { systemClock } from "../../app/clock";
 import { seriesOf, viewOf } from "../../app/state";
 import { createViewer } from "../../app/viewer";
-import { archiverAddress } from "../../archiver/addresses";
+import { originalArchiver } from "../../archiver/addresses";
 import { createArchiver } from "../../archiver/archiver";
 import { ArchiverError } from "../../archiver/errors";
 import { loadSamples } from "../../archiver/loadSamples";
@@ -165,7 +165,7 @@ export async function openLive(names: readonly string[], { prepare, minutes = 10
   const [from, to] = [Date.now() - minutes * 60 * SECOND, Date.now()].map((time) => new Date(time).toJSON());
   const address = new FakeAddress(`?${names.map((name) => `pv=${name}&`).join("")}from=${from}&to=${to}`);
   const viewer = createViewer({
-    archiver: createArchiver(archiverAddress("http:"), pool, archive.request),
+    archiver: createArchiver(originalArchiver("http:"), pool, archive.request),
     clock: systemClock,
     address,
     preferences: new FakePreferences(),

@@ -1,9 +1,11 @@
+import type { ArchiverLocation } from "../archiver/addresses";
 import type { Notify } from "./alerts";
 
 const CONFIG_FILE = "config.json";
+const PROBLEMS_TITLE = "Settings of this installation";
 const DEADLINE = 5000;
 const MISSING = [404, 410];
-const SETTINGS = ["title", "icon", "logos", "archiver"];
+const SETTINGS = ["title", "icon", "logos", "archiver", "secondAppliance"];
 
 export interface Logo {
   readonly name: string;
@@ -15,7 +17,7 @@ export interface Installation {
   readonly title: string;
   readonly icon: string;
   readonly logos: readonly Logo[];
-  readonly archiver: string;
+  readonly archiver: ArchiverLocation | null;
 }
 
 export interface ReadInstallation {
@@ -73,18 +75,44 @@ function logosOf(value: unknown, folder: string): readonly Logo[] {
   });
 }
 
-function archiverOf(value: unknown, protocol: string): string {
-  const text = textOf(value, "archiver");
-  const url = webAddressOf(text.includes("://") ? text : `${protocol}//${text}`);
-  if (url === null || url.username + url.password + url.search + url.hash !== "") {
-    throw new Mistake('"archiver" must be a host name such as "archiver.example.org", or an address');
+const isPath = (text: string): boolean => /^\/(?!\/)/.test(text);
+
+const withoutLastSlash = (address: string): string => address.replace(/\/+$/, "");
+
+function archiverUrlOf(text: string, folder: string): URL | null {
+  if (text.startsWith("/")) {
+    return isPath(text) ? webAddressOf(text, folder) : null;
   }
-  return url.href.replace(/\/+$/, "");
+  return webAddressOf(text.includes("://") ? text : `${new URL(folder).protocol}//${text}`);
 }
+
+function archiverAddressOf(value: unknown, folder: string): string {
+  const text = textOf(value, "archiver");
+  const url = /\s/.test(text) ? null : archiverUrlOf(text, folder);
+  if (url === null || url.username + url.password + url.search + url.hash !== "") {
+    throw new Mistake(
+      '"archiver" must be a host name such as "archiver.example.org", an address, or a path such as "/archiver"'
+    );
+  }
+  return withoutLastSlash(url.href);
+}
+
+function secondApplianceOf(value: unknown): string {
+  const text = textOf(value, "secondAppliance");
+  if (!/^\/[^/?#\s][^?#\s]*$/.test(text)) {
+    throw new Mistake('"secondAppliance" must be a path of the archiver such as "/second"');
+  }
+  return withoutLastSlash(text);
+}
+
+const withoutArchiver = (defaults: Installation, problem: string): ReadInstallation => ({
+  installation: { ...defaults, archiver: null },
+  problems: [problem],
+});
 
 export function parseInstallation(config: unknown, defaults: Installation, folder: string): ReadInstallation {
   if (!isFields(config)) {
-    return { installation: defaults, problems: [`${CONFIG_FILE} must contain an object`] };
+    return withoutArchiver(defaults, `${CONFIG_FILE} must contain an object`);
   }
   const problems = Object.keys(config)
     .filter((name) => !SETTINGS.includes(name))
@@ -103,11 +131,23 @@ export function parseInstallation(config: unknown, defaults: Installation, folde
       return original;
     }
   };
+  const readArchiver = (): ArchiverLocation | null => {
+    const isOriginal = config.archiver === undefined;
+    const address = isOriginal
+      ? (defaults.archiver?.address ?? null)
+      : read<string | null>(config.archiver, null, (value) => archiverAddressOf(value, folder));
+    const secondAppliance = read<string | null>(
+      config.secondAppliance,
+      isOriginal ? (defaults.archiver?.secondAppliance ?? null) : null,
+      secondApplianceOf
+    );
+    return address === null ? null : { address, secondAppliance };
+  };
   const installation = {
     title: read(config.title, defaults.title, (value) => textOf(value, "title")),
     icon: read(config.icon, defaults.icon, (value) => pictureOf(value, "icon", folder)),
     logos: read(config.logos, defaults.logos, (value) => logosOf(value, folder)),
-    archiver: read(config.archiver, defaults.archiver, (value) => archiverOf(value, new URL(folder).protocol)),
+    archiver: readArchiver(),
   };
   return { installation, problems };
 }
@@ -117,7 +157,6 @@ export async function readInstallation(
   folder: string,
   fetchFile: typeof fetch
 ): Promise<ReadInstallation> {
-  const withProblem = (problem: string): ReadInstallation => ({ installation: defaults, problems: [problem] });
   try {
     const reply = await fetchFile(new URL(CONFIG_FILE, folder), {
       cache: "no-cache",
@@ -128,15 +167,23 @@ export async function readInstallation(
       return { installation: defaults, problems: [] };
     }
     if (!reply.ok) {
-      return withProblem(`${CONFIG_FILE} could not be read, the server answered with status ${reply.status}`);
+      return withoutArchiver(
+        defaults,
+        `${CONFIG_FILE} could not be read, the server answered with status ${reply.status}`
+      );
     }
     return parseInstallation(await reply.json(), defaults, folder);
   } catch (error) {
-    return withProblem(
+    return withoutArchiver(
+      defaults,
       error instanceof SyntaxError ? `${CONFIG_FILE} is not valid JSON` : `${CONFIG_FILE} could not be read`
     );
   }
 }
 
-export const reportProblems = (problems: readonly string[], notify: Notify): void =>
-  problems.forEach((problem) => notify("warning", "Settings of this installation", problem));
+export function reportProblems({ installation, problems }: ReadInstallation, notify: Notify): void {
+  problems.forEach((problem) => notify("warning", PROBLEMS_TITLE, problem));
+  if (installation.archiver === null) {
+    notify("error", PROBLEMS_TITLE, `No archiver is used. Correct ${CONFIG_FILE} and reload the page`);
+  }
+}
