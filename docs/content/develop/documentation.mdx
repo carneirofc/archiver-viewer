@@ -27,12 +27,30 @@ A new folder needs its own `meta.json`, with a `title` and its `pages`. Add the 
 
 Link to other pages with a relative file path, such as `../install/archiver.mdx`. The site turns it into the right address.
 
+## Pictures and recordings
+
+A script opens the viewer in a browser with a fake archiver and saves its pictures and recordings in `docs/public/media`. Give it the folder of a built viewer, or the address of a running one:
+
+```bash
+pnpm exec playwright install chromium
+pnpm media --viewer ../build
+```
+
+Add names of scenes to repeat only those, for example `pnpm media --viewer ../build tooltip`. The scenes are in `docs/media/scenes.mjs`, and each one is taken in the light and the dark theme. Repeat them when a change to the viewer makes them look different.
+
+Show the result on a page by its name. The site finds the size and the colour theme:
+
+```mdx
+<Picture name="tooltip" alt="What the picture shows" />
+<Recording name="zoom-and-pan" label="What happens in the recording" />
+```
+
 ## Writing rules
 
 - Describe what is on the `next` branch, not what is planned.
 - Keep each fact on one page, and link to it from the others.
 - Use fake PV names, such as `FAKE:Demo-Beam:Current`, and no internal host names or addresses.
-- Give every picture an alt text and every recording an `aria-label`.
+- Describe every picture in its `alt` and every recording in its `label`.
 - Write in British English, in short sentences.
 
 ## Checks

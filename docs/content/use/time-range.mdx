@@ -1,0 +1,32 @@
+---
+title: Choose the time range
+description: Set the period on the chart, move through time and zoom.
+---
+
+The viewer opens with the last 10 minutes. Times are in the time zone of the browser, with the day before the month.
+
+## Set the window
+
+- **Presets**, from `1Y` to `30s`, set the length of the window.
+- **Interval** sets any other length, one second at least. Press Enter to apply a number; a new unit applies at once.
+- **Start** and **End** move the window to a date, and keep its length. Write the date as `10/03/2024 14:00:00` and press Enter. Seconds can be left out.
+- **Fixed**, beside **Start** and **End**, chooses the side that presets and **Interval** keep in place. A new date also fixes its own side.
+- **Backward** and **Forward** move by one window. **Now** moves the end to the present, and fixes the end.
+
+A link can open a window of any length. **Backward**, **Forward**, **Now** and a new date keep that length.
+
+The window cannot go past the present. For an exact period, set its length first, then **Start** or **End**.
+
+A new length turns on **Optimize?** for the PVs that expect more than 800 samples in it. Clear it on a PV to get raw data.
+
+## Pan and zoom
+
+- **Pan:** drag the chart sideways.
+- **Zoom:** press **Zoom**, then drag across the period you want. The shortest selection is one second. Zoom turns off after each use, or with Escape.
+
+<Recording
+  name="zoom-and-pan"
+  label="Zoom selects 24 minutes of an hour. Then the chart is dragged to an earlier time."
+/>
+
+[Follow new data](./follow-new-data.mdx) explains how to keep the window at the present.
