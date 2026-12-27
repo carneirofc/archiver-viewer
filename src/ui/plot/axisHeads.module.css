@@ -1,0 +1,44 @@
+.heads {
+  position: absolute;
+  inset: 0 0 auto 0;
+  pointer-events: none;
+}
+.heads.shared {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  gap: 0 var(--space-4);
+  padding: 2px var(--space-3);
+}
+.axisHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: none;
+  height: 28px;
+  pointer-events: none;
+}
+.heads:not(.shared) .axisHead {
+  position: absolute;
+  left: var(--space-3);
+  right: 40px;
+}
+.axisHead > :global(.check),
+.axisHead > .axisLimits {
+  pointer-events: auto;
+}
+.axisUnit {
+  font-weight: 600;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.axisHead :global(.field) {
+  width: 84px;
+  height: var(--control-small);
+}
+.axisLimits {
+  display: flex;
+  gap: var(--space-1);
+}

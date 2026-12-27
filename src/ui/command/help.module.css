@@ -1,0 +1,29 @@
+dialog:has(.shortcuts) {
+  width: min(560px, calc(100vw - 48px));
+}
+.shortcuts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1) var(--space-4) var(--space-4);
+}
+.shortcuts > div {
+  display: grid;
+  grid-template-columns: 190px 1fr;
+  gap: var(--space-4);
+}
+.shortcuts dt,
+.shortcuts dd {
+  margin: 0;
+}
+.shortcuts dt {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+.dialogNote {
+  padding: 0 var(--space-4) var(--space-4);
+}
+.dialogNote a {
+  color: inherit;
+}

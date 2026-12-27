@@ -83,7 +83,7 @@ export const SCENES = [
       await button(stage, "Show all in tooltip").click();
       const { x, y } = await pointAt(stage, 0.4, 0.45);
       await stage.page.mouse.move(x, y);
-      await stage.page.locator(".readout").waitFor();
+      await stage.page.getByTestId("readout").waitFor();
       await stage.pause(300);
     },
   },

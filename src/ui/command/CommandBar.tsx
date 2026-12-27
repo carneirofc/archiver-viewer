@@ -7,6 +7,7 @@ import { useServices } from "../services";
 import { useTheme } from "../theme";
 import { ToolButton } from "../controls/ToolButton";
 import { useViewerState } from "../useStore";
+import styles from "./command.module.css";
 
 export function CommandBar() {
   const { viewer, exportFile, logos } = useServices();
@@ -27,11 +28,11 @@ export function CommandBar() {
   };
 
   return (
-    <header className="command">
+    <header className={styles.command}>
       <Logos logos={logos} />
       <h1>Archiver Viewer</h1>
       <SearchBox />
-      <div className="tools" role="toolbar" aria-label="Chart tools">
+      <div className={styles.tools} role="toolbar" aria-label="Chart tools">
         <div className="button-group">
           <ToolButton icon="zoom" name="Zoom" isPressed={isZooming} onClick={() => viewer.toggleZooming()} />
           <ToolButton

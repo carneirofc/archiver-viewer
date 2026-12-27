@@ -1,0 +1,15 @@
+.dialogHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+}
+.dialogHead h2 {
+  font-size: var(--text-title);
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dialogHead :global(.button) {
+  margin-left: auto;
+}

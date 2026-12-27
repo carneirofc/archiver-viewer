@@ -5,6 +5,7 @@ import { DraftInput } from "../controls/DraftField";
 import { useServices } from "../services";
 import { useDraft } from "../controls/useDraft";
 import { useViewerState } from "../useStore";
+import styles from "./time.module.css";
 
 const UNIT_LETTERS: Readonly<Record<PeriodUnit, string>> = {
   second: "s",
@@ -34,8 +35,8 @@ export function PeriodBar() {
   };
 
   return (
-    <section className="periods" aria-label="Window length">
-      <div className="ruler" role="group" aria-label="Presets">
+    <section className={styles.periods} aria-label="Window length">
+      <div className={styles.ruler} role="group" aria-label="Presets">
         {PRESETS.map(({ text, milliseconds }) => (
           <button
             key={text}
@@ -68,7 +69,7 @@ function IntervalField({ amount, unit, onChoose }: IntervalFieldProps) {
   };
   return (
     <div
-      className="interval"
+      className={styles.interval}
       onBlur={({ currentTarget, relatedTarget }) => {
         if (!currentTarget.contains(relatedTarget)) {
           draft.leave();

@@ -8,7 +8,6 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-
 .button {
   position: relative;
   display: inline-flex;
@@ -91,7 +90,6 @@
   visibility: visible;
   transition: none;
 }
-
 .field {
   height: var(--control);
   padding: 0 var(--space-2);
@@ -197,4 +195,61 @@ input[type="radio"]:disabled {
 .check > :focus-visible ~ .explanation {
   visibility: visible;
   transition: none;
+}
+kbd {
+  display: inline-grid;
+  place-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-bottom-color: var(--edge);
+  border-radius: var(--radius-small);
+  background: var(--raised);
+  font: 500 11px/1 var(--font-data);
+  white-space: nowrap;
+}
+.button-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+input[type="color"] {
+  appearance: none;
+  display: block;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow:
+    0 0 0 2px var(--chrome),
+    0 0 0 3px var(--edge);
+  cursor: pointer;
+}
+input[type="color"]:hover {
+  box-shadow:
+    0 0 0 2px var(--chrome),
+    0 0 0 4px var(--ink-2);
+}
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+input[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+input[type="color"]::-moz-color-swatch {
+  border: 0;
+  border-radius: 50%;
 }

@@ -1,0 +1,35 @@
+.samples th {
+  background: var(--panel);
+}
+.samples th:first-child,
+.samples td:first-child {
+  padding-left: var(--space-4);
+}
+.samples td {
+  border-bottom: 1px solid var(--line);
+}
+.samples {
+  height: 520px;
+}
+.samples th,
+.samples td {
+  padding: 0 6px;
+}
+.samples tbody tr:hover {
+  background: var(--raised);
+}
+.samples table {
+  table-layout: fixed;
+}
+.samples td {
+  height: 26px;
+}
+.samples tr[data-severity="1"] {
+  background: var(--minor-row);
+}
+.samples tr[data-severity="2"] {
+  background: var(--major-row);
+}
+.samples tr[data-severity="3"] {
+  background: var(--invalid-row);
+}

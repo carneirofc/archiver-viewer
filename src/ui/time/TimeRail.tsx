@@ -6,6 +6,7 @@ import { DraftField } from "../controls/DraftField";
 import { useServices } from "../services";
 import { ToolButton } from "../controls/ToolButton";
 import { useStore, useViewerState } from "../useStore";
+import styles from "./time.module.css";
 
 interface TimeFieldProps {
   readonly name: string;
@@ -27,7 +28,7 @@ function TimeField({ name, title, time, onSubmit }: TimeFieldProps) {
     return true;
   };
   return (
-    <label className="stamp">
+    <label className={styles.stamp}>
       {name}
       <DraftField title={title} value={formatStamp(time)} onSubmit={submit} />
     </label>
@@ -78,8 +79,8 @@ export function TimeRail() {
   const reference = useViewerState((state) => viewOf(state).reference);
   const isAutoScrolling = useViewerState((state) => state.isAutoScrolling);
   return (
-    <section className="rail" aria-label="Time range">
-      <div className="stamp">
+    <section className={styles.rail} aria-label="Time range">
+      <div className={styles.stamp}>
         <EdgeField anchor="start" name="Start" title="Start timestamp" />
         <FixedChoice anchor="start" name="Start" />
       </div>
@@ -101,7 +102,7 @@ export function TimeRail() {
         time={reference}
         onSubmit={(time) => void viewer.setReference(time)}
       />
-      <div className="stamp">
+      <div className={styles.stamp}>
         <FixedChoice anchor="end" name="End" />
         <EdgeField anchor="end" name="End" title="End timestamp" />
       </div>

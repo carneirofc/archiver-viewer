@@ -1,5 +1,6 @@
 import { Dialog } from "../controls/Dialog";
 import { PLOT_SHORTCUTS } from "../plot/plotShortcuts";
+import styles from "./help.module.css";
 
 const SHORTCUTS: readonly (readonly [keys: readonly string[], meaning: string])[] = [
   [["/"], "Search for a PV"],
@@ -13,7 +14,7 @@ const SHORTCUTS: readonly (readonly [keys: readonly string[], meaning: string])[
 
 export const HelpDialog = ({ onClose }: { readonly onClose: () => void }) => (
   <Dialog title="Shortcuts Information" onClose={onClose}>
-    <dl className="shortcuts">
+    <dl className={styles.shortcuts}>
       {SHORTCUTS.map(([keys, meaning]) => (
         <div key={meaning}>
           <dt>
@@ -25,7 +26,7 @@ export const HelpDialog = ({ onClose }: { readonly onClose: () => void }) => (
         </div>
       ))}
     </dl>
-    <p className="dialog-note">
+    <p className={styles.dialogNote}>
       <a href="licences.txt" target="_blank" rel="noreferrer">
         Licences and source code
       </a>

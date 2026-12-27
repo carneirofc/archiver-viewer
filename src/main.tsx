@@ -1,3 +1,6 @@
+import "@fontsource-variable/geist/wght.css";
+import "@fontsource-variable/geist-mono/wght.css";
+import "./ui/styles/index.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { browserAddress, cookiePreferences, downloadFile } from "./app/browser";
@@ -17,9 +20,6 @@ import siriusLogo from "./img/labLogo2.png";
 import { App } from "./ui/App";
 import { ErrorBoundary } from "./ui/controls/ErrorBoundary";
 import { plotStores } from "./ui/services";
-import "@fontsource-variable/geist/wght.css";
-import "@fontsource-variable/geist-mono/wght.css";
-import "./ui/styles/index.css";
 
 const MOST_WORKERS = 4;
 const workerCount = Math.min(MOST_WORKERS, Math.max(1, (navigator.hardwareConcurrency || 2) - 1));

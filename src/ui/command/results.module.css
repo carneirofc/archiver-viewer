@@ -12,14 +12,31 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-panel);
-  animation: appear var(--gentle) var(--ease-out);
+  animation: var(--appear);
 }
-.results-bar {
+.resultsBar {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3);
 }
-.results-bar p {
+.resultsBar p {
   margin-right: auto;
+}
+.results th {
+  background: var(--panel);
+}
+.results th:first-child,
+.results td:first-child {
+  padding-left: var(--space-3);
+}
+.results td {
+  border-bottom: 1px solid var(--line);
+}
+.results tbody tr:hover,
+.results tbody tr:focus-within {
+  background: var(--raised);
+}
+.unavailable td {
+  color: var(--ink-2);
 }

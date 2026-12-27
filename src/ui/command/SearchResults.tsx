@@ -3,6 +3,7 @@ import { canBePlotted, type Search, type SearchResult, type SearchState } from "
 import { useServices } from "../services";
 import { useStore } from "../useStore";
 import { useVirtualRows } from "../controls/useVirtualRows";
+import styles from "./results.module.css";
 
 const ROW_HEIGHT = 30;
 const COLUMN_COUNT = 11;
@@ -85,14 +86,14 @@ export function SearchResults({ onCancel }: { readonly onCancel: () => void }) {
 
   return (
     <section
-      className="results"
+      className={styles.results}
       role="dialog"
       aria-label="Search results"
       aria-busy={state.status === "searching"}
       tabIndex={-1}
       onKeyDown={onKeyDown}
     >
-      <div className="results-bar">
+      <div className={styles.resultsBar}>
         <p role="status">{describe(state)}</p>
         <button type="button" className="button" disabled={results.length === 0} onClick={() => search.selectAll(true)}>
           Select All
@@ -176,7 +177,7 @@ const ResultRow = memo(function ResultRow({ row, result, search }: ResultRowProp
   return (
     <tr
       aria-rowindex={row + 2}
-      className={isPlottable ? undefined : "unavailable"}
+      className={isPlottable ? undefined : styles.unavailable}
       onClick={(event) => {
         if (!(event.target instanceof HTMLInputElement)) {
           search.choose(name, "isSelected", !isSelected);

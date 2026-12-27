@@ -12,7 +12,7 @@
   gap: var(--space-2);
   white-space: nowrap;
 }
-.stamp .field {
+.stamp :global(.field) {
   width: 172px;
 }
 .periods {
@@ -31,7 +31,7 @@
   border-radius: calc(var(--radius) + 2px);
   background: var(--plot);
 }
-.ruler .button {
+.ruler :global(.button) {
   flex: 1 1 0;
   height: 26px;
   min-width: 28px;
@@ -48,7 +48,7 @@
   align-items: center;
   gap: var(--space-2);
 }
-.interval .field[type="number"] {
+.interval :global(.field)[type="number"] {
   width: 72px;
 }
 .interval select {
@@ -59,4 +59,15 @@
   background-position: right 8px center;
   background-repeat: no-repeat;
   background-size: 10px 6px;
+}
+@media (max-width: 999px) {
+  .stamp :global(.field) {
+    width: 152px;
+    padding: 0 var(--space-1);
+    font-size: 12px;
+  }
+  .rail,
+  .stamp {
+    gap: 6px;
+  }
 }

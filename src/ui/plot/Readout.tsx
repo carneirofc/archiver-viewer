@@ -4,6 +4,7 @@ import { dashOf } from "../../chart/paint";
 import type { ChartScene } from "../../chart/scene";
 import { useServices } from "../services";
 import { useStore, useViewerState } from "../useStore";
+import styles from "./readout.module.css";
 
 const ROW_HEIGHT = 22;
 const DISTANCE = 16;
@@ -40,7 +41,7 @@ export function Readout({ scene }: { readonly scene: ChartScene }) {
     return null;
   }
   return (
-    <div ref={box} className="readout data" aria-hidden="true">
+    <div ref={box} className={`${styles.readout} data`} aria-hidden="true" data-testid="readout">
       {listed.map((series) => (
         <div key={series.name}>
           <i
