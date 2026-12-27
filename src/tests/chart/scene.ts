@@ -9,6 +9,9 @@ export const seriesOf = (rows: readonly Row[], options: Partial<SeriesScene> = {
   color: "#000080",
   samples: samplesOf(...rows),
   offset: 0,
+  answered: { start: -Infinity, end: Infinity },
+  isCurrent: true,
+  unansweredText: "loading",
   format: String,
   ...options,
 });

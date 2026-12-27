@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     env: { TZ: "America/Sao_Paulo" },
-    css: { include: [/instrument\.css/] },
+    css: { include: /\.css\?raw$/ },
     projects: [
       { extends: true, test: { name: "modules", include: ["src/tests/**/*.test.ts"] } },
       {

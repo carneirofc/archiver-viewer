@@ -60,4 +60,9 @@ createRoot(root).render(
     />
   </StrictMode>
 );
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    viewer.catchUp();
+  }
+});
 void viewer.open();

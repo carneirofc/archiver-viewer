@@ -7,6 +7,8 @@ const config = {
   basePath: site.basePath,
   trailingSlash: true,
   reactStrictMode: true,
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   images: { unoptimized: true },
   env: {
     NEXT_PUBLIC_ORIGIN: site.origin,

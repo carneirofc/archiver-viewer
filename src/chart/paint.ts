@@ -2,7 +2,7 @@ import type { EpochMs, TimeWindow } from "../core/timeWindow";
 import type { AlarmRun } from "./alarmRuns";
 import { inkOn } from "./color";
 import { type ChartLayout, xOfTime } from "./layout";
-import { valueAt } from "./nearest";
+import { latestAnswer, valueAt } from "./nearest";
 import { type Scale, yOf } from "./scale";
 import type { ChartScene, ChartTheme, SeriesScene } from "./scene";
 import { timeTicks, valueTicks } from "./ticks";
@@ -107,7 +107,7 @@ function paintEndTags(
 ) {
   const entries = axes.flatMap((axis, index) =>
     axis.series.flatMap((series) => {
-      const value = valueAt(series, window.end, window);
+      const value = series.isCurrent ? valueAt(series, latestAnswer(series, window), window) : null;
       const { top, bottom } = scales[index];
       return typeof value === "number"
         ? [{ series, index, bottom, y: Math.max(top, Math.min(bottom, yOf(scales[index], value))) }]

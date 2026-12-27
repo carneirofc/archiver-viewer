@@ -86,3 +86,14 @@ test("a precision that cannot be used does not stop the table", async ({ viewer,
   expect(await viewer.samples(TOO_PRECISE)).toHaveLength(61);
   await expectWorkingPage(viewer, [TOO_PRECISE.name, CURRENT.name]);
 });
+
+for (const width of [1600, 1000]) {
+  test(`every column of the samples is in sight, ${width} pixels wide`, async ({ page, viewer }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await viewer.open(compressedLink(inTestWindow(CURRENT.name)));
+    await viewer.button(`View Data, ${CURRENT.name}`).click();
+    const table = page.getByRole("region", { name: `Samples of ${CURRENT.name}` });
+    await expect(table.getByRole("columnheader")).toHaveText(["Timestamp", "Value", "Severity", "Status"]);
+    expect(await table.evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)).toBe(0);
+  });
+}

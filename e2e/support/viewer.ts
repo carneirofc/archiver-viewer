@@ -42,7 +42,7 @@ export class Viewer implements CompatibleViewer {
     this.results = page.getByRole("dialog", { name: "Search results" });
     this.channels = page.getByRole("region", { name: "Plotted PVs" }).locator("tbody").getByRole("row");
     this.latestAlert = page.getByRole("contentinfo").getByRole("alert");
-    this.pending = page.getByRole("contentinfo").getByRole("status");
+    this.pending = page.getByRole("contentinfo").getByRole("status").filter({ hasText: "pending" });
   }
 
   async open(link: string): Promise<void> {

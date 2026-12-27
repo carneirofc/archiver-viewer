@@ -37,6 +37,9 @@
   --minor: #f5b72e;
   --major: #ff6257;
   --invalid: #d8dce2;
+  --minor-row: #4a3f00;
+  --major-row: #5e1512;
+  --invalid-row: #561356;
   --backdrop: rgb(4 6 9 / 0.62);
   --shadow-panel: 0 0 0 1px rgb(255 255 255 / 0.03), 0 4px 12px rgb(0 0 0 / 0.35), 0 16px 40px rgb(0 0 0 / 0.45);
 }
@@ -61,6 +64,9 @@
   --minor: #a87d00;
   --major: #d20f14;
   --invalid: #545c68;
+  --minor-row: #faf3a0;
+  --major-row: #ffcfcb;
+  --invalid-row: #fbcdfb;
   --backdrop: rgb(21 24 29 / 0.36);
   --shadow-panel: 0 1px 3px rgb(21 24 29 / 0.08), 0 12px 32px rgb(21 24 29 / 0.16);
 }
@@ -303,6 +309,26 @@ input[type="radio"]:disabled {
   min-height: 24px;
   white-space: nowrap;
   cursor: pointer;
+}
+.explanation {
+  position: fixed;
+  z-index: 30;
+  padding: var(--space-1) var(--space-2);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-panel);
+  font-size: var(--text-small);
+  pointer-events: none;
+  visibility: hidden;
+}
+.check:hover > .explanation {
+  visibility: visible;
+  transition: visibility 0s 0.8s;
+}
+.check > :focus-visible ~ .explanation {
+  visibility: visible;
+  transition: none;
 }
 
 .command {
@@ -659,9 +685,9 @@ td {
   max-height: 212px;
   border-top: 1px solid var(--line);
 }
-.channels table {
+.channels > table {
   table-layout: fixed;
-  min-width: 876px;
+  min-width: 1076px;
 }
 .channels td {
   padding: 0 6px;
@@ -682,7 +708,7 @@ td {
   width: 168px;
 }
 .column-time {
-  width: 160px;
+  width: 200px;
 }
 .column-alarm {
   width: 104px;
@@ -730,6 +756,9 @@ td {
 }
 .value {
   font-size: 14px;
+}
+.stale {
+  color: var(--ink-2);
 }
 .optimize {
   display: flex;
@@ -828,6 +857,13 @@ input[type="color"]::-moz-color-swatch {
   padding: 0 var(--space-3);
   border-top: 1px solid var(--line);
 }
+.picture-age,
+.picture-warning {
+  white-space: nowrap;
+}
+.picture-warning:empty {
+  display: none;
+}
 .alert-line {
   flex: 1;
   min-width: 0;
@@ -919,6 +955,15 @@ dialog::backdrop {
 .samples td {
   height: 26px;
 }
+.samples tr[data-severity="1"] {
+  background: var(--minor-row);
+}
+.samples tr[data-severity="2"] {
+  background: var(--major-row);
+}
+.samples tr[data-severity="3"] {
+  background: var(--invalid-row);
+}
 .spacer td {
   padding: 0;
   border: 0;
@@ -942,16 +987,26 @@ dialog::backdrop {
   }
 }
 @media (max-width: 1199px) {
+  .channels > table {
+    min-width: 976px;
+  }
+  .column-value {
+    width: 148px;
+  }
+  .column-time {
+    width: 112px;
+  }
+  td.sample-time {
+    font-size: 11px;
+    line-height: 13px;
+    white-space: normal;
+  }
   .command h1 {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
-  }
-  .column-time,
-  .sample-time {
-    display: none;
   }
 }
 @media (max-width: 999px) {

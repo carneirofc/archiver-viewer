@@ -20,6 +20,7 @@ test("a search lists the matching variables with their details", async ({ viewer
   expect(archiver.searchRequests()).toEqual(["?pv=*&limit=500"]);
   await expect(viewer.results.getByRole("status")).toHaveText(`${PROCESS_VARIABLES.length} names, 0 selected`);
   await expect(row(viewer, PRESSURE.name).getByRole("cell")).toHaveText([
+    String([...archiver.variables.keys()].indexOf(PRESSURE.name) + 1),
     "",
     "",
     "",
@@ -27,7 +28,7 @@ test("a search lists the matching variables with their details", async ({ viewer
     "mBar",
     "2",
     "DOUBLE",
-    "MONITOR 0.1 s",
+    "MONITOR 10 Hz",
     "main-appliance",
     "fake-host-vacuum",
   ]);

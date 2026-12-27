@@ -96,6 +96,18 @@ describe("axes", () => {
     expect(heights[2] - heights[1]).toBeGreaterThanOrEqual(18);
   });
 
+  test("a line that is not updated has no tag, and one that is has it where the answers end", () => {
+    const { scene, layout, scales } = sceneOf([
+      [
+        seriesOf([[0, 5]], { number: 1, isCurrent: false, answered: { start: 0, end: 30_000 } }),
+        seriesOf([[0, 5]], { number: 2, name: "B", answered: { start: 0, end: 55_000 } }),
+      ],
+    ]);
+    const { context, texts } = recordingContext();
+    paintAxes(context, scene, layout, scales);
+    expect(texts().filter((text) => text === "1" || text === "2")).toEqual(["2"]);
+  });
+
   test.each([
     [30_000, true],
     [90_000, false],

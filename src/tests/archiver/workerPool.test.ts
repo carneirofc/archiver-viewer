@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { WorkerReply, WorkerRequest } from "../../archiver/protocol";
 import { createWorkerPool, type SampleWorker } from "../../archiver/workerPool";
 import { samplesOf } from "../core/columns";
@@ -92,4 +92,46 @@ test("a worker that crashes fails its requests and is replaced", async () => {
   const next = load("/second", open());
   workers[1].reply({ kind: "loaded", job: 2, samples });
   await expect(next).resolves.toBe(samples);
+});
+
+describe("a worker that no longer answers", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  const giveUp = async (request: Promise<unknown>, controller: AbortController) => {
+    controller.abort();
+    await expect(request).rejects.toMatchObject({ name: "AbortError" });
+  };
+
+  test("it gets no new request while another one is free", async () => {
+    const { workers, load } = startPool(2);
+    const controller = new AbortController();
+    await giveUp(load("/first", controller.signal), controller);
+    void load("/second", open());
+    expect(workers.map(({ received }) => received.length)).toEqual([2, 1]);
+  });
+
+  test("it is replaced when it does not confirm that it stopped, and its other requests are sent again", async () => {
+    const { workers, load } = startPool(1);
+    const controller = new AbortController();
+    const lost = load("/first", controller.signal);
+    const other = load("/second", open());
+    await giveUp(lost, controller);
+    vi.advanceTimersByTime(10_000);
+    expect(workers.map(({ isTerminated }) => isTerminated)).toEqual([true, false]);
+    expect(workers[1].received).toEqual([{ kind: "load", job: 2, url: "/second" }]);
+    workers[1].reply({ kind: "loaded", job: 2, samples });
+    await expect(other).resolves.toBe(samples);
+  });
+
+  test("one that confirms stays", async () => {
+    const { workers, load } = startPool(1);
+    const controller = new AbortController();
+    await giveUp(load("/first", controller.signal), controller);
+    workers[0].reply({ kind: "failed", job: 1, failure: "network" });
+    vi.advanceTimersByTime(60_000);
+    void load("/second", open());
+    expect(workers.map(({ isTerminated }) => isTerminated)).toEqual([false]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

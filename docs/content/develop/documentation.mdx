@@ -15,13 +15,15 @@ pnpm install
 pnpm dev
 ```
 
-Open [127.0.0.1:43180/archiver-viewer](http://127.0.0.1:43180/archiver-viewer/). Pages reload when you save them.
+Open [127.0.0.1:43180/archiver-viewer-next](http://127.0.0.1:43180/archiver-viewer-next/). Pages reload when you save them.
 
 ## Add a page
 
 1. Create an `.mdx` file in `docs/content`, in the folder of its reader: `use`, `install` or `develop`.
 2. Start it with a `title` and a `description`. The build fails without them.
 3. Add its name to `meta.json` in the same folder. This sets its place in the menu.
+
+A new folder needs its own `meta.json`, with a `title` and its `pages`. Add the name of the folder to `docs/content/meta.json`, or it does not appear in the menu.
 
 Link to other pages with a relative file path, such as `../install/archiver.mdx`. The site turns it into the right address.
 

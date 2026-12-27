@@ -60,6 +60,14 @@ describe("numbers as text", () => {
     [1000.5, "DBR_SCALAR_DOUBLE", "1.00e+3"],
     [0.001, "DBR_SCALAR_DOUBLE", "1.00e-3"],
     [3, "DBR_SCALAR_ENUM", "3"],
+    [0, "DBR_SCALAR_INT", "0"],
+    [-7, "DBR_SCALAR_INT", "-7"],
+    [0.4, "DBR_SCALAR_INT", "0.40"],
+    [1234.5, "DBR_SCALAR_SHORT", "1234.50"],
+    [0.0004, "DBR_SCALAR_BYTE", "4.00e-4"],
+    [0.004, "DBR_SCALAR_DOUBLE", "4.00e-3"],
+    [-0.004, "DBR_SCALAR_DOUBLE", "-4.00e-3"],
+    [0.01, "DBR_SCALAR_DOUBLE", "0.01"],
   ])("%d of type %s is shown as %s", (value, type, text) => {
     expect(formatValue(value, 2, type)).toBe(text);
   });
@@ -141,8 +149,8 @@ describe("the rows of a table", () => {
   });
 });
 
-test("the value closest to a time is zero when it is not a number", () => {
+test("the value closest to a time is unknown when it is not a number", () => {
   const samples = samplesOf([10, 1], [20, "off"]);
-  expect([12, 19].map((time) => valueClosestTo(samples, time))).toEqual([1, 0]);
-  expect(valueClosestTo(NO_SAMPLES, 5)).toBe(0);
+  expect([12, 19].map((time) => valueClosestTo(samples, time))).toEqual([1, null]);
+  expect(valueClosestTo(NO_SAMPLES, 5)).toBeNull();
 });

@@ -2,7 +2,7 @@ import type { Samples } from "../core/samples";
 import type { EpochMs } from "../core/timeWindow";
 import { type History, startHistory } from "../domain/history";
 import type { Holding } from "../domain/loadPlan";
-import type { VariableMetadata } from "../domain/variable";
+import type { Variable, VariableMetadata } from "../domain/variable";
 import type { View } from "../domain/view";
 
 export type AlertLevel = "info" | "warning" | "error";
@@ -17,12 +17,16 @@ export interface Alert {
 
 export interface HeldSamples extends Holding {
   readonly samples: Samples;
-  readonly offset: number;
+  readonly reference: EpochMs | null;
+  readonly offset: number | null;
 }
+
+type Updates = "current" | "loading" | "late" | "failed";
 
 export interface Series {
   readonly metadata: VariableMetadata | null;
   readonly status: "loading" | "plotted" | "failed";
+  readonly updates: Updates;
   readonly held: HeldSamples | null;
 }
 
@@ -37,7 +41,7 @@ export interface ViewerState {
   readonly hasSeparateAxes: boolean;
 }
 
-export const NEW_SERIES: Series = { metadata: null, status: "loading", held: null };
+export const NEW_SERIES: Series = { metadata: null, status: "loading", updates: "current", held: null };
 
 export const openingState = (view: View, isSingleTooltip: boolean): ViewerState => ({
   history: startHistory(view),
@@ -64,4 +68,16 @@ export function withSeries(state: ViewerState, name: string, change: Partial<Ser
 export function plottedView(state: ViewerState): View {
   const view = viewOf(state);
   return { ...view, variables: view.variables.filter(({ name }) => seriesOf(state, name).status === "plotted") };
+}
+
+export type ShownSamples = HeldSamples & { readonly offset: number };
+
+const hasOffset = (held: HeldSamples): held is ShownSamples => held.offset !== null;
+
+export const lacksReference = ({ held }: Series, { difference }: Variable, reference: EpochMs): boolean =>
+  difference && held?.reference === reference && !hasOffset(held);
+
+export function shownSamples({ held }: Series, { difference }: Variable, reference: EpochMs): ShownSamples | null {
+  const isAsChosen = held?.reference === (difference ? reference : null);
+  return held !== null && isAsChosen && hasOffset(held) ? held : null;
 }

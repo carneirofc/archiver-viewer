@@ -1,14 +1,16 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import { readingAt } from "../app/scene";
 import { viewOf } from "../app/state";
 import type { Viewer } from "../app/viewer";
 import { type Chart, type ChartPoint, createChart } from "../chart/chart";
 import type { ChartScene } from "../chart/scene";
 import type { EpochMs, TimeWindow } from "../core/timeWindow";
+import { leavesPresent } from "../domain/view";
 import { formatClock, formatStamp } from "../domain/timestamp";
 import { AxisHeads } from "./AxisHeads";
 import { Readout } from "./Readout";
 import { useServices } from "./services";
+import { useCombinedChanges } from "./useCombinedChanges";
 import { useHeldKey } from "./useHeldKey";
 import { useStore, useViewerState } from "./useStore";
 
@@ -56,6 +58,8 @@ export function Plot({ scene }: { readonly scene: ChartScene }) {
   const services = useServices();
   const { viewer, cursor, panned, plotLayout, now } = services;
   const isZooming = useViewerState((state) => state.isZooming);
+  const isFollowing = useViewerState((state) => state.isAutoScrolling);
+  const isLoading = useViewerState((state) => state.pendingRequests > 0);
   const isPanning = useStore(panned, (milliseconds) => milliseconds !== 0);
   const surface = useRef<HTMLDivElement>(null);
   const chart = useRef<Chart | null>(null);
@@ -74,7 +78,9 @@ export function Plot({ scene }: { readonly scene: ChartScene }) {
         onLayout: (layout, scales) => plotLayout.set(() => ({ layout, scales })),
         onCursor: (point) => cursor.set(() => point),
         onPanning: (milliseconds) => {
-          viewer.stopAutoScroll();
+          if (leavesPresent(viewOf(viewer.state.get()), milliseconds)) {
+            viewer.leavePresent();
+          }
           panned.set(() => milliseconds);
         },
         onPanned: (milliseconds) => {
@@ -93,7 +99,12 @@ export function Plot({ scene }: { readonly scene: ChartScene }) {
     };
   }, [viewer, cursor, panned, plotLayout, now, heldKey]);
 
-  useEffect(() => chart.current?.update(scene), [scene]);
+  const belongsToRound = useCallback(
+    (next: ChartScene, drawn: ChartScene | null) => isFollowing && (isLoading || next.window !== drawn?.window),
+    [isFollowing, isLoading]
+  );
+  const draw = useCallback((next: ChartScene): void => chart.current?.update(next), []);
+  useCombinedChanges(scene, belongsToRound, draw);
   useEffect(() => chart.current?.setMode(isZooming ? "select" : "pan"), [isZooming]);
   useEffect(() => () => clearTimeout(speechTimer.current), []);
   useEffect(() => {

@@ -176,7 +176,11 @@ function requestsByVariable(archiver: FakeArchiver): Record<string, string[]> {
   for (const search of archiver.searchRequests()) {
     add("search", search);
   }
-  return Object.fromEntries(Object.entries(requests).sort(([one], [other]) => (one < other ? -1 : 1)));
+  return Object.fromEntries(
+    Object.entries(requests)
+      .sort(([one], [other]) => (one < other ? -1 : 1))
+      .map(([name, sent]) => [name, [...sent].sort()])
+  );
 }
 
 for (const { title, link, actions = [] } of SCENARIOS) {

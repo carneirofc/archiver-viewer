@@ -19,6 +19,9 @@ Changes since 1.5.2.
 - The viewer brings its own typefaces, Geist and Geist Mono, so it looks the same on every computer and needs no internet for them. A zero has a slash, which sets it apart from the letter O in PV names.
 - Keyboard control: `/` for the search, arrows for the crosshair, Shift and arrows for the window.
 - A list of alerts, and a **Retry** button for a PV that failed to load.
+- The line at the bottom says until when the data goes and how old it is. It also says how many PVs are not updated, and warns when no PV has a new sample although the archiver answers.
+- A PV that is not updated is marked in the table, with the time of its last update and a **Retry** button. Its line in the chart ends at that time.
+- The time of a sample has its date, so an old value is seen as old.
 - The licences of everything in the site, in `licences.txt` and behind the shortcuts button.
 
 ### Changed
@@ -30,11 +33,13 @@ Changes since 1.5.2.
 - Two things are slower: the Excel file of 100,000 samples takes 1.5 s instead of 1.1 s, although the page no longer freezes meanwhile, and with one PV of 800 samples some actions take 2 to 6 ms longer.
 - The start and the end of the window are two date fields instead of one.
 - A longer window turns on **Optimize?** only for PVs that expect more than 800 samples.
-- Search lists the names first and their details afterwards. Paused PVs and waveforms are listed, but cannot be selected.
+- Search lists the names first and their details afterwards. Paused PVs and waveforms are listed, but cannot be selected. The results are numbered. The rate in Hz follows the sampling method, and is empty when the archiver gives no period.
+- View Data colours the row of a sample by its severity in tones that stay readable in both themes, and names the severity.
 - View Data shows every decimal instead of four significant digits.
 - The button that closes View Data says **Close** instead of **Fechar**.
 - Lines too dark for the background are drawn lighter. The address keeps the chosen colour.
 - **Export as xlsx** is unavailable while no PV is plotted.
+- Dragging the chart into the past, or choosing dates, ends **Auto scroll** with a message.
 
 ### Removed
 
@@ -42,6 +47,12 @@ Changes since 1.5.2.
 
 ### Fixed
 
+- **Auto scroll** no longer stops for every PV when one request has no answer. A request that takes too long is given up and reported, and each PV is updated on its own.
+- Samples that reach the archiver up to a minute late appear during **Auto scroll**. **Now**, a period, a step, new dates and **Diff?** load the last hour again.
+- A failed update no longer empties a PV with **Optimize?**, and no longer carries its last value on to the present.
+- **Diff?** says so when the PV has no number at Diff Time, instead of showing the value itself.
+- A value that is not zero is no longer shown as 0.
+- A window that was hidden is updated as soon as it is seen again.
 - View Data no longer breaks the page when a sample is `NaN` or infinite. It shows these samples, and shows a message if data cannot be displayed.
 - **Show all in tooltip** shows every PV.
 - Zoom shows exactly the selected period, one second at least.

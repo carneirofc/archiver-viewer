@@ -1,46 +1,11 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { describe, expect, test, vi } from "vitest";
-import { createSearch } from "../../app/search";
-import { viewOf } from "../../app/state";
-import { createViewer } from "../../app/viewer";
-import { lengthOf } from "../../core/timeWindow";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, test } from "vitest";
 import { formatStamp } from "../../domain/timestamp";
-import { App } from "../../ui/App";
-import { plotStores } from "../../ui/services";
-import { FakeAddress, FakeArchiver, FakeClock, FakePreferences, MINUTE, NOW } from "../app/fakes";
+import { type FakeArchiver, MINUTE, NOW } from "../app/fakes";
 import { metadataOf } from "../archiver/metadata";
 import { samplesOf } from "../core/columns";
+import { open, rowOf } from "./openApp";
 
-async function open(query: string, prepare: (archiver: FakeArchiver) => void = () => undefined) {
-  const archiver = new FakeArchiver();
-  prepare(archiver);
-  const viewer = createViewer({
-    archiver,
-    clock: new FakeClock(NOW),
-    address: new FakeAddress(query),
-    preferences: new FakePreferences(),
-  });
-  const search = createSearch(viewer.archiver, viewer.notify, () => lengthOf(viewOf(viewer.state.get()).window));
-  const exportFile = vi.fn(() => Promise.resolve());
-  const services = { viewer, search, exportFile, version: "1.0.0", logos: [], now: () => NOW, ...plotStores() };
-  render(<App services={services} />);
-  await act(() => viewer.open());
-  await waitFor(() => expect(services.plotLayout.get()).not.toBeNull());
-  return {
-    archiver,
-    viewer,
-    services,
-    user: userEvent.setup(),
-    view: () => viewOf(viewer.state.get()),
-    minutes: () =>
-      [viewOf(viewer.state.get()).window.start, viewOf(viewer.state.get()).window.end].map(
-        (time) => (time - NOW) / MINUTE
-      ),
-  };
-}
-
-const rowOf = (name: string) => screen.getByText(name, { selector: ".name" }).closest("tr") as HTMLElement;
 const plot = () => screen.getByRole("application", { name: "Plot" });
 const surface = () => plot().querySelector(".cursor-layer") as HTMLElement;
 
@@ -113,6 +78,31 @@ describe("the samples of a variable", () => {
     await user.click(dialog.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  test("the whole row of a sample with an alarm has its severity, others have none", async () => {
+    const { user } = await open("?pv=FAKE:A", (archiver) => {
+      archiver.answerSamples = () =>
+        samplesOf(...[0, 1, 2, 3].map((severity) => [NOW - (9 - severity) * MINUTE, severity, severity, 0] as const));
+    });
+    await user.click(screen.getByRole("button", { name: "View Data, FAKE:A" }));
+    const rows = within(screen.getByRole("dialog", { name: "FAKE:A" }))
+      .getAllByRole<HTMLTableRowElement>("row")
+      .slice(1);
+    const severities = new Map(rows.map((row) => [row.cells[2].textContent, row.dataset.severity]));
+    expect(Object.fromEntries(severities)).toEqual({ NO_ALARM: "0", MINOR: "1", MAJOR: "2", INVALID: "3" });
+  });
+});
+
+describe("explanations", () => {
+  test.each([
+    ["Diff?", "Subtracts the value at Diff Time from every value"],
+    ["Optimize?", "Shows averages. Uncheck if you want raw data from the server"],
+    ["Log", "Logarithmic axis"],
+    ["Manual Y Limit", "Manually define Y limits"],
+  ])("%s says what it does", async (name, explanation) => {
+    await open("?pv=FAKE:A");
+    expect(screen.getByRole("checkbox", { name })).toHaveAccessibleDescription(explanation);
+  });
 });
 
 describe("searching", () => {
@@ -134,6 +124,28 @@ describe("searching", () => {
     expect(view().variables.map(({ name }) => name)).toEqual(["FAKE:A", "FAKE:B"]);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(plot()).toHaveFocus();
+  });
+
+  test("the results are numbered in their order, with the rate next to the sampling method", async () => {
+    const periods: Record<string, number> = { "FAKE:A": 0.1, "FAKE:B": 1, "FAKE:C": 3, "FAKE:D": 0, "FAKE:E": NaN };
+    const { user } = await open("", (archiver) => {
+      archiver.searchNames = () => Promise.resolve(Object.keys(periods));
+      archiver.answerMetadata = (name) => metadataOf(name, { samplingPeriod: periods[name] });
+    });
+    await user.type(screen.getByPlaceholderText("Search ..."), "FAKE*{Enter}");
+    const results = within(await screen.findByRole("dialog", { name: "Search results" }));
+    await waitFor(() => expect(results.getAllByText(/^MONITOR/)).toHaveLength(5));
+    const titles = results.getAllByRole("columnheader").map(({ textContent }) => textContent);
+    const texts = results
+      .getAllByRole<HTMLTableRowElement>("row")
+      .map(({ cells }) => ["No.", "Name", "Sampling"].map((title) => cells[titles.indexOf(title)].textContent));
+    expect(texts.slice(1)).toEqual([
+      ["1", "FAKE:A", "MONITOR 10 Hz"],
+      ["2", "FAKE:B", "MONITOR 1 Hz"],
+      ["3", "FAKE:C", "MONITOR 0.333 Hz"],
+      ["4", "FAKE:D", "MONITOR"],
+      ["5", "FAKE:E", "MONITOR"],
+    ]);
   });
 
   test("Enter plots the choice after a click in the list", async () => {
@@ -275,6 +287,29 @@ describe("the plot", () => {
     const [start, end] = minutes();
     expect(end - start).toBeCloseTo(10);
     expect(screen.getByTitle("End timestamp")).toHaveValue(formatStamp(NOW + end * MINUTE));
+  });
+
+  test.each([
+    ["towards the future", 500, 300],
+    ["by a few pixels", 500, 510],
+  ])("a drag %s does not end Auto scroll", async (_description, from, to) => {
+    const app = await open("?pv=FAKE:A");
+    await app.startFollowing();
+    await act(async () => {
+      drag(from, to);
+      await new Promise((resolve) => setTimeout(resolve, 40));
+    });
+    expect(app.viewer.state.get().isAutoScrolling).toBe(true);
+    expect(app.minutes()).toEqual([-10, 0]);
+  });
+
+  test("a longer drag into the past ends Auto scroll and says so", async () => {
+    const app = await open("?pv=FAKE:A");
+    await app.startFollowing();
+    act(() => drag(300, 500));
+    await waitFor(() => expect(app.minutes()[1]).toBeLessThan(-1));
+    expect(app.viewer.state.get().isAutoScrolling).toBe(false);
+    expect(screen.getByRole("alert")).toHaveTextContent("Auto scroll");
   });
 
   test("dragging with Zoom on selects a period and switches Zoom off", async () => {

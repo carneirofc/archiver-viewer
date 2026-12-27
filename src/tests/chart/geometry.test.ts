@@ -67,12 +67,13 @@ describe("gestures", () => {
 });
 
 describe("the path of a line", () => {
-  const pathOf = (...rows: Row[]) => {
+  const pathBetween = (from: number, to: number, ...rows: Row[]) => {
     const points: string[] = [];
     const sink: PathSink = { moveTo: (x, y) => points.push(`M${x},${y}`), lineTo: (x, y) => points.push(`L${x},${y}`) };
-    traceSteps(summarizeColumns(samplesOf(...rows), window, 10), (value) => value, 10, sink);
+    traceSteps(summarizeColumns(samplesOf(...rows), window, 10), (value) => value, { from, to }, sink);
     return points.join(" ");
   };
+  const pathOf = (...rows: Row[]) => pathBetween(0, 10, ...rows);
 
   test("a single sample between two gaps can be seen", () => {
     expect(pathOf([40, "off"], [52, 5], [54, "off"])).toBe("M5.5,5 L6.5,5");
@@ -92,6 +93,15 @@ describe("the path of a line", () => {
 
   test("a sample without a number leaves a gap until the next number", () => {
     expect(pathOf([0, 5], [30, "NaN"], [70, 8])).toBe("M0,5 L0.5,5 L0.5,5 L3.5,5 M7.5,8 L10,8");
+  });
+
+  test("it begins and ends where the answers do", () => {
+    expect(pathBetween(2, 7, [30, 5], [50, 8])).toBe("M2,5 L3.5,5 L3.5,5 L5.5,5 L5.5,8 L7,8");
+    expect(pathBetween(0, 7, [-5, 5])).toBe("M0,5 L7,5");
+  });
+
+  test("nothing is drawn without answers", () => {
+    expect(pathBetween(0, 0, [-5, 5])).toBe("");
   });
 
   test("a gap can reach both ends", () => {
@@ -135,6 +145,11 @@ describe("the closest series", () => {
     expect(valueAt(seriesOf([]), 50, window)).toBeNull();
   });
 
+  test("it has no value outside the time that was answered", () => {
+    const known = seriesOf([[10, 9]], { answered: { start: 5, end: 40 } });
+    expect([4, 5, 40, 41].map((time) => valueAt(known, time, window))).toEqual([null, 9, 9, null]);
+  });
+
   test("the first value holds back to the start, but not from a later window", () => {
     const inside = seriesOf([[60, 9]]);
     expect(valueAt(inside, 10, window)).toBe(9);
@@ -159,6 +174,10 @@ describe("alarm runs", () => {
 
   test("codes the archiver did not send are not alarms", () => {
     expect(alarmRuns(samplesOf([10, 0, -1]), window, 100)).toEqual([]);
+  });
+
+  test("an alarm is not carried past the time that was answered", () => {
+    expect(alarmRuns(samplesOf([10, 0, 2]), window, 100, 40)).toEqual([{ severity: 2, from: 10, to: 40 }]);
   });
 
   test("a column shows only its highest severity, however many samples it holds", () => {

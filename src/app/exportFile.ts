@@ -2,7 +2,8 @@ import type { BuildWorkbook } from "../export/exporter";
 import type { ExportedVariable } from "../export/workbook";
 import { NO_SAMPLES } from "../core/samples";
 import { describeError, type Notify } from "./alerts";
-import { plottedView, seriesOf, type ViewerState, viewOf } from "./state";
+import { plottedView, seriesOf, shownSamples, type ViewerState, viewOf } from "./state";
+import { isBehind } from "./updates";
 import type { Viewer } from "./viewer";
 
 const FILE_NAME = "export.xlsx";
@@ -11,11 +12,22 @@ const FILE_TYPE = "application/octet-stream";
 export type SaveFile = (file: Blob, name: string) => void;
 
 function exportedVariables(state: ViewerState): readonly ExportedVariable[] {
-  return plottedView(state).variables.flatMap(({ name }) => {
-    const { metadata, held } = seriesOf(state, name);
-    return metadata === null
+  const { variables, reference, window } = plottedView(state);
+  return variables.flatMap((variable) => {
+    const { name } = variable;
+    const series = seriesOf(state, name);
+    const shown = shownSamples(series, variable, reference);
+    return series.metadata === null
       ? []
-      : [{ name, metadata, samples: held?.samples ?? NO_SAMPLES, offset: held?.offset ?? 0 }];
+      : [
+          {
+            name,
+            metadata: series.metadata,
+            samples: shown?.samples ?? NO_SAMPLES,
+            offset: shown?.offset ?? 0,
+            answeredUntil: shown?.coverage.end ?? window.end,
+          },
+        ];
   });
 }
 
@@ -26,6 +38,12 @@ export const createFileExport =
       await viewer.settled();
       const state = viewer.state.get();
       const workbook = await build({ variables: exportedVariables(state), window: viewOf(state).window });
+      const behind = plottedView(state).variables.filter(({ name }) => isBehind(seriesOf(state, name)));
+      if (behind.length > 0) {
+        const names = behind.map(({ name }) => name).join(", ");
+        const verb = behind.length === 1 ? "is" : "are";
+        notify("warning", "Data export", `${names} ${verb} not up to date in ${FILE_NAME}`);
+      }
       save(new Blob([workbook], { type: FILE_TYPE }), FILE_NAME);
     } catch (error) {
       notify("error", "Data export", `Failed to export ${FILE_NAME} ${describeError(error)}`);

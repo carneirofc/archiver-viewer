@@ -148,23 +148,31 @@
     ]
   },
   {
-    "reason": "A new period turns on Optimize? only for PVs that expect more than 800 samples (issue 16). The others keep every sample, and only the missing part is requested.",
+    "reason": "A new period turns on Optimize? only for PVs that expect more than 800 samples (issue 16). The others keep every sample. The missing part is requested, and again what was less than an hour old when it was loaded.",
     "differences": [
       {
         "where": "custom interval / 1 25 minutes / requests / FAKE:Demo-Beam:Stored-Current",
         "was": [
-          "optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z",
-          "optimized_800 from 2024-03-10T13:45:00.000Z to 2024-03-10T14:10:00.000Z"
+          "optimized_800 from 2024-03-10T13:45:00.000Z to 2024-03-10T14:10:00.000Z",
+          "optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"
         ],
-        "now": ["raw from 2024-03-10T13:45:00.000Z to 2024-03-10T14:00:00.000Z"]
+        "now": [
+          "raw from 2024-03-10T13:45:00.000Z to 2024-03-10T14:00:00.000Z",
+          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z",
+          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"
+        ]
       },
       {
         "where": "custom interval / 1 25 minutes / requests / FAKE:Toy-Vacuum:Pressure-Value",
         "was": [
-          "optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z",
-          "optimized_800 from 2024-03-10T13:45:00.000Z to 2024-03-10T14:10:00.000Z"
+          "optimized_800 from 2024-03-10T13:45:00.000Z to 2024-03-10T14:10:00.000Z",
+          "optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"
         ],
-        "now": ["raw from 2024-03-10T13:45:00.000Z to 2024-03-10T14:00:00.000Z"]
+        "now": [
+          "raw from 2024-03-10T13:45:00.000Z to 2024-03-10T14:00:00.000Z",
+          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z",
+          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"
+        ]
       },
       {
         "where": "custom interval / 1 25 minutes / address / pvs",
@@ -255,12 +263,12 @@
       {
         "where": "presets that keep the start / 2 30m / requests / FAKE:Demo-Beam:Stored-Current",
         "was": ["optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T14:30:00.000Z"],
-        "now": ["raw from 2024-03-10T14:10:00.000Z to 2024-03-10T14:30:00.000Z"]
+        "now": ["raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:30:00.000Z"]
       },
       {
         "where": "presets that keep the start / 2 30m / requests / FAKE:Toy-Vacuum:Pressure-Value",
         "was": ["optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T14:30:00.000Z"],
-        "now": ["raw from 2024-03-10T14:10:00.000Z to 2024-03-10T14:30:00.000Z"]
+        "now": ["raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:30:00.000Z"]
       },
       {
         "where": "presets that keep the start / 2 30m / address / pvs",
@@ -303,12 +311,12 @@
       {
         "where": "presets that keep the start / 3 2h ends in the future / requests / FAKE:Demo-Beam:Stored-Current",
         "was": ["optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T15:00:00.000Z"],
-        "now": ["raw from 2024-03-10T14:30:00.000Z to 2024-03-10T15:00:00.000Z"]
+        "now": ["raw from 2024-03-10T14:00:00.000Z to 2024-03-10T15:00:00.000Z"]
       },
       {
         "where": "presets that keep the start / 3 2h ends in the future / requests / FAKE:Toy-Vacuum:Pressure-Value",
         "was": ["optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T15:00:00.000Z"],
-        "now": ["raw from 2024-03-10T14:30:00.000Z to 2024-03-10T15:00:00.000Z"]
+        "now": ["raw from 2024-03-10T14:00:00.000Z to 2024-03-10T15:00:00.000Z"]
       },
       {
         "where": "presets that keep the start / 3 2h ends in the future / address / pvs",
@@ -351,12 +359,18 @@
       {
         "where": "presets / 1 1h / requests / FAKE:Demo-Beam:Stored-Current",
         "was": ["optimized_800 from 2024-03-10T13:10:00.000Z to 2024-03-10T14:10:00.000Z"],
-        "now": ["raw from 2024-03-10T13:10:00.000Z to 2024-03-10T14:00:00.000Z"]
+        "now": [
+          "raw from 2024-03-10T13:10:00.000Z to 2024-03-10T14:00:00.000Z",
+          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"
+        ]
       },
       {
         "where": "presets / 1 1h / requests / FAKE:Toy-Vacuum:Pressure-Value",
         "was": ["optimized_800 from 2024-03-10T13:10:00.000Z to 2024-03-10T14:10:00.000Z"],
-        "now": ["raw from 2024-03-10T13:10:00.000Z to 2024-03-10T14:00:00.000Z"]
+        "now": [
+          "raw from 2024-03-10T13:10:00.000Z to 2024-03-10T14:00:00.000Z",
+          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"
+        ]
       },
       {
         "where": "presets / 1 1h / address / pvs",
@@ -580,36 +594,6 @@
         "where": "options of a variable / 6 undo / entries / order",
         "was": ["FAKE:Toy-Vacuum:Pressure-Value", "FAKE:Demo-Beam:Stored-Current"],
         "now": ["FAKE:Demo-Beam:Stored-Current", "FAKE:Toy-Vacuum:Pressure-Value"]
-      }
-    ]
-  },
-  {
-    "reason": "Samples that are already loaded are not requested again.",
-    "differences": [
-      {
-        "where": "options of a variable / 3 difference / requests / FAKE:Demo-Beam:Stored-Current",
-        "was": ["raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"],
-        "now": null
-      },
-      {
-        "where": "steps in time / 2 Forward / requests / FAKE:Demo-Beam:Stored-Current",
-        "was": ["raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"],
-        "now": null
-      },
-      {
-        "where": "steps in time / 2 Forward / requests / FAKE:Toy-Vacuum:Pressure-Value",
-        "was": ["raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"],
-        "now": null
-      },
-      {
-        "where": "steps in time / 5 Forward / requests / FAKE:Demo-Beam:Stored-Current",
-        "was": ["raw from 2024-03-10T14:50:00.000Z to 2024-03-10T15:00:00.000Z"],
-        "now": null
-      },
-      {
-        "where": "steps in time / 5 Forward / requests / FAKE:Toy-Vacuum:Pressure-Value",
-        "was": ["raw from 2024-03-10T14:50:00.000Z to 2024-03-10T15:00:00.000Z"],
-        "now": null
       }
     ]
   },

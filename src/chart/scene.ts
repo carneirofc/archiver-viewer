@@ -9,6 +9,9 @@ export interface SeriesScene {
   readonly color: string;
   readonly samples: Samples;
   readonly offset: number;
+  readonly answered: TimeWindow;
+  readonly isCurrent: boolean;
+  readonly unansweredText: string;
   readonly format: (value: number) => string;
 }
 

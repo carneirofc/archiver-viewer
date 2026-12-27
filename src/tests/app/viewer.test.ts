@@ -117,11 +117,12 @@ describe("failures", () => {
     expect(app.alerts().join()).toContain("Failed to retrieve optimized data for A using optimize_50");
   });
 
-  test("a failed refresh leaves the variable plotted and empty", async () => {
+  test("a failed refresh keeps what is held and marks the variable", async () => {
     const app = await open(`?pv=A&${TEN_MINUTES}`);
     app.archiver.answerSamples = () => Promise.reject(new ArchiverError("network", "/data"));
     await app.viewer.moveEdge("end", NOW - 60 * MINUTE);
-    expect(seriesOf(app.state(), "A")).toMatchObject({ status: "plotted", held: null });
+    expect(seriesOf(app.state(), "A")).toMatchObject({ status: "plotted", updates: "failed" });
+    expect(app.held("A")?.samples.length).toBe(11);
     expect(app.alerts()[0]).toMatch(/^Archiver data acquisition: Failed to fetch A data/);
   });
 });
@@ -154,7 +155,7 @@ describe("requests while moving", () => {
       archiver.answerMetadata = (name) => metadataOf(name, { computedEventRate: name === "FAST" ? 10 : 0.01 });
     });
     await app.viewer.choosePreset(60 * MINUTE);
-    expect(app.archiver.takeRequests()).toEqual(["SLOW -60..-10", "800 bins of FAST -60..0"]);
+    expect(app.archiver.takeRequests()).toEqual(["SLOW -60..0", "800 bins of FAST -60..0"]);
   });
 
   test("only the last reply of a variable counts, whichever comes first", async () => {
@@ -231,7 +232,7 @@ describe("samples that are held", () => {
     const app = await open("?pv=A&from=2024-03-10T14:50:00Z&to=2024-03-10T15:30:00Z");
     await app.clock.pass(10 * MINUTE);
     await app.viewer.zoomTo({ start: NOW - 5 * MINUTE, end: NOW + 10 * MINUTE });
-    expect(app.archiver.takeRequests()).toEqual(["A 0..10"]);
+    expect(app.archiver.takeRequests()).toEqual(["A -1..10"]);
   });
 
   test("a failed extension keeps the samples that are already there", async () => {
@@ -344,13 +345,14 @@ describe("the address", () => {
 });
 
 describe("auto scroll", () => {
-  test("it asks for the time that passed, five seconds after the last reply", async () => {
+  test("every five seconds it asks from a minute before the newest sample", async () => {
     const app = await open(`?pv=A&${TEN_MINUTES}`);
     const count = app.address.entries.length;
     app.viewer.toggleAutoScroll();
     await settled();
+    expect(app.archiver.takeRequests()).toEqual(["A -10..0"]);
     await app.clock.pass(5000);
-    expect(app.archiver.takeRequests()).toEqual([`A 0..${5000 / MINUTE}`]);
+    expect(app.archiver.takeRequests()).toEqual([`A -1..${5000 / MINUTE}`]);
     await app.clock.pass(4999);
     expect(app.archiver.takeRequests()).toEqual([]);
     expect(app.address.entries).toHaveLength(count);
@@ -370,15 +372,17 @@ describe("auto scroll", () => {
     expect(app.archiver.takeRequests()).toHaveLength(1);
   });
 
-  test("a variable that failed is left alone and reported once", async () => {
+  test("a variable that failed is left alone and not reported again", async () => {
     const app = await open(`?pv=A&${TEN_MINUTES}`, (archiver) => {
       archiver.answerSamples = () => null;
     });
     app.viewer.toggleAutoScroll();
     await settled();
+    app.archiver.takeRequests();
+    const count = app.alerts().length;
     await app.clock.pass(5000);
     await app.clock.pass(5000);
-    expect([app.archiver.takeRequests(), app.alerts().length]).toEqual([[], 1]);
+    expect([app.archiver.takeRequests(), app.alerts().length]).toEqual([[], count]);
   });
 
   test("it adds nothing to undo", async () => {
@@ -440,8 +444,8 @@ test("Now brings the window to the present and keeps the end in place afterwards
   await app.viewer.goToPresent();
   expect([app.minutes(), app.view().anchor]).toEqual([[-60, 0], "end"]);
   app.viewer.toggleAutoScroll();
-  app.viewer.stopAutoScroll();
-  app.viewer.stopAutoScroll();
+  app.viewer.leavePresent();
+  app.viewer.leavePresent();
   expect(app.state().isAutoScrolling).toBe(false);
 });
 

@@ -100,6 +100,11 @@ export const stepTime = (view: View, direction: -1 | 1, now: EpochMs): View =>
 
 export const goToPresent = (view: View, now: EpochMs): View => moveTo({ ...view, anchor: "end" }, now, now);
 
+const SHORTEST_PAN_SHARE = 0.02;
+
+export const leavesPresent = ({ window: { start, end } }: View, milliseconds: number): boolean =>
+  milliseconds < -SHORTEST_PAN_SHARE * (end - start);
+
 export function panBy(view: View, milliseconds: number, now: EpochMs): View {
   const shift = Math.min(milliseconds, Math.max(0, now - view.window.end));
   return shift === 0 ? view : { ...view, window: { start: view.window.start + shift, end: view.window.end + shift } };
@@ -127,3 +132,20 @@ export const renameVariable = (view: View, name: string, reported: string): View
   ...view,
   variables: view.variables.map((variable) => (variable.name === name ? { ...variable, name: reported } : variable)),
 });
+
+export function namesToLoad(before: View, after: View): readonly string[] {
+  const known = new Map(before.variables.map((variable) => [variable.name, variable]));
+  const isElsewhere = before.window !== after.window;
+  return after.variables
+    .filter(({ name, optimized, bins, difference }) => {
+      const old = known.get(name);
+      return (
+        isElsewhere ||
+        old?.optimized !== optimized ||
+        old.difference !== difference ||
+        (optimized && old.bins !== bins) ||
+        (difference && before.reference !== after.reference)
+      );
+    })
+    .map(({ name }) => name);
+}
