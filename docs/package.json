@@ -22,8 +22,9 @@
     "spelling": "cspell --no-progress --no-must-find-files",
     "typecheck": "next typegen && tsc --noEmit",
     "unused": "knip",
-    "test": "node --test scripts/*.test.mjs",
-    "check:site": "node scripts/check-site.mjs"
+    "test": "node --test scripts/*.test.mjs media/*.test.mjs",
+    "check:site": "node scripts/check-site.mjs",
+    "media": "node media/capture.mjs"
   },
   "dependencies": {
     "fumadocs-core": "^17.0.5",
@@ -53,6 +54,7 @@
     "globals": "^17.15.1",
     "knip": "^6.58.0",
     "node-html-parser": "^9.0.23",
+    "playwright": "1.63.0",
     "postcss": "^8.5.35",
     "prettier": "^3.10.3",
     "remark-frontmatter": "^5.0.0",
