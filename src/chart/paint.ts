@@ -11,11 +11,19 @@ import type { TraceCache } from "./traceCache";
 const LINE_WIDTH = 1.75;
 const TAG_WIDTH = 20;
 const TAG_SPACING = 18;
+const CORNER = 4;
 const ALARM_HEIGHTS = [0, 3, 7, 7];
 const DASHES: readonly (readonly number[])[] = [[], [7, 4], [2, 3]];
 const COLORS_BEFORE_DASHES = 24;
 
 type Context = CanvasRenderingContext2D;
+
+function fillRounded(context: Context, color: string, x: number, y: number, width: number, height: number) {
+  context.fillStyle = color;
+  context.beginPath();
+  context.roundRect(x, y, width, height, CORNER);
+  context.fill();
+}
 
 const crisp = (position: number): number => Math.round(position) + 0.5;
 
@@ -39,8 +47,7 @@ function writeText(context: Context, text: string, x: number, y: number, align: 
 }
 
 function paintTag(context: Context, theme: ChartTheme, { number, color }: SeriesScene, x: number, y: number) {
-  context.fillStyle = color;
-  context.fillRect(x, y - 8, TAG_WIDTH, 16);
+  fillRounded(context, color, x, y - 8, TAG_WIDTH, 16);
   context.font = theme.strongFont;
   writeText(context, String(number), x + TAG_WIDTH / 2, y + 0.5, "center", inkOn(color, theme.plot, theme.ink));
 }
@@ -57,10 +64,8 @@ function paintLabel(context: Context, theme: ChartTheme, layout: ChartLayout, la
   const width = Math.ceil(context.measureText(label.text).width) + 12;
   const left = Math.max(2, Math.min(layout.width - width - 2, x - width / 2));
   const top = layout.floor + 4;
-  context.fillStyle = label.border;
-  context.fillRect(left, top, width, 20);
-  context.fillStyle = label.background;
-  context.fillRect(left + 1, top + 1, width - 2, 18);
+  fillRounded(context, label.border, left, top, width, 20);
+  fillRounded(context, label.background, left + 1, top + 1, width - 2, 18);
   writeText(context, label.text, left + 6, top + 10.5, "left", label.color);
 }
 
@@ -90,7 +95,7 @@ function paintValueAxis(
       .slice(0, 2)
       .forEach((series, place) => paintTag(context, theme, series, labelRight - TAG_WIDTH - place * 22, top - 18));
   } else if (index > 0) {
-    strokeLine(context, theme.edge, [0, laneTop], [layout.width, laneTop]);
+    strokeLine(context, theme.divider, [0, laneTop], [layout.width, laneTop]);
   }
 }
 

@@ -22,6 +22,7 @@ export interface AxisScene {
 export interface ChartTheme {
   readonly plot: string;
   readonly line: string;
+  readonly divider: string;
   readonly edge: string;
   readonly ink: string;
   readonly quietInk: string;

@@ -16,6 +16,7 @@ Changes since 1.5.2.
 - A new interface: each unit has its own strip in the chart, and **Separate axes** draws all of them in one plot instead.
 - A table below the chart with the value of every PV at the crosshair, or at the end of the window.
 - A dark theme, used at first, and a light one.
+- The viewer brings its own typefaces, Geist and Geist Mono, so it looks the same on every computer and needs no internet for them. A zero has a slash, which sets it apart from the letter O in PV names.
 - Keyboard control: `/` for the search, arrows for the crosshair, Shift and arrows for the window.
 - A list of alerts, and a **Retry** button for a PV that failed to load.
 - The licences of everything in the site, in `licences.txt` and behind the shortcuts button.

@@ -9,6 +9,7 @@ import { metadataOf } from "../archiver/metadata";
 const theme: ChartTheme = {
   plot: "#fcfcf9",
   line: "#d0d2c8",
+  divider: "",
   edge: "#767a6e",
   ink: "#1a1c17",
   quietInk: "#4e5249",
