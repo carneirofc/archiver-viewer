@@ -17,10 +17,10 @@ describe("how old the picture is", () => {
     expect(pictureOf(app)?.text).toMatch(/^Data until \d\d\/03\/2024 \d\d:00:00, 1 min ago$/);
   });
 
-  test("while it follows, the age stays below one round", async () => {
+  test("while it follows, the text says that the data is recent", async () => {
     const app = await followLive([A]);
     await pass(63);
-    expect(pictureOf(app)?.text).toMatch(/, [0-4] s ago$/);
+    expect(pictureOf(app)?.text).toMatch(/, less than 10 s ago$/);
     expect(pictureOf(app)?.warning).toBeNull();
   });
 
@@ -44,6 +44,8 @@ describe("how old the picture is", () => {
   });
 
   test.each([
+    [9, "less than 10 s"],
+    [10, "10 s"],
     [59, "59 s"],
     [60, "1 min"],
     [3599, "59 min"],

@@ -7,6 +7,7 @@ import { type Series, seriesOf, type ViewerState, viewOf } from "./state";
 import { isBehind } from "./updates";
 
 const { second: SECOND, minute: MINUTE, hour: HOUR, day: DAY } = UNIT_MILLISECONDS;
+const RECENT = 10 * SECOND;
 const USUAL_GAPS = 20;
 const AVERAGES = 3;
 
@@ -23,6 +24,9 @@ interface Answer {
 
 function formatAge(milliseconds: number): string {
   const age = Math.max(0, milliseconds);
+  if (age < RECENT) {
+    return "less than 10 s ago";
+  }
   const units: readonly (readonly [number, string])[] = [
     [DAY, "d"],
     [HOUR, "h"],

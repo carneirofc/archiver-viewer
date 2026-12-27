@@ -23,20 +23,20 @@ const AGE_PERIOD = 1000;
 
 function PictureAge() {
   const { now } = useServices();
-  const state = useViewerState((current) => current);
   const [time, setTime] = useState(now);
   useEffect(() => {
     const timer = setInterval(() => setTime(now()), AGE_PERIOD);
     return () => clearInterval(timer);
   }, [now]);
-  const picture = describePicture(state, time);
+  const text = useViewerState((state) => describePicture(state, time)?.text ?? "");
+  const warning = useViewerState((state) => describePicture(state, time)?.warning ?? null);
   return (
     <>
-      {picture !== null && picture.text !== "" && <p className="picture-age">{picture.text}</p>}
+      {text !== "" && <p className="picture-age">{text}</p>}
       <p role="status" className="picture-warning">
-        {typeof picture?.warning === "string" && (
+        {warning !== null && (
           <span className="severity" data-severity="2">
-            {picture.warning}
+            {warning}
           </span>
         )}
       </p>
