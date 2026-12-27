@@ -121,7 +121,9 @@ export async function startServer(siteDirectory: string): Promise<BenchServer> {
     },
     prepare: (paths) => {
       prepared.clear();
-      paths.forEach((path) => prepared.set(path, Buffer.from(archiverReply(new URL(path, "http://archiver")))));
+      for (const path of paths) {
+        prepared.set(path, Buffer.from(archiverReply(new URL(path, "http://archiver"))));
+      }
     },
     close: () => {
       server.closeAllConnections();

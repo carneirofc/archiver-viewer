@@ -15,7 +15,9 @@ export function createStore<State>(initial: State): Store<State> {
         return;
       }
       state = next;
-      listeners.forEach((listener) => listener());
+      for (const listener of listeners) {
+        listener();
+      }
     },
     subscribe(listener) {
       listeners.add(listener);

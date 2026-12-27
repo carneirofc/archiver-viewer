@@ -46,7 +46,9 @@ export function createWorkerPool(size: number, startWorker: () => SampleWorker):
   const discard = (member: Member): void => {
     members.splice(members.indexOf(member), 1);
     member.worker.terminate();
-    member.cancelled.forEach((timer) => clearTimeout(timer));
+    for (const timer of member.cancelled.values()) {
+      clearTimeout(timer);
+    }
   };
 
   const fail = (member: Member): void => {

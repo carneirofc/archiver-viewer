@@ -179,7 +179,11 @@ describe("requests that overlap", () => {
     const replies: (() => void)[] = [];
     app.archiver.answerSamples = (request) =>
       new Promise((resolve) => replies.push(() => resolve(everyMinute(request))));
-    return () => replies.splice(0).forEach((reply) => reply());
+    return () => {
+      for (const reply of replies.splice(0)) {
+        reply();
+      }
+    };
   };
 
   test("a load that already runs is not started again", async () => {
@@ -557,7 +561,9 @@ describe("the Back button of the browser", () => {
     await goBack(app);
     const { history, series } = app.state();
     const address = app.address.read();
-    replies.forEach((reply) => reply());
+    for (const reply of replies) {
+      reply();
+    }
     await settled();
     expect(app.state().history).toBe(history);
     expect(app.state().series).toBe(series);

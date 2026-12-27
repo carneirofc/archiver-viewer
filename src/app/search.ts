@@ -114,6 +114,7 @@ export function createSearch(
         if (signal.aborted) {
           return;
         }
+        // biome-ignore lint/performance/noAwaitInLoops: DETAILS_AT_ONCE workers share the queue to limit the requests
         arrived.set(name, await requestDetails(name, signal));
         flushing ??= setTimeout(flush, DETAILS_SHOWN_EVERY);
       }

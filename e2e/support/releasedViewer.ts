@@ -28,7 +28,11 @@ export class ReleasedViewer implements CompatibleViewer {
 
   static async start(page: Page, archiver: FakeArchiver): Promise<ReleasedViewer> {
     const viewer = new ReleasedViewer(page, archiver);
-    await page.exposeFunction("recordAlerts", (shown: string[]) => shown.forEach((text) => viewer.alerts.add(text)));
+    await page.exposeFunction("recordAlerts", (shown: string[]) => {
+      for (const text of shown) {
+        viewer.alerts.add(text);
+      }
+    });
     await page.addInitScript((selector) => {
       const { recordAlerts } = window as unknown as { recordAlerts: (shown: string[]) => Promise<void> };
       new MutationObserver(() => {

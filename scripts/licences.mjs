@@ -17,12 +17,12 @@ export function createLicenceCollector({ fileName, ownTitle, ownLicence, sourceC
   const folders = new Set();
   const collect = (bundle) => {
     for (const { moduleIds = [] } of Object.values(bundle)) {
-      moduleIds.forEach((id) => {
+      for (const id of moduleIds) {
         const folder = PACKAGE_FOLDER.exec(id)?.[0];
         if (folder !== undefined) {
           folders.add(folder);
         }
-      });
+      }
     }
   };
 

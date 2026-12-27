@@ -238,7 +238,9 @@ export function createSeriesLoader(
       await Promise.all(names.filter((name) => !isGivenUp(name, cause)).map((name) => start(name, cause)));
     },
     decideOptimization(names) {
-      names.forEach((name) => undecided.add(name));
+      for (const name of names) {
+        undecided.add(name);
+      }
     },
     finished: () => running.finished(),
   };

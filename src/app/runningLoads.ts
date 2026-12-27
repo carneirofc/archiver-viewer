@@ -86,6 +86,7 @@ export function createRunningLoads(
     async finished() {
       let awaited = [...running.values()];
       while (awaited.length > 0) {
+        // biome-ignore lint/performance/noAwaitInLoops: each round waits for the loads that started during the last one
         await Promise.all(awaited.map(({ done }) => done));
         awaited = [...running.values()].filter(({ cause }) => cause !== "follow");
       }

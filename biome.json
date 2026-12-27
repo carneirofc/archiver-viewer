@@ -1,0 +1,64 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "src/**/*.{ts,tsx}",
+      "e2e/**/*.ts",
+      "bench/**/*.mts",
+      "scripts/**/*.mjs",
+      "*.{ts,mjs}",
+      "!!.claude",
+      "!!evidence"
+    ]
+  },
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  "linter": {
+    "rules": {
+      "preset": "none",
+      "complexity": {
+        "noForEach": "error",
+        "useArrayFind": "error",
+        "useFlatMap": "error",
+        "useIndexOf": "error",
+        "useRegexpTest": "error"
+      },
+      "nursery": {
+        "noArrayDelete": "error",
+        "noArraySortForMinMax": "error",
+        "noAwaitInPromiseMethods": "error",
+        "useSetHas": "error",
+        "useSetSize": "error"
+      },
+      "performance": {
+        "noAccumulatingSpread": "error",
+        "noAwaitInLoops": "error",
+        "noBarrelFile": "error",
+        "noDelete": "error",
+        "noDynamicNamespaceImportAccess": "error",
+        "noReExportAll": "error",
+        "useTopLevelRegex": "error"
+      },
+      "style": {
+        "useForOf": "error"
+      },
+      "suspicious": {
+        "noForIn": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/tests/**", "e2e/**", "bench/**", "scripts/**"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "noAwaitInLoops": "off",
+            "useTopLevelRegex": "off"
+          }
+        }
+      }
+    }
+  ]
+}
