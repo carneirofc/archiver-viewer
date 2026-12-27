@@ -69,6 +69,7 @@ Changes since 1.5.2.
 - Data also loads when the browser refuses to change the address.
 - Alerts are no longer dropped when there are many.
 - An empty text value leaves a gap in the chart instead of a zero.
+- A PV whose name contains `__`, `_diff`, `optimized_`, `&` or `=` opens again from its own link. Links to all other PVs are written as before.
 
 ## 1.5.2 - 2026-08-19
 
