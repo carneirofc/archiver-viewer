@@ -1,0 +1,15 @@
+{
+  "version": "0.2",
+  "language": "en-GB",
+  "files": ["content/**/*.mdx", "content/**/meta.json", "../README.md"],
+  "caseSensitive": false,
+  "ignoreRegExpList": [
+    "/`[^`]*`/g",
+    "/^```[\\s\\S]*?^```/gm",
+    "/\\*\\*[^*]+\\*\\*/g",
+    "/\\]\\([^)]*\\)/g",
+    "/https?:\\S+/g"
+  ],
+  "flagWords": ["utilize", "utilise", "simply", "easily"],
+  "words": ["archiver", "carneirofc", "CNPEM", "EPICS", "Fumadocs", "knip", "LNLS", "pnpm"]
+}

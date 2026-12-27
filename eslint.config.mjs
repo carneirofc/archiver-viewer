@@ -34,7 +34,7 @@ const moduleBoundaries = Object.entries(MODULE_IMPORTS).map(([name, allowed]) =>
 }));
 
 export default defineConfig(
-  globalIgnores(["build", "coverage", "dist", "evidence", "playwright-report", "test-results"]),
+  globalIgnores(["build", "coverage", "dist", "docs", "evidence", "playwright-report", "test-results"]),
   {
     linterOptions: { reportUnusedDisableDirectives: "error" },
     extends: [js.configs.recommended],
