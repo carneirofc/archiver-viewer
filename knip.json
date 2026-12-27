@@ -1,7 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "project": ["src/**/*.{ts,tsx,js}", "e2e/**/*.ts", "scripts/*.mjs", "bench/*.mts"],
-  "webpack": "webpack.config.babel.js",
-  "ignoreDependencies": ["@babel/register"],
   "rules": { "cycles": "error" }
 }

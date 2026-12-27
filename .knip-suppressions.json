@@ -3,19 +3,12 @@
   "suppressions": {
     "package.json": {
       "dependencies": {
-        "core-js": {},
         "react-datetime": {},
         "styled-icons": {}
       },
       "devDependencies": {
-        "@babel/cli": {},
-        "@babel/node": {},
         "@types/estree": {},
-        "@types/uglify-js": {},
-        "@types/webpack-sources": {},
-        "path": {},
-        "simplify-js": {},
-        "webpack-bundle-analyzer": {}
+        "simplify-js": {}
       }
     },
     "src/components/Checkbox/styled.tsx": {
