@@ -7,7 +7,14 @@ description: Find PVs by name, plot them, and change how each one is shown.
 2. Select PVs in the list. **Optimize** and **Diff** can be set here or later. [Averages and differences](./averages-and-differences.mdx) explains them.
 3. Press **Ok**.
 
+<Recording
+  name="search-and-add"
+  label="Recording without sound: a search for *Pressure* opens the list of PVs, one is selected, and Ok adds its line to the chart."
+/>
+
 The list also shows the unit, precision, type, sampling rate and appliance of each PV. **Select All** and **Deselect All** change every row at once.
+
+<Picture name="search" alt="The list of results for FAKE:Demo-*, with a row of details and options for each PV." />
 
 A search asks for at most 500 names. Paused PVs and PVs that are not scalar, such as waveforms, are left out of the list.
 
@@ -31,10 +38,23 @@ Hiding and then removing PVs that share an axis can fail ([issue 37](https://git
 
 PVs with the same unit share a vertical axis. A PV without a unit gets an axis with its own name.
 
+<Picture name="shared-axis" alt="Two PVs measured in mA drawn against one vertical axis on the left." />
+
+<Picture name="separate-axes" alt="Two PVs with different units, each drawn against its own vertical axis." />
+
 Each axis has two controls:
 
 - **Log** uses a logarithmic scale.
 - **Manual Y Limit** opens two fields for fixed limits. Type a limit and press Enter. Clear the box to return to automatic limits. The fields of all axes show the same text, but a limit applies only to the axis where you press Enter.
+
+## When a PV does not load
+
+The viewer shows a message with the name of the PV, and plots the others. Search for the PV again to retry.
+
+<Picture
+  name="failed-pv"
+  alt="The chart shows one PV, and a message at the top says that the data of FAKE:Toy-Magnet:Always-Fails could not be loaded."
+/>
 
 ## Undo a change
 

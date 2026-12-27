@@ -1,0 +1,82 @@
+{
+  "overview": {
+    "kind": "picture",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light"
+    ]
+  },
+  "search": {
+    "kind": "picture",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light"
+    ]
+  },
+  "tooltip": {
+    "kind": "picture",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light"
+    ]
+  },
+  "shared-axis": {
+    "kind": "picture",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light"
+    ]
+  },
+  "separate-axes": {
+    "kind": "picture",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light"
+    ]
+  },
+  "samples": {
+    "kind": "picture",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light"
+    ]
+  },
+  "failed-pv": {
+    "kind": "picture",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light"
+    ]
+  },
+  "zoom-and-pan": {
+    "kind": "recording",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light"
+    ]
+  },
+  "search-and-add": {
+    "kind": "recording",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light"
+    ]
+  },
+  "auto-scroll": {
+    "kind": "recording",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light"
+    ]
+  }
+}
