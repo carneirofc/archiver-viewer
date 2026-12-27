@@ -10,6 +10,11 @@ test("finds names with wildcards", () => {
   assert.deepEqual(body, ["FAKE:Toy-Vacuum:Pressure"]);
 });
 
+test("lists no more names than the limit", () => {
+  const { body } = ask("/retrieval/bpl/getMatchingPVs?pv=FAKE:Magnet*&limit=500");
+  assert.equal(/** @type {string[]} */ (body).length, 500);
+});
+
 test("covers the whole period with samples", () => {
   const { body } = ask(
     "/retrieval/data/getData.json?pv=FAKE:Toy-Vacuum:Pressure&from=2024-03-10T14:00:05Z&to=2024-03-10T14:01:00Z",

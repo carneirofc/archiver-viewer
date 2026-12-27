@@ -4,6 +4,7 @@ import { type Freshness, freshnessOf, type Holding, type LoadCause, type LoadPla
 import { valueClosestTo } from "./variableSamples";
 
 const MOST_HELD_SAMPLES = 500_000;
+const MOST_HELD_OF_ALL = 10_000_000;
 const MOST_WINDOWS_WHILE_FOLLOWING = 3;
 
 export interface HeldSamples extends Holding {
@@ -75,13 +76,18 @@ export const withDifference = (held: HeldSamples, reference: EpochMs, around: Sa
   offset: valueClosestTo(around, reference),
 });
 
-function mostSamples({ coverage }: HeldSamples, window: TimeWindow, cause: LoadCause): number {
+function mostSamples({ coverage }: HeldSamples, window: TimeWindow, cause: LoadCause, variableCount: number): number {
   const isLong = lengthOf(coverage) > MOST_WINDOWS_WHILE_FOLLOWING * lengthOf(window);
-  return cause === "follow" && isLong ? 0 : MOST_HELD_SAMPLES;
+  return cause === "follow" && isLong ? 0 : Math.min(MOST_HELD_SAMPLES, MOST_HELD_OF_ALL / variableCount);
 }
 
-export function withoutDistantSamples(held: HeldSamples, window: TimeWindow, cause: LoadCause): HeldSamples {
-  if (held.samples.length <= mostSamples(held, window, cause)) {
+export function withoutDistantSamples(
+  held: HeldSamples,
+  window: TimeWindow,
+  cause: LoadCause,
+  variableCount: number
+): HeldSamples {
+  if (held.samples.length <= mostSamples(held, window, cause, variableCount)) {
     return held;
   }
   const length = lengthOf(window);

@@ -3,7 +3,7 @@ import type { Source } from "../domain/loadPlan";
 
 const ARCHIVER_HOST = "ais-eng-srv-ca.cnpem.br";
 const BEAMLINES_PATH = "/archiver-beamlines";
-const MATCHING_LIMIT = "500";
+export const MOST_MATCHING_NAMES = 500;
 
 export interface ArchiverLocation {
   readonly address: string;
@@ -35,4 +35,4 @@ export const metadataUrls = ({ address, secondAppliance }: ArchiverLocation, nam
   );
 
 export const matchingNamesUrl = (archiver: string, text: string): string =>
-  `${archiver}/retrieval/bpl/getMatchingPVs?${new URLSearchParams({ pv: text, limit: MATCHING_LIMIT }).toString()}`;
+  `${archiver}/retrieval/bpl/getMatchingPVs?${new URLSearchParams({ pv: text, limit: String(MOST_MATCHING_NAMES) }).toString()}`;

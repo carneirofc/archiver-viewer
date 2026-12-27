@@ -7,6 +7,7 @@ import { displayPrecision, formatValue } from "../../domain/format";
 import { formatPreciseStamp } from "../../domain/timestamp";
 import { rowsWithin } from "../../domain/variableSamples";
 import { Dialog } from "../controls/Dialog";
+import { SpacerRow } from "../controls/SpacerRow";
 import { useServices } from "../services";
 import { useViewerState } from "../useStore";
 import { useVirtualRows } from "../controls/useVirtualRows";
@@ -75,7 +76,7 @@ export function DataDialog({ name, onClose }: DataDialogProps) {
             </tr>
           </thead>
           <tbody>
-            <Spacer height={virtual.before.height} />
+            <SpacerRow columnCount={COLUMN_COUNT} height={virtual.before.height} />
             {Array.from({ length: virtual.last - virtual.first }, (_, index) => {
               const row = virtual.first + index;
               const { time, value, severity, status } = rows.row(row);
@@ -92,17 +93,10 @@ export function DataDialog({ name, onClose }: DataDialogProps) {
                 </tr>
               );
             })}
-            <Spacer height={virtual.after.height} />
+            <SpacerRow columnCount={COLUMN_COUNT} height={virtual.after.height} />
           </tbody>
         </table>
       </div>
     </Dialog>
   );
 }
-
-const Spacer = ({ height }: { readonly height: number | string | undefined }) =>
-  height === 0 ? null : (
-    <tr aria-hidden="true" className="spacer">
-      <td colSpan={COLUMN_COUNT} style={{ height }} />
-    </tr>
-  );

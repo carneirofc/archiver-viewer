@@ -8,11 +8,13 @@ import * as views from "../domain/view";
 import { formatLink } from "../link/formatLink";
 import { type LinkFault, parseLink } from "../link/parseLink";
 import { createActivity, describeError, type Notify } from "./activity";
+import { createAddressWriter } from "./addressWriter";
 import type { Clock } from "./clock";
 import { queueRequests } from "./requestQueue";
 import { createSeriesLoader } from "./seriesLoader";
 import { openingState, seriesOf, type ViewerState, viewOf } from "./state";
 import { createStore, type Store } from "./store";
+import { needsRetry } from "./updates";
 
 const AUTO_SCROLL_PERIOD = 5 * UNIT_MILLISECONDS.second;
 const SHORTEST_AUTO_SCROLL = 30 * UNIT_MILLISECONDS.second;
@@ -58,8 +60,10 @@ export interface Viewer {
   visitAddress(): Promise<void>;
   plot(chosen: readonly ChosenVariable[]): Promise<void>;
   retry(name: string): Promise<void>;
+  retryAll(): Promise<void>;
   remove(name: string): Promise<void>;
   change(name: string, option: VariableOption): Promise<void>;
+  show(names: ReadonlySet<string>, visible: boolean): void;
   changeAxis(unit: string, change: Partial<views.AxisSettings>): void;
   setAnchor(anchor: views.Anchor): void;
   setReference(reference: EpochMs): Promise<void>;
@@ -113,24 +117,18 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
   let stopScrolling: () => void = () => undefined;
   let catchUp: () => void = () => undefined;
 
-  const updateAddress = (write: (query: string) => void): void => {
-    try {
-      const query = formatLink(viewOf(store.get()));
-      if (query !== address.read()) {
-        write(query);
-      }
-    } catch (error) {
-      notify("warning", "Address", `The link in the address bar is out of date, error ${describeError(error)}`);
-    }
-  };
+  const link = createAddressWriter(
+    address,
+    clock,
+    () => formatLink(viewOf(store.get())),
+    (error) => notify("warning", "Address", `The link in the address bar is out of date, error ${describeError(error)}`)
+  );
   const reportFaults = (faults: readonly LinkFault[]): void => {
     for (const fault of faults) {
       notify("warning", "Link", describeFault(fault));
     }
   };
-  const correctAddress = (): void => updateAddress((query) => address.replace(query));
-  const recordAddress = (): void => updateAddress((query) => address.push(query));
-  const loader = createSeriesLoader(store, counted, clock, notify, correctAddress);
+  const loader = createSeriesLoader(store, counted, clock, notify, () => link.correct());
 
   const noticeReducedData = (): void => {
     const { variables } = viewOf(store.get());
@@ -145,7 +143,7 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
   const allNames = (): readonly string[] => viewOf(store.get()).variables.map(({ name }) => name);
 
   const loadChanges = async (before: views.View, cause: LoadCause): Promise<void> => {
-    recordAddress();
+    link.record();
     await loader.load(views.namesToLoad(before, viewOf(store.get())), cause);
   };
 
@@ -155,6 +153,7 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
     if (next === before) {
       return false;
     }
+    link.finishCorrection();
     store.set((state) => ({ ...state, history: record(state.history, next) }));
     return true;
   };
@@ -195,7 +194,7 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
         ...state,
         history: amend(state.history, views.goToPresent(viewOf(state), clock.now())),
       }));
-      correctAddress();
+      link.replace();
       void loader.load(allNames(), cause);
     };
     stopScrolling = () => stopTimer();
@@ -211,6 +210,7 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
 
   const travel = async (step: typeof undo): Promise<void> => {
     leavePresent();
+    link.finishCorrection();
     const { history } = store.get();
     store.set((state) => ({ ...state, history: step(state.history) }));
     if (store.get().history !== history) {
@@ -234,12 +234,13 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
       reportFaults(opened.faults);
       await loader.load(allNames(), "move");
       if (viewOf(store.get()).variables.length > 0) {
-        correctAddress();
+        link.replace();
       }
       noticeReducedData();
     },
     settled: () => loader.finished(),
     async visitAddress() {
+      link.forgetCorrection();
       const query = address.read();
       const before = viewOf(store.get());
       if (query === formatLink(before)) {
@@ -269,6 +270,13 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
     async retry(name) {
       await loader.load([name], "reload");
     },
+    async retryAll() {
+      const state = store.get();
+      await loader.load(
+        allNames().filter((name) => needsRetry(seriesOf(state, name))),
+        "reload"
+      );
+    },
     async remove(name) {
       await act((view) => views.removeVariable(view, name));
     },
@@ -276,10 +284,13 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
       const isDrawnOnly = Object.keys(option).every((key) => key === "visible" || key === "color");
       if (isDrawnOnly) {
         apply((view) => views.changeVariable(view, name, option));
-        recordAddress();
+        link.record();
         return;
       }
       await act((view) => views.changeVariable(view, name, option));
+    },
+    show(names, visible) {
+      apply((view) => views.showVariables(view, names, visible));
     },
     changeAxis(unit, change) {
       apply((view) => views.changeAxis(view, unit, change));

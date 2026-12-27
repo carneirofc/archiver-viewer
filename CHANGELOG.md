@@ -24,6 +24,8 @@ Changes since 1.5.2.
 - The time of a sample has its date, so an old value is seen as old.
 - The licences of everything in the site, in `licences.txt` and behind the shortcuts button.
 - `pnpm run lint` also runs Biome, which finds patterns that cost time or memory, such as `forEach` and `await` in a loop.
+- With more than eight PVs, the table has a filter for their names and a button that hides or shows the listed ones.
+- **Retry all** in the line at the bottom loads every PV again that failed or is not updated.
 - Each installation can set its title, icon, logos and archiver address in `custom/config.json`, without building the viewer again. With a mistake in the archiver address, the viewer asks no archiver.
 
 ### Changed
@@ -52,6 +54,13 @@ Changes since 1.5.2.
 
 ### Fixed
 
+- Hundreds of PVs no longer block the page. With 300 PVs of 2,000 samples each, loading keeps it busy for 1.8 s instead of 19 s, and a drag of the chart for 1.4 s instead of 15 s, because lines that arrive are drawn together and only the rows in sight are in the table.
+- The browser no longer refuses to change the address when hundreds of PVs load at once.
+- The containers accept addresses of up to 64 KB. A link with hundreds of PVs could be too long for them.
+- An Excel file can have 1,500,000 samples in all. A file with 800,000 failed with "Invalid array length". The file is now compressed, which makes it less than half as large.
+- The samples kept in memory outside of the shown period have a limit for all PVs together.
+- The numbers beside a crowded chart no longer cover other strips, numbers above 99 fit in their boxes, and the crosshair no longer hides the lines.
+- The search says so when it lists only the first 500 names.
 - **Auto scroll** no longer stops for every PV when one request has no answer. A request that takes too long is given up and reported, and each PV is updated on its own.
 - **Auto scroll** also goes on after a longer period of a PV loads only in part. A request without an answer stayed open, and a few of them stopped every update until the page was loaded again.
 - Many PVs, or a slow archiver, no longer keep some PVs from being loaded or updated. The viewer sends at most six requests at once, five of them for samples. The time that a request waits for its turn does not count towards giving it up. PVs that answer quickly go first. A request that takes much longer than usual can be cancelled to make room, and is sent again later.

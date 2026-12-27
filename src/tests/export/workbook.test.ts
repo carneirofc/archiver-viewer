@@ -208,3 +208,17 @@ test("a variable with more samples than a sheet can hold is named", () => {
     "FAKE:Many has more than the 1,048,575"
   );
 });
+
+test("the file is compressed, because a large one cannot be put together otherwise", () => {
+  const methodOfFirstEntry = new DataView(buildWorkbook([exported("A", [[START, 7]])], window)).getUint16(8, true);
+  expect(methodOfFirstEntry).toBe(8);
+});
+
+test("more samples than one file holds are refused with advice", () => {
+  const count = 800_000;
+  const times = Float64Array.from({ length: count }, (_, index) => START + index / 2);
+  const codes = new Int32Array(count);
+  const samples = makeSamples({ times, values: times, severities: codes, statuses: codes, specials: new Map() });
+  const large = ["A", "B"].map((name) => ({ ...exported(name, []), samples }));
+  expect(() => buildWorkbook(large, window)).toThrow(/have 1,600,00\d samples, and one file holds 1,500,000/);
+});

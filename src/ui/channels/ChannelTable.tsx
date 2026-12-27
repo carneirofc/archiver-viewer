@@ -14,12 +14,17 @@ import { DraftField } from "../controls/DraftField";
 import { Icon } from "../controls/Icon";
 import { LiveText } from "../controls/LiveText";
 import { Region } from "../controls/Region";
+import { SpacerRow } from "../controls/SpacerRow";
 import { useServices } from "../services";
 import { useTheme } from "../theme";
 import { useStore, useViewerState } from "../useStore";
+import { useVirtualRows } from "../controls/useVirtualRows";
+import { isLongTable } from "./longTable";
 import styles from "./channels.module.css";
 
 const MOST_BINS = 10_000;
+const ROW_HEIGHT = 30;
+const BETWEEN_WORDS = /[\s*]+/;
 const COLUMN_WIDTHS = {
   number: styles.columnNumber,
   color: styles.columnColor,
@@ -32,6 +37,19 @@ const COLUMN_WIDTHS = {
   optimize: styles.columnOptimize,
   actions: styles.columnActions,
 };
+const COLUMN_COUNT = Object.keys(COLUMN_WIDTHS).length;
+
+interface ListedChannel {
+  readonly variable: Variable;
+  readonly number: number;
+}
+
+function listedChannels(variables: readonly Variable[], filter: string): readonly ListedChannel[] {
+  const words = filter.toLowerCase().split(BETWEEN_WORDS);
+  return variables
+    .map((variable, index) => ({ variable, number: index + 1 }))
+    .filter(({ variable: { name } }) => words.every((word) => name.toLowerCase().includes(word)));
+}
 
 export function ChannelTable() {
   const { cursor } = useServices();
@@ -40,9 +58,18 @@ export function ChannelTable() {
   const isAtCursor = useStore(cursor, (point) => point !== null);
   const [shownData, setShownData] = useState<string | null>(null);
   const closeData = useCallback(() => setShownData(null), []);
+  const [filter, setFilter] = useState("");
+  const isLong = isLongTable(variables.length);
+  const listed = useMemo(() => listedChannels(variables, isLong ? filter : ""), [variables, isLong, filter]);
+  const rows = useVirtualRows(listed.length, ROW_HEIGHT);
   return (
-    <section className={`${styles.channels} scroll`} aria-label="Plotted PVs">
-      <table>
+    <section
+      ref={rows.container}
+      className={`${styles.channels} scroll`}
+      aria-label="Plotted PVs"
+      onScroll={rows.onScroll}
+    >
+      <table aria-rowcount={listed.length + 1}>
         <colgroup>
           {Object.entries(COLUMN_WIDTHS).map(([column, width]) => (
             <col key={column} className={width} />
@@ -54,10 +81,14 @@ export function ChannelTable() {
             <th>
               <span className="hidden-text">Color</span>
             </th>
+            <th>{isLong ? <VisibilityOfAll listed={listed} /> : <span className="hidden-text">Visibility</span>}</th>
             <th>
-              <span className="hidden-text">Visibility</span>
+              {isLong ? (
+                <ChannelFilter text={filter} listed={listed.length} all={variables.length} onChange={setFilter} />
+              ) : (
+                "PV"
+              )}
             </th>
-            <th>PV</th>
             <th className="number">{isAtCursor ? "At crosshair" : "Value"}</th>
             <th className="sample-time">Sample time</th>
             <th>Alarm</th>
@@ -69,10 +100,12 @@ export function ChannelTable() {
           </tr>
         </thead>
         <tbody>
-          {variables.map((variable, index) => (
+          <SpacerRow columnCount={COLUMN_COUNT} height={rows.before.height} />
+          {listed.slice(rows.first, rows.last).map(({ variable, number }, index) => (
             <ChannelRow
               key={variable.name}
-              number={index + 1}
+              number={number}
+              row={rows.first + index}
               variable={variable}
               series={seriesOf({ series }, variable.name)}
               reference={reference}
@@ -80,6 +113,14 @@ export function ChannelTable() {
               onShowData={setShownData}
             />
           ))}
+          <SpacerRow columnCount={COLUMN_COUNT} height={rows.after.height} />
+          {isLong && listed.length === 0 && (
+            <tr>
+              <td colSpan={COLUMN_COUNT} className="quiet">
+                No plotted PV matches {filter}
+              </td>
+            </tr>
+          )}
         </tbody>
       </table>
       {shownData !== null && (
@@ -91,8 +132,59 @@ export function ChannelTable() {
   );
 }
 
+interface ChannelFilterProps {
+  readonly text: string;
+  readonly listed: number;
+  readonly all: number;
+  readonly onChange: (text: string) => void;
+}
+
+function ChannelFilter({ text, listed, all, onChange }: ChannelFilterProps) {
+  return (
+    <div className={styles.filter}>
+      PV
+      <input
+        type="text"
+        className="field data"
+        placeholder="Filter ..."
+        aria-label="Filter plotted PVs"
+        autoComplete="off"
+        spellCheck={false}
+        value={text}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && text !== "") {
+            event.preventDefault();
+            onChange("");
+          }
+        }}
+      />
+      <span role="status">{listed === all ? all : `${listed} of ${all}`}</span>
+    </div>
+  );
+}
+
+function VisibilityOfAll({ listed }: { readonly listed: readonly ListedChannel[] }) {
+  const { viewer } = useServices();
+  const isAnyVisible = listed.some(({ variable }) => variable.visible);
+  const name = isAnyVisible ? "Hide listed PVs" : "Show listed PVs";
+  return (
+    <button
+      type="button"
+      className="button"
+      title={name}
+      aria-label={name}
+      disabled={listed.length === 0}
+      onClick={() => viewer.show(new Set(listed.map(({ variable }) => variable.name)), !isAnyVisible)}
+    >
+      <Icon name={isAnyVisible ? "shown" : "hidden"} />
+    </button>
+  );
+}
+
 interface ChannelRowProps {
   readonly number: number;
+  readonly row: number;
   readonly variable: Variable;
   readonly series: Series;
   readonly reference: EpochMs;
@@ -102,6 +194,7 @@ interface ChannelRowProps {
 
 const ChannelRow = memo(function ChannelRow({
   number,
+  row,
   variable,
   series,
   reference,
@@ -142,7 +235,7 @@ const ChannelRow = memo(function ChannelRow({
   };
 
   return (
-    <tr className={visible ? undefined : styles.off}>
+    <tr aria-rowindex={row + 2} className={visible ? undefined : styles.off}>
       <td>
         <span
           className={styles.channelNumber}

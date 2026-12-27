@@ -87,6 +87,16 @@ export const changeVariable = (view: View, name: string, change: Partial<Omit<Va
   variables: view.variables.map((variable) => (variable.name === name ? { ...variable, ...change } : variable)),
 });
 
+export function showVariables(view: View, names: ReadonlySet<string>, visible: boolean): View {
+  const isAsWanted = view.variables.every((variable) => !names.has(variable.name) || variable.visible === visible);
+  return isAsWanted
+    ? view
+    : {
+        ...view,
+        variables: view.variables.map((variable) => (names.has(variable.name) ? { ...variable, visible } : variable)),
+      };
+}
+
 export const optimizeVariables = (view: View, expectsMany: (name: string) => boolean): View => ({
   ...view,
   variables: view.variables.map((variable) =>

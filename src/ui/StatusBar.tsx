@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
-import { describePicture } from "../app/pictureAge";
+import { useEffect, useMemo, useState } from "react";
+import { describePicture, type Picture } from "../app/pictureAge";
+import { needsRetry } from "../app/updates";
 import type { Alert, AlertLevel } from "../app/state";
 import { formatStamp } from "../domain/timestamp";
+import { isLongTable } from "./channels/longTable";
 import { Dialog } from "./controls/Dialog";
 import { useServices } from "./services";
 import { useViewerState } from "./useStore";
@@ -21,16 +23,21 @@ const describePending = (count: number): string =>
   count === 0 ? "No requests pending" : `${count} ${count === 1 ? "request" : "requests"} pending`;
 
 const AGE_PERIOD = 1000;
+const NO_PICTURE: Picture = { text: "", warning: null };
 
 function PictureAge() {
-  const { now } = useServices();
+  const { now, viewer } = useServices();
   const [time, setTime] = useState(now);
   useEffect(() => {
     const timer = setInterval(() => setTime(now()), AGE_PERIOD);
     return () => clearInterval(timer);
   }, [now]);
-  const text = useViewerState((state) => describePicture(state, time)?.text ?? "");
-  const warning = useViewerState((state) => describePicture(state, time)?.warning ?? null);
+  const state = useViewerState((current) => current);
+  const { text, warning } = useMemo(() => describePicture(state, time) ?? NO_PICTURE, [state, time]);
+  const canRetryAll = useMemo(() => {
+    const count = [...state.series.values()].filter(needsRetry).length;
+    return count > 1 || (count === 1 && isLongTable(state.series.size));
+  }, [state.series]);
   return (
     <>
       {text !== "" && <p className={styles.pictureAge}>{text}</p>}
@@ -41,6 +48,11 @@ function PictureAge() {
           </span>
         )}
       </p>
+      {canRetryAll && (
+        <button type="button" className="button boxed" onClick={() => void viewer.retryAll()}>
+          Retry all
+        </button>
+      )}
     </>
   );
 }

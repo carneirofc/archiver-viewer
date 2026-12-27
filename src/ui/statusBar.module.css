@@ -13,6 +13,10 @@
 .pictureWarning:empty {
   display: none;
 }
+.status :global(.button.boxed) {
+  flex: none;
+  height: var(--control-small);
+}
 .alertLine {
   flex: 1;
   min-width: 0;

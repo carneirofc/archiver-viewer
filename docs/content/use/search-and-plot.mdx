@@ -14,6 +14,13 @@ description: Find PVs by name, plot them, and change how each one is shown.
 
 A search asks for at most 500 names. The names appear first, and their unit, precision, type, sampling method, rate and appliance follow. You can already select a PV while its details load.
 
+When more names match, the list says that it has only the first 500. Write more of the name to find the others.
+
+<Picture
+  name="first-names"
+  alt="The search results for FAKE:Magnet*. The line above the list says: First 500 names, 0 selected. Write more of the name to see others."
+/>
+
 Paused PVs, and PVs that hold more than one value, such as waveforms, are listed but cannot be selected.
 
 <Picture
@@ -57,6 +64,22 @@ On a narrow window, some buttons show only their icon, and the table scrolls sid
 <Picture
   name="narrow-window"
   alt="The viewer in a narrow window: the search field has its own row, and the time fields are above each other."
+/>
+
+## Find a PV among many
+
+The chart and the table can hold hundreds of PVs. A strip with many lines has room for only some of their numbers. Point at a line to see its number, name and value.
+
+<Picture
+  name="many-pvs"
+  alt="300 PVs in four strips. The pointer is on one line, and a tooltip shows its value, number and name."
+/>
+
+With more than eight PVs, the head of the table has a filter. Type parts of a name, separated by spaces or `*`. The eye beside it hides or shows all PVs that the table lists. To see only a few lines, hide all PVs, filter, and show the ones that remain.
+
+<Picture
+  name="filtered-pvs"
+  alt="The filter magnet012 lists 4 of 300 PVs. Only these four are shown in the chart, each in its own strip."
 />
 
 ## Undo a change
