@@ -1,6 +1,6 @@
 # Recorded results
 
-Each folder holds the results of one build, one file per scenario. `baseline` is the released v1.5.2.
+Each folder holds the results of one build, one file per scenario. `baseline` is the released v1.5.2 and `instrument` is the new interface. Compare them with `pnpm run bench:report baseline instrument`.
 
 They were recorded on 26 December 2026 on a laptop with an Intel Core i7-11800H, in Chromium without a window of 1600 × 1000 pixels:
 
