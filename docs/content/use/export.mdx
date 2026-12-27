@@ -11,11 +11,8 @@ Milliseconds have no leading zeros: a time that ends in `.5` is 5 milliseconds a
 
 ## Names of the sheets
 
-Sheets are named after the PV, with `_` in place of `:`. A name longer than 31 characters is replaced by a number, which **Sheet Info** explains.
+Sheets are named after the PV, with `_` in place of `:`. A name that Excel does not accept, such as one with `/` or with more than 31 characters, is replaced by a number. So is a name that another sheet already has. **Sheet Info** says which PV each sheet belongs to.
 
 ## When no file appears
 
-An alert at the bottom says why. The two usual reasons are:
-
-- **A PV name does not work as a sheet name.** Excel does not accept `/`, for example. Remove that PV and export again.
-- **A PV has too many samples.** A sheet holds 1,048,575 of them. Choose a shorter period, or turn on **Optimize?**.
+An alert at the bottom says why. Usually a PV has too many samples: a sheet holds 1,048,575 of them. Choose a shorter period, or turn on **Optimize?**.
