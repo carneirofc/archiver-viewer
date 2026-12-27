@@ -31,6 +31,7 @@ Changes since 1.5.2.
 - `archiver-viewer-next` is now the upstream project of Archiver Viewer. It continues `lnls-sirius/archiver-viewer`, which released versions up to 1.5.2.
 - The repository is now called `archiver-viewer-next`. Preview containers move from `ghcr.io/carneirofc/archiver-viewer`, which ends at `1.6.0-next.16`, to `ghcr.io/carneirofc/archiver-viewer-next`.
 - Containers of releases after 1.5.2 also move there, from `ghcr.io/lnls-sirius/archiver-viewer`.
+- The container of releases uses nginx 1.30 instead of 1.18, which no longer gets security fixes. It accepts only TLS 1.2 and 1.3.
 - The viewer is much faster with much data and hardly changes with little. Compared with 1.5.2 on a laptop, one pointer move keeps the page busy for 8 ms instead of 370 ms with 100,000 samples, and for 7 ms instead of 16.6 s with a million. Loading 50 PVs with 2,000 samples each takes 0.4 s instead of 6.8 s, and 20 PVs with 50,000 samples each 0.9 s instead of 32 s. The first page is a 163 KB download instead of 1,026 KB. All results are in `bench/results`.
 - Two things are slower: the Excel file of 100,000 samples takes 1.3 s instead of 1.1 s, although the page no longer freezes meanwhile, and with one PV of 800 samples some actions take 2 to 18 ms longer.
 - The start and the end of the window are two date fields instead of one.
