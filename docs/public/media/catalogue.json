@@ -1,0 +1,92 @@
+{
+  "overview": {
+    "kind": "picture",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light",
+      "dark"
+    ]
+  },
+  "search": {
+    "kind": "picture",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light",
+      "dark"
+    ]
+  },
+  "tooltip": {
+    "kind": "picture",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light",
+      "dark"
+    ]
+  },
+  "shared-axes": {
+    "kind": "picture",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light",
+      "dark"
+    ]
+  },
+  "samples": {
+    "kind": "picture",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light",
+      "dark"
+    ]
+  },
+  "failed-pv": {
+    "kind": "picture",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light",
+      "dark"
+    ]
+  },
+  "narrow-window": {
+    "kind": "picture",
+    "width": 600,
+    "height": 900,
+    "themes": [
+      "light",
+      "dark"
+    ]
+  },
+  "zoom-and-pan": {
+    "kind": "recording",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light",
+      "dark"
+    ]
+  },
+  "search-and-add": {
+    "kind": "recording",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light",
+      "dark"
+    ]
+  },
+  "auto-scroll": {
+    "kind": "recording",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light",
+      "dark"
+    ]
+  }
+}
