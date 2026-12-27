@@ -15,6 +15,11 @@ import { xOfClock } from "./timeLabels";
 const ALERT = "[data-testid=wrapper]";
 const ALERT_TIME = /\w{3} \w{3} \d\d \d{4} [\d:]+ GMT[-+]\d{4} \(.*?\)/;
 
+const withThreeDigits = (row: unknown): unknown =>
+  typeof row === "object" && row !== null && "x" in row
+    ? { ...row, x: String(row.x).replace(/\d+$/, (milliseconds) => milliseconds.padStart(3, "0")) }
+    : row;
+
 export class ReleasedViewer implements CompatibleViewer {
   private readonly alerts = new Set<string>();
   private readonly canvas: Locator;
@@ -156,8 +161,9 @@ export class ReleasedViewer implements CompatibleViewer {
     return rows.map(([time, value, severity, status]) => ({ time, value: numberIn(value), severity, status }));
   }
 
-  exportedSheets(file: string): Promise<Record<string, unknown[]>> {
-    return downloadedSheets(this.page, this.control("Export as xlsx"), file);
+  async exportedSheets(file: string): Promise<Record<string, unknown[]>> {
+    const sheets = await downloadedSheets(this.page, this.control("Export as xlsx"), file);
+    return Object.fromEntries(Object.entries(sheets).map(([name, rows]) => [name, rows.map(withThreeDigits)]));
   }
 
   newAlerts(): Promise<string[]> {

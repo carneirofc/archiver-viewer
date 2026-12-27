@@ -34,7 +34,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat("br-BR", {
 
 const formatTime = (time: number): string => {
   const date = new Date(time);
-  return `${DATE_FORMAT.format(date)}.${date.getMilliseconds()}`;
+  return `${DATE_FORMAT.format(date)}.${String(date.getMilliseconds()).padStart(3, "0")}`;
 };
 
 const knownCode = (code: number): number | undefined => (code === MISSING_CODE ? undefined : code);
