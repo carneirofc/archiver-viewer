@@ -1,5 +1,5 @@
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
-import { describeError } from "../../app/alerts";
+import { describeError } from "../../app/activity";
 import { readingAt } from "../../app/scene";
 import { viewOf } from "../../app/state";
 import type { Viewer } from "../../app/viewer";

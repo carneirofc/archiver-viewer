@@ -5,7 +5,7 @@ import { type Freshness, freshnessOf, type LoadCause, type LoadPlan, planLoad, t
 import { expectsManySamples, type Variable, type VariableMetadata } from "../domain/variable";
 import { valueClosestTo } from "../domain/variableSamples";
 import { changeVariable, removeVariable, renameVariable, type View } from "../domain/view";
-import { describeError, type Notify } from "./alerts";
+import { describeError, type Notify } from "./activity";
 import type { Clock } from "./clock";
 import type { Limits } from "./replyHistory";
 import type { PatientArchiver } from "./requestQueue";
