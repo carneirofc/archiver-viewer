@@ -2,7 +2,7 @@
 
 A web page to search, plot and export data stored in an [EPICS Archiver Appliance](https://epicsarchiver.readthedocs.io/en/latest/). It was made at CNPEM/LNLS for the Sirius accelerator, where it is in daily use.
 
-![Three PVs plotted over ten minutes, with the toolbar above the chart and the list of PVs below it](https://github.com/carneirofc/archiver-viewer-next/releases/download/v1.6.0-next.4/tooltip-cursor-preview.png)
+![The viewer with three fake PVs over one hour, each with its own vertical axis](./docs/public/media/overview-light.webp)
 
 _PV names and values in this picture are fake._
 
