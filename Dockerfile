@@ -23,7 +23,7 @@ COPY --chown=node:node LICENSE                     LICENSE
 
 RUN pnpm run build
 
-FROM nginx:1.18-alpine
+FROM docker.io/library/nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
 
 COPY --chown=nginx:nginx --from=builder /home/node/app/build /usr/share/nginx/html/
 COPY ./nginx/default.conf /etc/nginx/conf.d/default.conf
