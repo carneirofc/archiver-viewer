@@ -1,5 +1,13 @@
 {
   "title": "Develop",
   "defaultOpen": true,
-  "pages": ["set-up", "contributing", "checks", "browser-tests", "previews", "documentation"]
+  "pages": [
+    "set-up",
+    "contributing",
+    "checks",
+    "browser-tests",
+    "benchmarks",
+    "previews",
+    "documentation"
+  ]
 }

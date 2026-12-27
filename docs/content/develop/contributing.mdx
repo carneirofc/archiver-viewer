@@ -10,13 +10,11 @@ description: Branches, commits, known bugs and the rules for names in tests and 
 5. If people who use, install or develop the viewer will notice the change, add a line under **Unreleased** in [CHANGELOG.md](https://github.com/carneirofc/archiver-viewer-next/blob/next/CHANGELOG.md).
 6. Open a pull request to `next`.
 
-## Fix a known bug
+## Change what the viewer does
 
-Tests whose group title starts with `known bug` record what the viewer does today, even though it is wrong. They pass while the bug exists.
+Links, requests to the archiver and Excel files must keep working as in v1.5.2. CI compares each change with that release. If a difference is intended, [agree to it](./browser-tests.mdx#agree-to-a-change-in-behaviour) in the same pull request, with its reason. A new look needs [new approved pictures](./browser-tests.mdx#approve-a-new-look).
 
-1. Change the test to expect the correct result, and see it fail.
-2. Change the code until it passes.
-3. Remove `known bug` from the title.
+Start a bug fix with a test that fails without it.
 
 ## Report a problem
 
