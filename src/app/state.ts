@@ -74,6 +74,9 @@ export type ShownSamples = HeldSamples & { readonly offset: number };
 
 const hasOffset = (held: HeldSamples): held is ShownSamples => held.offset !== null;
 
+export const lacksReference = ({ held }: Series, { difference }: Variable, reference: EpochMs): boolean =>
+  difference && held?.reference === reference && !hasOffset(held);
+
 export function shownSamples({ held }: Series, { difference }: Variable, reference: EpochMs): ShownSamples | null {
   const isAsChosen = held?.reference === (difference ? reference : null);
   return held !== null && isAsChosen && hasOffset(held) ? held : null;

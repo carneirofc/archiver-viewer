@@ -2,6 +2,7 @@ import { expect, test, vi } from "vitest";
 import { createFileExport } from "../../app/exportFile";
 import { createViewer } from "../../app/viewer";
 import { samplesOf } from "../core/columns";
+import { ArchiverError } from "../../archiver/errors";
 import { FakeAddress, FakeArchiver, FakeClock, FakePreferences, NOW } from "./fakes";
 
 async function openViewer() {
@@ -15,11 +16,11 @@ async function openViewer() {
   });
   await viewer.open();
   await viewer.change("A", { visible: false });
-  return viewer;
+  return { archiver, viewer };
 }
 
 test("every plotted variable is exported as it is drawn, hidden ones too", async () => {
-  const viewer = await openViewer();
+  const { viewer } = await openViewer();
   const build = vi.fn(() => Promise.resolve(new ArrayBuffer(2)));
   const save = vi.fn();
   await createFileExport(build, save, viewer.notify)(viewer);
@@ -31,10 +32,21 @@ test("every plotted variable is exported as it is drawn, hidden ones too", async
 });
 
 test("a failed export is reported and saves nothing", async () => {
-  const viewer = await openViewer();
+  const { viewer } = await openViewer();
   const save = vi.fn();
   const build = () => Promise.reject(new Error("same name twice"));
   await createFileExport(build, save, viewer.notify)(viewer);
   expect(save).not.toHaveBeenCalled();
   expect(viewer.state.get().alerts[0]).toMatchObject({ level: "error", title: "Data export" });
+});
+
+test("a file with a variable that is not updated says so", async () => {
+  const { archiver, viewer } = await openViewer();
+  archiver.answerSamples = ({ name }) =>
+    name === "B" ? Promise.reject(new ArchiverError("network", "/data")) : samplesOf([NOW - 1000, 5]);
+  await viewer.goToPresent();
+  await createFileExport(() => Promise.resolve(new ArrayBuffer(2)), vi.fn(), viewer.notify)(viewer);
+  const { level, title, message } = viewer.state.get().alerts[0];
+  expect([level, title]).toEqual(["warning", "Data export"]);
+  expect(message).toMatch(/^B is not up to date/);
 });

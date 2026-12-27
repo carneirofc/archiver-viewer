@@ -10,7 +10,7 @@ export function formatClock(time: EpochMs): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
-export const formatPreciseClock = (time: EpochMs): string =>
+const formatPreciseClock = (time: EpochMs): string =>
   `${formatClock(time)}.${pad(new Date(time).getMilliseconds(), 3)}`;
 
 function formatDate(time: EpochMs): string {

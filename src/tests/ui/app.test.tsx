@@ -242,6 +242,29 @@ describe("the plot", () => {
     expect(screen.getByTitle("End timestamp")).toHaveValue(formatStamp(NOW + end * MINUTE));
   });
 
+  test.each([
+    ["towards the future", 500, 300],
+    ["by a few pixels", 500, 510],
+  ])("a drag %s does not end Auto scroll", async (_description, from, to) => {
+    const app = await open("?pv=FAKE:A");
+    await app.startFollowing();
+    await act(async () => {
+      drag(from, to);
+      await new Promise((resolve) => setTimeout(resolve, 40));
+    });
+    expect(app.viewer.state.get().isAutoScrolling).toBe(true);
+    expect(app.minutes()).toEqual([-10, 0]);
+  });
+
+  test("a longer drag into the past ends Auto scroll and says so", async () => {
+    const app = await open("?pv=FAKE:A");
+    await app.startFollowing();
+    act(() => drag(300, 500));
+    await waitFor(() => expect(app.minutes()[1]).toBeLessThan(-1));
+    expect(app.viewer.state.get().isAutoScrolling).toBe(false);
+    expect(screen.getByRole("alert")).toHaveTextContent("Auto scroll");
+  });
+
   test("dragging with Zoom on selects a period and switches Zoom off", async () => {
     const { user, minutes } = await open("?pv=FAKE:A");
     await user.click(screen.getByRole("button", { name: "Zoom" }));

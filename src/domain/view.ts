@@ -100,6 +100,11 @@ export const stepTime = (view: View, direction: -1 | 1, now: EpochMs): View =>
 
 export const goToPresent = (view: View, now: EpochMs): View => moveTo({ ...view, anchor: "end" }, now, now);
 
+const SHORTEST_PAN_SHARE = 0.02;
+
+export const leavesPresent = ({ window: { start, end } }: View, milliseconds: number): boolean =>
+  milliseconds < -SHORTEST_PAN_SHARE * (end - start);
+
 export function panBy(view: View, milliseconds: number, now: EpochMs): View {
   const shift = Math.min(milliseconds, Math.max(0, now - view.window.end));
   return shift === 0 ? view : { ...view, window: { start: view.window.start + shift, end: view.window.end + shift } };

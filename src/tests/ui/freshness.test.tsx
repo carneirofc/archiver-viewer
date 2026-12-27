@@ -108,6 +108,33 @@ describe("another period", () => {
   });
 });
 
+describe("the time of the sample", () => {
+  test("it has its date, so that a value from three days ago is seen as old", async () => {
+    await open(`?pv=${A}`, (archiver) => {
+      archiver.answerSamples = () => samplesOf([NOW - 3 * DAY, 7]);
+    });
+    expect(rowOf(A)).toHaveTextContent(/07\/03\/2024 \d\d:00:00\.000/);
+  });
+});
+
+describe("a difference without a number at Diff Time", () => {
+  test("no value is shown, and the reason is", async () => {
+    const app = await open(`?pv=${A}`, (archiver) => {
+      archiver.answerSamples = () => samplesOf([NOW - 9 * MINUTE, 101], [NOW - 5 * MINUTE, "NaN"], [NOW - MINUTE, 101]);
+    });
+    await act(() => app.viewer.setReference(NOW - 5 * MINUTE));
+    await act(() => app.viewer.change(A, { difference: true }));
+    expect(rowOf(A)).not.toHaveTextContent("101");
+    expect(rowOf(A)).toHaveTextContent("no reference");
+    expect(
+      app.viewer.state
+        .get()
+        .alerts.map(({ message }) => message)
+        .join()
+    ).toContain(`${A} has no number at Diff Time`);
+  });
+});
+
 test("a difference that is not known yet is not shown as the plain value", async () => {
   const app = await open(`?pv=${A}`, (archiver) => {
     archiver.answerSamples = steady;

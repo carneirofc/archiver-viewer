@@ -270,7 +270,11 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
       move((view) => views.moveTo(views.setAnchor(view, anchor), time, clock.now()), "reload"),
     step: (direction) => move((view) => views.stepTime(view, direction, clock.now()), "reload"),
     goToPresent: () => act((view) => views.goToPresent(view, clock.now())),
-    panBy: (milliseconds) => move((view) => views.panBy(view, milliseconds, clock.now()), "move"),
+    async panBy(milliseconds) {
+      if (!isAutoScrolling() || views.leavesPresent(viewOf(store.get()), milliseconds)) {
+        await move((view) => views.panBy(view, milliseconds, clock.now()), "move");
+      }
+    },
     async zoomTo(window) {
       store.set((state) => ({ ...state, isZooming: false }));
       await move((view) => optimizeLargeOnes(views.zoomTo(view, window)), "move");

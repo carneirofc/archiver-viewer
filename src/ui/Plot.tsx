@@ -5,6 +5,7 @@ import type { Viewer } from "../app/viewer";
 import { type Chart, type ChartPoint, createChart } from "../chart/chart";
 import type { ChartScene } from "../chart/scene";
 import type { EpochMs, TimeWindow } from "../core/timeWindow";
+import { leavesPresent } from "../domain/view";
 import { formatClock, formatStamp } from "../domain/timestamp";
 import { AxisHeads } from "./AxisHeads";
 import { Readout } from "./Readout";
@@ -74,7 +75,9 @@ export function Plot({ scene }: { readonly scene: ChartScene }) {
         onLayout: (layout, scales) => plotLayout.set(() => ({ layout, scales })),
         onCursor: (point) => cursor.set(() => point),
         onPanning: (milliseconds) => {
-          viewer.leavePresent();
+          if (leavesPresent(viewOf(viewer.state.get()), milliseconds)) {
+            viewer.leavePresent();
+          }
           panned.set(() => milliseconds);
         },
         onPanned: (milliseconds) => {

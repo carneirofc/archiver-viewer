@@ -7,7 +7,7 @@ import { displayPrecision, formatValue } from "../domain/format";
 import { axisUnit } from "../domain/units";
 import type { Variable } from "../domain/variable";
 import { AUTOMATIC_AXIS } from "../domain/view";
-import { type Series, seriesOf, shownSamples, type ViewerState, viewOf } from "./state";
+import { type Series, seriesOf, lacksReference, shownSamples, type ViewerState, viewOf } from "./state";
 
 const unitOf = ({ metadata }: Series, name: string): string => axisUnit(metadata?.EGU, name);
 
@@ -42,7 +42,7 @@ export function seriesScene(
     offset: shown?.offset ?? 0,
     answered: shown?.coverage ?? NOTHING_ANSWERED,
     isCurrent: updates === "current",
-    unansweredText: UNANSWERED[updates],
+    unansweredText: lacksReference(series, variable, reference) ? "no reference" : UNANSWERED[updates],
     format: (value) => formatValue(value, precision, metadata?.DBRType),
   };
 }

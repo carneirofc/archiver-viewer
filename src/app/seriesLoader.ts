@@ -249,6 +249,13 @@ export function createSeriesLoader(
     return cause === "follow" && isLong ? 0 : MOST_HELD_SAMPLES;
   };
 
+  const noticeMissingReference = (name: string, { reference, offset }: HeldSamples, cause: LoadCause): void => {
+    if (reference !== null && offset === null && cause !== "follow") {
+      const time = new Date(reference).toString();
+      notify("warning", "Diff", `${name} has no number at Diff Time, so no difference is shown [${time}]`);
+    }
+  };
+
   const run = async (askedName: string, cause: LoadCause, signal: AbortSignal): Promise<void> => {
     const isFirstLoad = seriesOf(store.get(), askedName).status !== "plotted";
     const { window } = viewOf(store.get());
@@ -270,6 +277,7 @@ export function createSeriesLoader(
       if (adoptReportedName(askedName, name)) {
         const kept = withoutDistantSamples(held, window, mostHeldSamples(held, window, cause));
         setSeries(name, { metadata, status: "plotted", updates: "current", held: kept });
+        noticeMissingReference(name, kept, cause);
       }
     } catch (error) {
       const isCancelled = signal.aborted && !(signal.reason instanceof NoAnswerError);
