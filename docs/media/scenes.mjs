@@ -17,6 +17,13 @@ const TEMPERATURE = "pv=FAKE:Toy-Tunnel:Temperature__%23db2777";
 const POSITION = "pv=FAKE:Demo-Beam:Position__%238b5cf6";
 const FAILING = "pv=FAKE:Toy-Magnet:Always-Fails__%23ca8a04";
 
+const MANY_MAGNETS = Array.from({ length: 75 }, (_, index) => String(index + 1).padStart(3, "0"));
+const MANY_PVS = MANY_MAGNETS.flatMap((magnet) =>
+  ["Current", "Flow", "Temperature", "Voltage"].map(
+    (signal) => `pv=FAKE:Magnet${magnet}:${signal}`,
+  ),
+);
+
 /** @param {...string} parts */
 const query = (...parts) => [...parts, HOUR].join("&");
 
@@ -67,7 +74,7 @@ export const SCENES = [
     size: WIDE,
     prepare: async (stage) => {
       await stage.open(HOUR);
-      await search(stage, "FAKE:*");
+      await search(stage, "FAKE:*-*");
       const names = ["FAKE:Demo-Beam:Current", "FAKE:Toy-Vacuum:Pressure"];
       for (const name of names) {
         await stage.page.getByRole("checkbox", { name: `Select ${name}` }).check();
@@ -121,6 +128,56 @@ export const SCENES = [
     prepare: async (stage) => {
       await stage.open(query(CURRENT, FAILING));
       await button(stage, "Retry FAKE:Toy-Magnet:Always-Fails").waitFor();
+    },
+  },
+  {
+    name: "many-pvs",
+    kind: "picture",
+    size: WIDE,
+    prepare: async (stage) => {
+      await stage.open(query(...MANY_PVS));
+      const { x, y } = await pointAt(stage, 0.4, 0.45);
+      await stage.page.mouse.move(x, y);
+      await stage.page.getByTestId("readout").waitFor();
+      await stage.pause(300);
+    },
+  },
+  {
+    name: "filtered-pvs",
+    kind: "picture",
+    size: WIDE,
+    prepare: async (stage) => {
+      await stage.open(query(...MANY_PVS));
+      await button(stage, "Hide listed PVs").click();
+      await stage.page.getByRole("textbox", { name: "Filter plotted PVs" }).fill("magnet012");
+      await button(stage, "Show listed PVs").click();
+      await stage.page.mouse.move(0, 0);
+      await stage.pause(300);
+    },
+  },
+  {
+    name: "retry-all",
+    kind: "picture",
+    size: WIDE,
+    prepare: async (stage) => {
+      await stage.open(query(...MANY_PVS));
+      await stage.page.route("**/retrieval/data/**", (route) => route.fulfill({ status: 500 }));
+      await button(stage, "Now").click();
+      await stage.settle();
+      await button(stage, "Retry all").waitFor();
+      await stage.page.mouse.move(0, 0);
+      await stage.pause(300);
+    },
+  },
+  {
+    name: "first-names",
+    kind: "picture",
+    size: WIDE,
+    prepare: async (stage) => {
+      await stage.open(HOUR);
+      await search(stage, "FAKE:Magnet*");
+      await stage.page.mouse.move(0, 0);
+      await stage.pause(300);
     },
   },
   {

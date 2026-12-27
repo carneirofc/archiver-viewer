@@ -88,5 +88,41 @@
       "light",
       "dark"
     ]
+  },
+  "many-pvs": {
+    "kind": "picture",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light",
+      "dark"
+    ]
+  },
+  "filtered-pvs": {
+    "kind": "picture",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light",
+      "dark"
+    ]
+  },
+  "retry-all": {
+    "kind": "picture",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light",
+      "dark"
+    ]
+  },
+  "first-names": {
+    "kind": "picture",
+    "width": 1280,
+    "height": 860,
+    "themes": [
+      "light",
+      "dark"
+    ]
   }
 }

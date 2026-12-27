@@ -14,6 +14,7 @@ const NO_ALARM = 0;
 const MINOR = 1;
 const MAJOR = 2;
 const STATUS_OF_SEVERITY = [0, 4, 3];
+const MAGNET_COUNT = 150;
 
 /** @param {number} seconds @param {number} period */
 const wave = (seconds, period) => Math.sin((2 * Math.PI * (seconds % period)) / period);
@@ -23,6 +24,28 @@ const noise = (seconds) => {
   const value = Math.sin(seconds * 12.9898) * 43758.5453;
   return 2 * (value - Math.floor(value)) - 1;
 };
+
+const MAGNET_SIGNALS = [
+  { signal: "Current", unit: "A", typical: 120, spread: 40 },
+  { signal: "Flow", unit: "l/min", typical: 6, spread: 2 },
+  { signal: "Temperature", unit: "C", typical: 30, spread: 6 },
+  { signal: "Voltage", unit: "V", typical: 14, spread: 5 },
+];
+
+/** @param {number} magnet @returns {Variable[]} */
+const variablesOfMagnet = (magnet) =>
+  MAGNET_SIGNALS.map(({ signal, unit, typical, spread }, index) => {
+    const level = typical + spread * noise(magnet * 7 + index);
+    const period = HOUR * (0.4 + 0.2 * Math.abs(noise(magnet + index)));
+    return {
+      name: `FAKE:Magnet${String(magnet).padStart(3, "0")}:${signal}`,
+      unit,
+      precision: 3,
+      sampleEvery: 20,
+      valueAt: (seconds) =>
+        level + spread * (0.06 * wave(seconds + magnet * 97, period) + 0.006 * noise(seconds)),
+    };
+  });
 
 /** @type {Variable[]} */
 const VARIABLES = [
@@ -72,6 +95,7 @@ const VARIABLES = [
     fails: true,
     valueAt: () => 0,
   },
+  ...Array.from({ length: MAGNET_COUNT }, (_, index) => variablesOfMagnet(index + 1)).flat(),
 ];
 
 const byName = new Map(VARIABLES.map((variable) => [variable.name, variable]));
@@ -145,7 +169,8 @@ function data(query) {
 export function answer({ pathname, searchParams }) {
   const name = searchParams.get("pv") ?? "";
   if (pathname.endsWith("/retrieval/bpl/getMatchingPVs")) {
-    return { status: 200, body: matching(name) };
+    const limit = Number(searchParams.get("limit") ?? Infinity);
+    return { status: 200, body: matching(name).slice(0, limit) };
   }
   if (pathname.endsWith("/retrieval/bpl/getMetadata")) {
     const variable = byName.get(name);
