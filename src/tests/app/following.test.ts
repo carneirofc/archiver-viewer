@@ -82,7 +82,9 @@ describe("a request without an answer", () => {
 
   test("a worker that stopped answering is replaced", async () => {
     const app = await followLive([A]);
-    app.workers.forEach((worker) => (worker.isSilent = true));
+    for (const worker of app.workers) {
+      worker.isSilent = true;
+    }
     await pass(90);
     expect(app.ageOf(A)).toBeLessThan(7);
   });
@@ -503,7 +505,9 @@ describe("an archiver that is away for a while", () => {
     const app = await followLive([A, B]);
     app.archive.delay = () => 500;
     await pass(5.2);
-    app.workers.forEach((worker) => worker.crash());
+    for (const worker of [...app.workers]) {
+      worker.crash();
+    }
     await pass(12);
     expect(app.missing(A).filter((time) => time < app.window().end - 7 * SECOND)).toEqual([]);
     expect(app.ageOf(A)).toBeLessThan(8);

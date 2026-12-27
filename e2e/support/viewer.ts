@@ -183,7 +183,9 @@ export class Viewer implements CompatibleViewer {
             [...row.querySelectorAll("td")].map((cell) => cell.textContent ?? ""),
           ])
         );
-      shown.forEach(([index, texts]) => rows.set(index, texts));
+      for (const [index, texts] of shown) {
+        rows.set(index, texts);
+      }
       await table.evaluate((element) => element.scrollBy(0, element.clientHeight / 2));
       expect(rows.size).toBe(count);
     }).toPass({ intervals: [20] });

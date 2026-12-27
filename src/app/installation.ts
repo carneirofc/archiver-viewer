@@ -4,8 +4,13 @@ import type { Notify } from "./alerts";
 const CONFIG_FILE = "config.json";
 const PROBLEMS_TITLE = "Settings of this installation";
 const DEADLINE = 5000;
-const MISSING = [404, 410];
-const SETTINGS = ["title", "icon", "logos", "archiver", "secondAppliance"];
+const MISSING = new Set([404, 410]);
+const SETTINGS = new Set(["title", "icon", "logos", "archiver", "secondAppliance"]);
+const WEB_PROTOCOL = /^https?:$/;
+const PATH_START = /^\/(?!\/)/;
+const LAST_SLASHES = /\/+$/;
+const WHITE_SPACE = /\s/;
+const APPLIANCE_PATH = /^\/[^/?#\s][^?#\s]*$/;
 
 export interface Logo {
   readonly name: string;
@@ -35,7 +40,7 @@ const isFields = (value: unknown): value is Fields =>
 function webAddressOf(text: string, base?: string): URL | null {
   try {
     const url = new URL(text, base);
-    return /^https?:$/.test(url.protocol) ? url : null;
+    return WEB_PROTOCOL.test(url.protocol) ? url : null;
   } catch {
     return null;
   }
@@ -75,9 +80,9 @@ function logosOf(value: unknown, folder: string): readonly Logo[] {
   });
 }
 
-const isPath = (text: string): boolean => /^\/(?!\/)/.test(text);
+const isPath = (text: string): boolean => PATH_START.test(text);
 
-const withoutLastSlash = (address: string): string => address.replace(/\/+$/, "");
+const withoutLastSlash = (address: string): string => address.replace(LAST_SLASHES, "");
 
 function archiverUrlOf(text: string, folder: string): URL | null {
   if (text.startsWith("/")) {
@@ -88,7 +93,7 @@ function archiverUrlOf(text: string, folder: string): URL | null {
 
 function archiverAddressOf(value: unknown, folder: string): string {
   const text = textOf(value, "archiver");
-  const url = /\s/.test(text) ? null : archiverUrlOf(text, folder);
+  const url = WHITE_SPACE.test(text) ? null : archiverUrlOf(text, folder);
   if (url === null || url.username + url.password + url.search + url.hash !== "") {
     throw new Mistake(
       '"archiver" must be a host name such as "archiver.example.org", an address, or a path such as "/archiver"'
@@ -99,7 +104,7 @@ function archiverAddressOf(value: unknown, folder: string): string {
 
 function secondApplianceOf(value: unknown): string {
   const text = textOf(value, "secondAppliance");
-  if (!/^\/[^/?#\s][^?#\s]*$/.test(text)) {
+  if (!APPLIANCE_PATH.test(text)) {
     throw new Mistake('"secondAppliance" must be a path of the archiver such as "/second"');
   }
   return withoutLastSlash(text);
@@ -115,7 +120,7 @@ export function parseInstallation(config: unknown, defaults: Installation, folde
     return withoutArchiver(defaults, `${CONFIG_FILE} must contain an object`);
   }
   const problems = Object.keys(config)
-    .filter((name) => !SETTINGS.includes(name))
+    .filter((name) => !SETTINGS.has(name))
     .map((name) => `"${name}" is not a setting`);
   const read = <Value>(value: unknown, original: Value, parse: (value: unknown) => Value): Value => {
     if (value === undefined) {
@@ -163,7 +168,7 @@ export async function readInstallation(
       signal: AbortSignal.timeout(DEADLINE),
     });
     const isPageInstead = reply.headers.get("Content-Type")?.includes("text/html") ?? false;
-    if (MISSING.includes(reply.status) || (reply.ok && isPageInstead)) {
+    if (MISSING.has(reply.status) || (reply.ok && isPageInstead)) {
       return { installation: defaults, problems: [] };
     }
     if (!reply.ok) {
@@ -182,7 +187,9 @@ export async function readInstallation(
 }
 
 export function reportProblems({ installation, problems }: ReadInstallation, notify: Notify): void {
-  problems.forEach((problem) => notify("warning", PROBLEMS_TITLE, problem));
+  for (const problem of problems) {
+    notify("warning", PROBLEMS_TITLE, problem);
+  }
   if (installation.archiver === null) {
     notify("error", PROBLEMS_TITLE, `No archiver is used. Correct ${CONFIG_FILE} and reload the page`);
   }

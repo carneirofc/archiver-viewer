@@ -34,6 +34,16 @@ The problems that existed when linting started are counted in `eslint-suppressio
 pnpm exec eslint . --prune-suppressions
 ```
 
+The same command then runs [Biome](https://biomejs.dev/linter/), only for patterns that cost time or memory, such as `forEach`, spreading into an accumulator, and `await` in a loop. The rules are in `biome.json`. Formatting stays with Prettier, and everything else with ESLint.
+
+Requests that must run one after another are a good reason for `await` in a loop. Say why in the directive:
+
+```ts
+// biome-ignore lint/performance/noAwaitInLoops: the next address is asked only if the PV is missing at this one
+```
+
+Tests, benchmarks and scripts may await in loops and write regular expressions inside functions.
+
 [pre-commit](https://pre-commit.com/) can format and lint the changed files before each commit. Turn it on with `pre-commit install`.
 
 ## Import cycles and unused code

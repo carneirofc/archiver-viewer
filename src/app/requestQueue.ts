@@ -136,7 +136,9 @@ export function queueRequests(archiver: Archiver, clock: Clock): PatientArchiver
   const makeRoom = (): boolean => {
     const better = waitingSamples.filter((one) => orderOfWaiting(one) < ORDER.doubtful).length;
     const blocking = better > 0 && !hasRoomForSamples() ? findBlocking(better) : [];
-    blocking.forEach(({ postpone }) => postpone());
+    for (const { postpone } of blocking) {
+      postpone();
+    }
     return blocking.length > 0;
   };
 
@@ -175,7 +177,9 @@ export function queueRequests(archiver: Archiver, clock: Clock): PatientArchiver
     history.gaveNoAnswer(name);
     unansweredSamples++;
     if (unansweredSamples >= MOST_OPEN_SAMPLES) {
-      waitingSamples.splice(0).forEach(({ fail }) => fail(error));
+      for (const { fail } of waitingSamples.splice(0)) {
+        fail(error);
+      }
     }
   };
 

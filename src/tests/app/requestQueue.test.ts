@@ -58,7 +58,9 @@ function openQueue() {
     load,
     answer,
     async loadAll(names: readonly string[]): Promise<void> {
-      names.forEach((name) => void load(name));
+      for (const name of names) {
+        void load(name);
+      }
       await settled();
     },
     async learn(names: readonly string[], reply: number): Promise<void> {
@@ -93,7 +95,9 @@ test("samples leave one connection to a search and to details", async () => {
 test("details may take every connection until samples wait for one", async () => {
   const app = openQueue();
   const { signal } = new AbortController();
-  numbered(9).forEach((name) => void app.queue.metadata(name, signal));
+  for (const name of numbered(9)) {
+    void app.queue.metadata(name, signal);
+  }
   expect(app.names()).toEqual(numbered(6, "metadata PV"));
   await app.loadAll(numbered(4));
   for (const done of numbered(4)) {
@@ -105,7 +109,9 @@ test("details may take every connection until samples wait for one", async () =>
 test("a search goes before details that wait", async () => {
   const app = openQueue();
   const { signal } = new AbortController();
-  numbered(8).forEach((name) => void app.queue.metadata(name, signal));
+  for (const name of numbered(8)) {
+    void app.queue.metadata(name, signal);
+  }
   void app.queue.searchNames("FAKE", signal);
   await app.answer("metadata PV0");
   expect(app.names().at(-1)).toBe("search FAKE");
@@ -162,7 +168,9 @@ test("a variable has more time while its last answer was slow", async () => {
 test("requests that wait are given up after five in a row had no answer", async () => {
   const app = openQueue();
   let failed = 0;
-  numbered(30).forEach((name) => void app.load(name).then(() => failed++));
+  for (const name of numbered(30)) {
+    void app.load(name).then(() => failed++);
+  }
   await settled();
   for (let step = 0; step < 24 && failed === 0; step++) {
     await app.clock.pass(5 * SECOND);
@@ -194,7 +202,9 @@ test("requests that are cancelled are not sent, or make room", async () => {
   const app = openQueue();
   const [first, second] = [new AbortController(), new AbortController()];
   void app.load("PV0", first.signal);
-  numbered(4, "Other").forEach((name) => void app.load(name));
+  for (const name of numbered(4, "Other")) {
+    void app.load(name);
+  }
   const waiting = app.load("PV1", second.signal);
   void app.load("PV2");
   await settled();
@@ -324,7 +334,9 @@ test("the answer to an earlier request says nothing about later ones", async () 
 test("details that are cancelled while they wait are never asked for", async () => {
   const app = openQueue();
   const controller = new AbortController();
-  numbered(6).forEach((name) => void app.queue.metadata(name, new AbortController().signal));
+  for (const name of numbered(6)) {
+    void app.queue.metadata(name, new AbortController().signal);
+  }
   const cancelled = app.queue.metadata("Cancelled", controller.signal);
   controller.abort(new Error("cancelled"));
   await expect(cancelled).rejects.toThrow("cancelled");
@@ -368,7 +380,9 @@ test.each([
 ])("variables that were interrupted after %i seconds", async (seconds, expected) => {
   const app = openQueue();
   const controller = new AbortController();
-  numbered(5, "Again").forEach((name) => void app.load(name, controller.signal));
+  for (const name of numbered(5, "Again")) {
+    void app.load(name, controller.signal);
+  }
   await settled();
   await app.clock.pass(seconds * SECOND);
   controller.abort(new Error("cancelled"));

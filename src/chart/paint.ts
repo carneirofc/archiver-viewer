@@ -138,7 +138,9 @@ export function paintAxes(context: Context, scene: ChartScene, layout: ChartLayo
   const gridLanes = layout.separate ? layout.lanes : layout.lanes.slice(0, 1);
   for (const { time } of ticks) {
     const x = xOfTime(layout, window, time);
-    gridLanes.forEach(({ top, bottom }) => strokeLine(context, theme.line, [x, top], [x, bottom]));
+    for (const { top, bottom } of gridLanes) {
+      strokeLine(context, theme.line, [x, top], [x, bottom]);
+    }
   }
   scene.axes.forEach((_, index) => paintValueAxis(context, scene, layout, scales, index));
   paintEndTags(context, scene, layout, scales);
@@ -204,7 +206,9 @@ export function paintTraces<Path>(
       context.stroke(trace.path);
     }
     context.restore();
-    traces.forEach(({ trace }) => paintAlarms(context, theme, trace.alarms, scale));
+    for (const { trace } of traces) {
+      paintAlarms(context, theme, trace.alarms, scale);
+    }
   });
 }
 

@@ -16,3 +16,8 @@ repos:
         entry: pnpm exec eslint --max-warnings 0 --no-warn-ignored
         language: system
         files: \.(js|mjs|ts|tsx)$
+      - id: biome
+        name: biome
+        entry: pnpm exec biome lint --error-on-warnings --no-errors-on-unmatched
+        language: system
+        files: \.(mjs|mts|ts|tsx)$
