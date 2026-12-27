@@ -1,4 +1,4 @@
-Preview build of the modernised Archiver Viewer, made from commit `${GITHUB_SHA}`. It is not an official release of the original project.
+Preview of the next version of Archiver Viewer, made from commit `${GITHUB_SHA}`. It is not a stable release.
 
 ### Run it with Docker
 

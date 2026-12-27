@@ -6,7 +6,9 @@ A web page to search, plot and export data stored in an [EPICS Archiver Applianc
 
 _PV names and values in this picture are fake._
 
-This repository is a fork of [lnls-sirius/archiver-viewer](https://github.com/lnls-sirius/archiver-viewer). It modernises the viewer in small, tested steps without breaking existing links, exports or deployments. Previews made here are not official releases of the original project. The plan is in [ROADMAP.md](./ROADMAP.md).
+`archiver-viewer-next` is the upstream project of Archiver Viewer: development, issues and new versions are here. It continues [lnls-sirius/archiver-viewer](https://github.com/lnls-sirius/archiver-viewer), where the viewer began and versions up to 1.5.2 were released. Links made with those versions still open the same view, and exports keep their format.
+
+There is a preview of every change. The plan for the next versions is in [ROADMAP.md](./ROADMAP.md).
 
 ## Run it
 
