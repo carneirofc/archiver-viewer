@@ -11,8 +11,8 @@ import { createSearch } from "./app/search";
 import { viewOf } from "./app/state";
 import { reportUnexpectedErrors } from "./app/unexpectedErrors";
 import { createViewer } from "./app/viewer";
-import { archiverAddress } from "./archiver/addresses";
-import { createArchiver } from "./archiver/archiver";
+import { originalArchiver } from "./archiver/addresses";
+import { createArchiver, createUnknownArchiver } from "./archiver/archiver";
 import { createWorkerPool } from "./archiver/workerPool";
 import { lengthOf } from "./core/timeWindow";
 import { createExporter } from "./export/exporter";
@@ -41,22 +41,26 @@ const defaults: Installation = {
     { name: "CNPEM", picture: cnpemLogo },
     { name: "LNLS Sirius", picture: siriusLogo },
   ],
-  archiver: archiverAddress(location.protocol),
+  archiver: originalArchiver(location.protocol),
 };
 
-function start({ installation, problems }: ReadInstallation): void {
+function start(read: ReadInstallation): void {
+  const { installation } = read;
   document.title = installation.title;
   if (iconLink !== null) {
     iconLink.href = installation.icon;
   }
   const viewer = createViewer({
-    archiver: createArchiver(installation.archiver, loadSamples, (input, init) => fetch(input, init)),
+    archiver:
+      installation.archiver === null
+        ? createUnknownArchiver()
+        : createArchiver(installation.archiver, loadSamples, (input, init) => fetch(input, init)),
     clock: systemClock,
     address: browserAddress,
     preferences: cookiePreferences,
   });
   reportUnexpectedErrors(window, viewer.notify);
-  reportProblems(problems, viewer.notify);
+  reportProblems(read, viewer.notify);
   const search = createSearch(viewer.archiver, viewer.notify, () => lengthOf(viewOf(viewer.state.get()).window));
 
   const root = document.getElementById("root");

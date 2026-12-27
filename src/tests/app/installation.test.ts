@@ -7,8 +7,10 @@ const DEFAULTS: Installation = {
   title: "Archiver Viewer",
   icon: "default.png",
   logos: [{ name: "Default", picture: "default-logo.png" }],
-  archiver: "https://default.example.org",
+  archiver: { address: "https://default.example.org", secondAppliance: "/default-second" },
 };
+
+const WITHOUT_ARCHIVER: Installation = { ...DEFAULTS, archiver: null };
 
 const parse = (config: unknown) => parseInstallation(config, DEFAULTS, FOLDER);
 const reading = (reply: () => Response) => readInstallation(DEFAULTS, FOLDER, () => Promise.resolve().then(reply));
@@ -20,7 +22,7 @@ describe("the settings", () => {
         title: "My Lab Archiver",
         icon: `${FOLDER}icon.svg`,
         logos: [{ name: "My Lab", picture: `${FOLDER}my-lab.svg`, darkPicture: `${FOLDER}my-lab-dark.svg` }],
-        archiver: "https://archiver.example.org",
+        archiver: { address: "https://archiver.example.org", secondAppliance: null },
       },
       problems: [],
     });
@@ -41,8 +43,12 @@ describe("the settings", () => {
     ["archiver.example.org:8443", "https://archiver.example.org:8443"],
     ["archiver.example.org/lab/", "https://archiver.example.org/lab"],
     ["http://archiver.example.org/", "http://archiver.example.org"],
+    ["/archiver/", "https://viewer.example.org/archiver"],
   ])("the archiver %s becomes %s", (archiver, address) => {
-    expect(parse({ archiver })).toMatchObject({ installation: { archiver: address }, problems: [] });
+    expect(parse({ archiver })).toMatchObject({
+      installation: { archiver: { address, secondAppliance: null } },
+      problems: [],
+    });
   });
 
   test.each<readonly [config: unknown, problem: string]>([
@@ -56,19 +62,54 @@ describe("the settings", () => {
       { logos: [{ image: "a.png", name: "A", darkImage: "" }] },
       '"logos[0].darkImage" must be a text that is not empty',
     ],
-    ...["ftp://archiver.example.org", "two words", "user:secret@archiver.example.org", "a.example.org?pv=1"].map(
-      (archiver) =>
-        [{ archiver }, '"archiver" must be a host name such as "archiver.example.org", or an address'] as const
-    ),
     [{ logo: [] }, '"logo" is not a setting'],
-    [[], "config.json must contain an object"],
   ])("with %j the original value stays and the mistake is named", (config, problem) => {
     expect(parse(config)).toEqual({ installation: DEFAULTS, problems: [problem] });
   });
 
+  test.each([
+    "ftp://archiver.example.org",
+    "two words",
+    "user:secret@archiver.example.org",
+    "a.example.org?pv=1",
+    "//archiver.example.org",
+  ])("with the archiver %s no archiver is used", (archiver) => {
+    expect(parse({ archiver })).toEqual({
+      installation: WITHOUT_ARCHIVER,
+      problems: [
+        '"archiver" must be a host name such as "archiver.example.org", an address, or a path such as "/archiver"',
+      ],
+    });
+  });
+
+  test("without an object no archiver is used", () => {
+    expect(parse([])).toEqual({
+      installation: WITHOUT_ARCHIVER,
+      problems: ["config.json must contain an object"],
+    });
+  });
+
+  test("a second appliance is used with the archiver of the settings or the original one", () => {
+    expect(parse({ archiver: "a.example.org", secondAppliance: "/second/" }).installation.archiver).toEqual({
+      address: "https://a.example.org",
+      secondAppliance: "/second",
+    });
+    expect(parse({ secondAppliance: "/second" }).installation.archiver).toEqual({
+      address: "https://default.example.org",
+      secondAppliance: "/second",
+    });
+  });
+
+  test.each(["second", "//second.example.org", "/second?pv=1", "/"])("the second appliance %s is a mistake", (path) => {
+    expect(parse({ archiver: "a.example.org", secondAppliance: path })).toMatchObject({
+      installation: { archiver: { address: "https://a.example.org", secondAppliance: null } },
+      problems: ['"secondAppliance" must be a path of the archiver such as "/second"'],
+    });
+  });
+
   test("one mistake does not affect the other settings", () => {
     const { installation, problems } = parse({ title: "My Lab", archiver: 1 });
-    expect(installation).toEqual({ ...DEFAULTS, title: "My Lab" });
+    expect(installation).toEqual({ ...WITHOUT_ARCHIVER, title: "My Lab" });
     expect(problems).toHaveLength(1);
   });
 });
@@ -105,16 +146,26 @@ describe("the file", () => {
       },
       "config.json could not be read",
     ],
-  ])("when %s, the viewer starts with the original values", async (_, reply, problem) => {
-    expect(await reading(reply)).toEqual({ installation: DEFAULTS, problems: [problem] });
+  ])("when %s, the viewer starts without an archiver", async (_, reply, problem) => {
+    expect(await reading(reply)).toEqual({ installation: WITHOUT_ARCHIVER, problems: [problem] });
   });
 });
 
 test("each mistake becomes a warning", () => {
   const notify = vi.fn();
-  reportProblems(["One", "Two"], notify);
+  reportProblems({ installation: DEFAULTS, problems: ["One", "Two"] }, notify);
   expect(notify.mock.calls).toEqual([
     ["warning", "Settings of this installation", "One"],
     ["warning", "Settings of this installation", "Two"],
   ]);
+});
+
+test("a missing archiver is an error", () => {
+  const notify = vi.fn();
+  reportProblems({ installation: WITHOUT_ARCHIVER, problems: ["One"] }, notify);
+  expect(notify).toHaveBeenLastCalledWith(
+    "error",
+    "Settings of this installation",
+    "No archiver is used. Correct config.json and reload the page"
+  );
 });

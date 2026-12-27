@@ -43,6 +43,39 @@ test("a mistake in the settings is reported and the viewer starts with its own v
   await expect(page.getByRole("img", { name: "LNLS Sirius" })).toBeVisible();
 });
 
+test("an archiver behind the server of the page is used", async ({ page, viewer }) => {
+  const asked: string[] = [];
+  await page.route("**/custom/config.json", (route) => route.fulfill({ json: { archiver: "/archiver" } }));
+  await page.route("**/archiver/retrieval/**", (route) => {
+    asked.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ json: [] });
+  });
+  await viewer.open(`/?pv=${CURRENT.name}`);
+  await viewer.search.fill(CURRENT.name);
+  await viewer.search.press("Enter");
+
+  await expect
+    .poll(() => asked)
+    .toEqual(
+      expect.arrayContaining([
+        "/archiver/retrieval/bpl/getMatchingPVs",
+        "/archiver/retrieval/bpl/getMetadata",
+        "/archiver/retrieval/data/getData.json",
+      ])
+    );
+});
+
+test("with a mistake in the archiver address no archiver is asked", async ({ page, viewer, archiver }) => {
+  await page.route("**/custom/config.json", (route) => route.fulfill({ json: { archiver: "two words" } }));
+  await viewer.open("/");
+  await expect(viewer.latestAlert).toContainText("No archiver is used");
+
+  await viewer.search.fill(CURRENT.name);
+  await viewer.search.press("Enter");
+  await expect(viewer.latestAlert).toContainText("The address of the archiver is not known");
+  expect(archiver.requests).toEqual([]);
+});
+
 test("without settings nothing is reported", async ({ page, viewer }) => {
   await viewer.open("/");
   await expect(viewer.latestAlert).toHaveText("No alerts");
