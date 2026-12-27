@@ -1,4 +1,4 @@
-const repository = process.env.GITHUB_REPOSITORY ?? "carneirofc/archiver-viewer";
+const repository = process.env.GITHUB_REPOSITORY ?? "carneirofc/archiver-viewer-next";
 const [owner = "", name = ""] = repository.split("/");
 
 export const site = {
