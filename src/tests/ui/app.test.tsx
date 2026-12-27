@@ -110,7 +110,7 @@ describe("the samples of a variable", () => {
     samples.scrollTop = 26 * 30_000;
     fireEvent.scroll(samples);
     expect(dialog.getAllByRole("row")[1].getAttribute("aria-rowindex")).toMatch(/^299\d\d$/);
-    await user.click(dialog.getByRole("button", { name: "Fechar" }));
+    await user.click(dialog.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

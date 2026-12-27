@@ -32,6 +32,7 @@ Changes since 1.5.2.
 - A longer window turns on **Optimize?** only for PVs that expect more than 800 samples.
 - Search lists the names first and their details afterwards. Paused PVs and waveforms are listed, but cannot be selected.
 - View Data shows every decimal instead of four significant digits.
+- The button that closes View Data says **Close** instead of **Fechar**.
 - Lines too dark for the background are drawn lighter. The address keeps the chosen colour.
 - **Export as xlsx** is unavailable while no PV is plotted.
 
