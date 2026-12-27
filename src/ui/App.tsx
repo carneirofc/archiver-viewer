@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { buildScene } from "../app/scene";
-import { ChannelTable } from "./ChannelTable";
-import { CommandBar } from "./CommandBar";
-import { PeriodBar } from "./PeriodBar";
-import { Plot } from "./Plot";
-import { Region } from "./Region";
+import { ChannelTable } from "./channels/ChannelTable";
+import { CommandBar } from "./command/CommandBar";
+import { PeriodBar } from "./time/PeriodBar";
+import { Plot } from "./plot/Plot";
+import { Region } from "./controls/Region";
 import { type Services, ServicesContext } from "./services";
 import { StatusBar } from "./StatusBar";
 import { lookOf, onFontsLoaded, savedTheme, ThemeContext, useTheme } from "./theme";
-import { TimeRail } from "./TimeRail";
+import { TimeRail } from "./time/TimeRail";
 import { useViewerState } from "./useStore";
 
 export function App({ services }: { readonly services: Services }) {

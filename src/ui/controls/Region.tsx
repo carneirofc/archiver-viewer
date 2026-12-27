@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { describeError } from "../app/alerts";
+import { describeError } from "../../app/alerts";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { useServices } from "./services";
+import { useServices } from "../services";
 
 interface RegionProps {
   readonly name: string;

@@ -1,15 +1,15 @@
 import { useMemo } from "react";
-import { seriesOf, shownSamples, viewOf } from "../app/state";
-import { NO_SAMPLES, type Sample } from "../core/samples";
-import { severityName, statusName } from "../domain/alarms";
-import { describeUpdates } from "../app/updates";
-import { displayPrecision, formatValue } from "../domain/format";
-import { formatPreciseStamp } from "../domain/timestamp";
-import { rowsWithin } from "../domain/variableSamples";
-import { Dialog } from "./Dialog";
-import { useServices } from "./services";
-import { useViewerState } from "./useStore";
-import { useVirtualRows } from "./useVirtualRows";
+import { seriesOf, shownSamples, viewOf } from "../../app/state";
+import { NO_SAMPLES, type Sample } from "../../core/samples";
+import { severityName, statusName } from "../../domain/alarms";
+import { describeUpdates } from "../../app/updates";
+import { displayPrecision, formatValue } from "../../domain/format";
+import { formatPreciseStamp } from "../../domain/timestamp";
+import { rowsWithin } from "../../domain/variableSamples";
+import { Dialog } from "../controls/Dialog";
+import { useServices } from "../services";
+import { useViewerState } from "../useStore";
+import { useVirtualRows } from "../controls/useVirtualRows";
 
 const ROW_HEIGHT = 26;
 const COLUMN_COUNT = 4;

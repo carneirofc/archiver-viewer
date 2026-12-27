@@ -5,7 +5,7 @@ import type { ChartPoint } from "../chart/drawing";
 import type { ChartLayout } from "../chart/layout";
 import type { Scale } from "../chart/scale";
 import { createStore, type Store } from "../app/store";
-import type { Logo } from "./Logos";
+import type { Logo } from "./command/Logos";
 
 export interface PlotLayout {
   readonly layout: ChartLayout;

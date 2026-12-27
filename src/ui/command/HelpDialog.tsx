@@ -1,5 +1,5 @@
-import { Dialog } from "./Dialog";
-import { PLOT_SHORTCUTS } from "./plotShortcuts";
+import { Dialog } from "../controls/Dialog";
+import { PLOT_SHORTCUTS } from "../plot/plotShortcuts";
 
 const SHORTCUTS: readonly (readonly [keys: readonly string[], meaning: string])[] = [
   [["/"], "Search for a PV"],

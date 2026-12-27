@@ -1,11 +1,11 @@
-import { viewOf } from "../app/state";
-import type { EpochMs } from "../core/timeWindow";
-import { formatStamp, parseStamp } from "../domain/timestamp";
-import type { Anchor } from "../domain/view";
-import { DraftField } from "./DraftField";
-import { useServices } from "./services";
-import { ToolButton } from "./ToolButton";
-import { useStore, useViewerState } from "./useStore";
+import { viewOf } from "../../app/state";
+import type { EpochMs } from "../../core/timeWindow";
+import { formatStamp, parseStamp } from "../../domain/timestamp";
+import type { Anchor } from "../../domain/view";
+import { DraftField } from "../controls/DraftField";
+import { useServices } from "../services";
+import { ToolButton } from "../controls/ToolButton";
+import { useStore, useViewerState } from "../useStore";
 
 interface TimeFieldProps {
   readonly name: string;

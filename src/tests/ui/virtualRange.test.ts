@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { scrollTopOfRow, TALLEST_CONTENT, virtualRange } from "../../ui/virtualRange";
+import { scrollTopOfRow, TALLEST_CONTENT, virtualRange } from "../../ui/controls/virtualRange";
 
 const heightOf = ({ first, last, before, after }: ReturnType<typeof virtualRange>, rowHeight: number) =>
   before + (last - first) * rowHeight + after;

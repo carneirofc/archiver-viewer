@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { type MayWait, useCombinedChanges } from "../../ui/useCombinedChanges";
+import { type MayWait, useCombinedChanges } from "../../ui/plot/useCombinedChanges";
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());

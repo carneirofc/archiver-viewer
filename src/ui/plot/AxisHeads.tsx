@@ -1,11 +1,11 @@
-import { roundedLimits, type Scale } from "../chart/scale";
-import type { AxisScene, ChartScene } from "../chart/scene";
-import type { AxisSettings } from "../domain/view";
-import { Check } from "./Check";
-import { DraftField } from "./DraftField";
-import { useServices } from "./services";
-import { useStore, useViewerState } from "./useStore";
-import { viewOf } from "../app/state";
+import { roundedLimits, type Scale } from "../../chart/scale";
+import type { AxisScene, ChartScene } from "../../chart/scene";
+import type { AxisSettings } from "../../domain/view";
+import { Check } from "../controls/Check";
+import { DraftField } from "../controls/DraftField";
+import { useServices } from "../services";
+import { useStore, useViewerState } from "../useStore";
+import { viewOf } from "../../app/state";
 
 function parseLimit(text: string): number | null {
   const value = text.trim() === "" ? NaN : Number(text.replace(",", "."));

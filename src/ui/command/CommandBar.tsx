@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { viewOf } from "../app/state";
+import { viewOf } from "../../app/state";
 import { HelpDialog } from "./HelpDialog";
 import { Logos } from "./Logos";
 import { SearchBox } from "./SearchBox";
-import { useServices } from "./services";
-import { useTheme } from "./theme";
-import { ToolButton } from "./ToolButton";
-import { useViewerState } from "./useStore";
+import { useServices } from "../services";
+import { useTheme } from "../theme";
+import { ToolButton } from "../controls/ToolButton";
+import { useViewerState } from "../useStore";
 
 export function CommandBar() {
   const { viewer, exportFile, logos } = useServices();

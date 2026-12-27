@@ -17,22 +17,27 @@ const MODULE_IMPORTS = {
   ui: ["app", "chart", "core", "domain"],
 };
 
-const moduleBoundaries = Object.entries(MODULE_IMPORTS).map(([name, allowed]) => ({
-  files: [`src/${name}/**`],
+const importsOnlyFrom = (name, allowed, files, pathToModules) => ({
+  files,
   rules: {
     "no-restricted-imports": [
       "error",
       {
         patterns: [
           {
-            regex: `^\\.\\./(?!(${[name, ...allowed].join("|")})/)`,
+            regex: `^${pathToModules}(?!(${[name, ...allowed].join("|")})/)`,
             message: `src/${name} may import only from ${["itself", ...allowed.map((other) => `src/${other}`)].join(", ")}.`,
           },
         ],
       },
     ],
   },
-}));
+});
+
+const moduleBoundaries = Object.entries(MODULE_IMPORTS).flatMap(([name, allowed]) => [
+  importsOnlyFrom(name, allowed, [`src/${name}/*`], "\\.\\./"),
+  importsOnlyFrom(name, allowed, [`src/${name}/*/*`], "\\.\\./\\.\\./"),
+]);
 
 export default defineConfig(
   globalIgnores(["build", "coverage", "dist", "docs", "evidence", "playwright-report", "test-results"]),

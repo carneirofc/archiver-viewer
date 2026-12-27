@@ -1,10 +1,10 @@
-import { viewOf } from "../app/state";
-import { lengthOf } from "../core/timeWindow";
-import { describePeriod, type PeriodUnit, PRESETS, SHORTEST_INTERVAL, UNIT_MILLISECONDS } from "../domain/periods";
-import { DraftInput } from "./DraftField";
-import { useServices } from "./services";
-import { useDraft } from "./useDraft";
-import { useViewerState } from "./useStore";
+import { viewOf } from "../../app/state";
+import { lengthOf } from "../../core/timeWindow";
+import { describePeriod, type PeriodUnit, PRESETS, SHORTEST_INTERVAL, UNIT_MILLISECONDS } from "../../domain/periods";
+import { DraftInput } from "../controls/DraftField";
+import { useServices } from "../services";
+import { useDraft } from "../controls/useDraft";
+import { useViewerState } from "../useStore";
 
 const UNIT_LETTERS: Readonly<Record<PeriodUnit, string>> = {
   second: "s",
