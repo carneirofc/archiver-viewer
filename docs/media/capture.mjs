@@ -1,24 +1,19 @@
 import { parseArgs } from "node:util";
-import { classic } from "./classic.mjs";
 import { photograph } from "./studio.mjs";
-
-const interfaces = new Map([[classic.name, classic]]);
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     viewer: { type: "string" },
-    interface: { type: "string", default: classic.name },
     folder: { type: "string", default: "public/media" },
   },
 });
-const subject = interfaces.get(values.interface);
 
-if (!values.viewer || !subject) {
+if (!values.viewer) {
   console.error(
-    `usage: pnpm media --viewer <address or build folder> [--interface ${[...interfaces.keys()].join("|")}] [--folder <folder>] [scene...]`,
+    "usage: pnpm media --viewer <address or build folder> [--folder <folder>] [scene...]",
   );
   process.exit(64);
 }
 
-await photograph({ viewer: values.viewer, subject, only: positionals, folder: values.folder });
+await photograph({ viewer: values.viewer, only: positionals, folder: values.folder });

@@ -6,9 +6,14 @@
  * @property {number} sampleEvery
  * @property {boolean} [fails]
  * @property {(seconds: number) => number} valueAt
+ * @property {(value: number) => number} [severityOf]
  */
 
 const HOUR = 3600;
+const NO_ALARM = 0;
+const MINOR = 1;
+const MAJOR = 2;
+const STATUS_OF_SEVERITY = [0, 4, 3];
 
 /** @param {number} seconds @param {number} period */
 const wave = (seconds, period) => Math.sin((2 * Math.PI * (seconds % period)) / period);
@@ -49,7 +54,8 @@ const VARIABLES = [
     unit: "C",
     precision: 4,
     sampleEvery: 10,
-    valueAt: (seconds) => 24 + 0.3 * wave(seconds, 2.3 * HOUR) + 0.02 * noise(seconds),
+    valueAt: (seconds) => 24 + 0.3 * wave(seconds, 0.7 * HOUR) + 0.02 * noise(seconds),
+    severityOf: (value) => (value > 24.28 ? MAJOR : value > 24.2 ? MINOR : NO_ALARM),
   },
   {
     name: "FAKE:Demo-Beam:Position",
@@ -96,7 +102,7 @@ const describe = ({ name, unit, precision, sampleEvery }) => ({
 });
 
 /** @param {Variable} variable @param {number} from @param {number} to @param {number | null} bins */
-function samples({ sampleEvery, valueAt }, from, to, bins) {
+function samples({ sampleEvery, valueAt, severityOf = () => NO_ALARM }, from, to, bins) {
   const step = bins === null ? sampleEvery : Math.max(sampleEvery, Math.floor((to - from) / bins));
   const first = Math.floor(from / step) * step;
   return Array.from({ length: Math.floor((to - first) / step) + 1 }, (_, index) => {
@@ -106,8 +112,8 @@ function samples({ sampleEvery, valueAt }, from, to, bins) {
       secs,
       nanos: 0,
       val: bins === null ? value : [value, 0, value, value, 1],
-      severity: 0,
-      status: 0,
+      severity: severityOf(value),
+      status: STATUS_OF_SEVERITY[severityOf(value)],
     };
   });
 }

@@ -3,21 +3,24 @@ import { extname, join, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 import { z } from "zod";
 import { answer } from "./archiver.mjs";
+import { SCENES } from "./scenes.mjs";
 
 /**
  * @typedef {import("playwright").Page} Page
  * @typedef {"light" | "dark"} Theme
  * @typedef {{ width: number, height: number }} Size
- * @typedef {{ page: Page, open: (query: string) => Promise<void>, pause: (milliseconds: number) => Promise<void> }} Stage
+ * @typedef {{ page: Page, open: (query: string) => Promise<void>, settle: () => Promise<void>, pause: (milliseconds: number) => Promise<void> }} Stage
  * @typedef {object} Scene
  * @property {string} name
  * @property {"picture" | "recording"} kind
  * @property {Size} size
  * @property {(stage: Stage) => Promise<void>} prepare
  * @property {(stage: Stage) => Promise<void>} [perform]
- * @typedef {{ name: string, themes: Theme[], scenes: Scene[] }} Interface
  */
 
+/** @type {Theme[]} */
+const THEMES = ["light", "dark"];
+const THEME_KEY = "viewer-theme";
 const NOW = new Date("2024-03-10T15:00:00Z");
 const FOLDER_ORIGIN = "http://viewer.localhost";
 const PICTURE_QUALITY = 85;
@@ -34,6 +37,7 @@ const CONTENT_TYPES = new Map([
   [".png", "image/png"],
   [".svg", "image/svg+xml"],
   [".ico", "image/x-icon"],
+  [".woff2", "font/woff2"],
 ]);
 
 const showPointer = () => {
@@ -109,6 +113,7 @@ async function answerAsArchiver(context) {
       do {
         await page.waitForTimeout(SETTLE_STEP);
       } while (waiting > 0 || Date.now() - Math.max(opened, lastChange) < SETTLE_TIME);
+      await page.getByText("No requests pending").waitFor();
     },
   };
 }
@@ -138,6 +143,9 @@ async function shoot(browser, { viewer, scene, theme, folder }) {
   });
   try {
     const archiver = await answerAsArchiver(context);
+    await context.addInitScript(([key, chosen]) => {
+      localStorage.setItem(key, chosen);
+    }, /** @type {const} */ ([THEME_KEY, theme]));
     if (!isAddress(viewer)) {
       await serveFolder(context, viewer);
     }
@@ -149,6 +157,7 @@ async function shoot(browser, { viewer, scene, theme, folder }) {
     /** @type {Stage} */
     const stage = {
       page,
+      settle: () => archiver.settle(page),
       pause: (milliseconds) => page.waitForTimeout(milliseconds),
       open: async (query) => {
         await page.goto(new URL(`?${query}`, isAddress(viewer) ? viewer : FOLDER_ORIGIN).href);
@@ -184,25 +193,25 @@ const catalogueSchema = z.record(
 const readCatalogue = async (path) =>
   catalogueSchema.parse(JSON.parse(await readFile(path, "utf8").catch(() => "{}")));
 
-/** @param {string} folder @param {Scene[]} scenes @param {Theme[]} themes */
-async function updateCatalogue(folder, scenes, themes) {
+/** @param {string} folder @param {Scene[]} scenes */
+async function updateCatalogue(folder, scenes) {
   const path = join(folder, "catalogue.json");
   const entries = catalogueSchema.parse(
-    Object.fromEntries(scenes.map(({ name, kind, size }) => [name, { kind, ...size, themes }])),
+    Object.fromEntries(
+      scenes.map(({ name, kind, size }) => [name, { kind, ...size, themes: THEMES }]),
+    ),
   );
   const catalogue = { ...(await readCatalogue(path)), ...entries };
   await writeFile(path, `${JSON.stringify(catalogue, null, 2)}\n`);
 }
 
 /**
- * @param {{ viewer: string, subject: Interface, only: string[], folder: string }} job
+ * @param {{ viewer: string, only: string[], folder: string }} job
  */
-export async function photograph({ viewer, subject, only, folder }) {
+export async function photograph({ viewer, only, folder }) {
   await mkdir(folder, { recursive: true });
-  const scenes = subject.scenes.filter(({ name }) => only.length === 0 || only.includes(name));
-  const jobs = scenes.flatMap((scene) =>
-    subject.themes.map((theme) => ({ viewer, scene, theme, folder })),
-  );
+  const scenes = SCENES.filter(({ name }) => only.length === 0 || only.includes(name));
+  const jobs = scenes.flatMap((scene) => THEMES.map((theme) => ({ viewer, scene, theme, folder })));
   const inOrder = ["picture", "recording"].flatMap((kind) =>
     jobs.filter(({ scene }) => scene.kind === kind),
   );
@@ -215,5 +224,5 @@ export async function photograph({ viewer, subject, only, folder }) {
   } finally {
     await browser.close();
   }
-  await updateCatalogue(folder, scenes, subject.themes);
+  await updateCatalogue(folder, scenes);
 }

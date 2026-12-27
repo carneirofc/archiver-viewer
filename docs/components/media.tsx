@@ -36,7 +36,11 @@ export function Picture({ name, alt }: { name: string; alt: string }) {
   const { width, height, themes } = find(name, "picture");
 
   return themes.map((theme) => (
-    <div key={theme} className={`${visibility(theme, themes)} my-6 *:w-full`}>
+    <div
+      key={theme}
+      className={`${visibility(theme, themes)} mx-auto my-6 *:w-full`}
+      style={{ maxWidth: width }}
+    >
       <ImageZoom
         src={address(`${name}-${theme}.webp`)}
         alt={alt}

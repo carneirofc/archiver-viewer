@@ -4,7 +4,8 @@
     "width": 1280,
     "height": 860,
     "themes": [
-      "light"
+      "light",
+      "dark"
     ]
   },
   "search": {
@@ -12,7 +13,8 @@
     "width": 1280,
     "height": 860,
     "themes": [
-      "light"
+      "light",
+      "dark"
     ]
   },
   "tooltip": {
@@ -20,23 +22,17 @@
     "width": 1280,
     "height": 860,
     "themes": [
-      "light"
+      "light",
+      "dark"
     ]
   },
-  "shared-axis": {
+  "shared-axes": {
     "kind": "picture",
     "width": 1280,
     "height": 860,
     "themes": [
-      "light"
-    ]
-  },
-  "separate-axes": {
-    "kind": "picture",
-    "width": 1280,
-    "height": 860,
-    "themes": [
-      "light"
+      "light",
+      "dark"
     ]
   },
   "samples": {
@@ -44,7 +40,8 @@
     "width": 1280,
     "height": 860,
     "themes": [
-      "light"
+      "light",
+      "dark"
     ]
   },
   "failed-pv": {
@@ -52,7 +49,17 @@
     "width": 1280,
     "height": 860,
     "themes": [
-      "light"
+      "light",
+      "dark"
+    ]
+  },
+  "narrow-window": {
+    "kind": "picture",
+    "width": 600,
+    "height": 900,
+    "themes": [
+      "light",
+      "dark"
     ]
   },
   "zoom-and-pan": {
@@ -60,7 +67,8 @@
     "width": 1280,
     "height": 860,
     "themes": [
-      "light"
+      "light",
+      "dark"
     ]
   },
   "search-and-add": {
@@ -68,7 +76,8 @@
     "width": 1280,
     "height": 860,
     "themes": [
-      "light"
+      "light",
+      "dark"
     ]
   },
   "auto-scroll": {
@@ -76,7 +85,8 @@
     "width": 1280,
     "height": 860,
     "themes": [
-      "light"
+      "light",
+      "dark"
     ]
   }
 }

@@ -35,3 +35,14 @@ test("uses only names that are clearly fake", () => {
   const { body } = ask("/retrieval/bpl/getMatchingPVs?pv=*");
   assert.ok(/** @type {string[]} */ (body).every((name) => name.startsWith("FAKE:")));
 });
+
+test("samples above the limit of a PV are in alarm", () => {
+  const { body } = ask(
+    "/retrieval/data/getData.json?pv=FAKE:Toy-Tunnel:Temperature&from=2024-03-10T14:00:00Z&to=2024-03-10T15:00:00Z",
+  );
+  const [{ data }] =
+    /** @type {[{ data: { val: number, severity: number, status: number }[] }]} */ (body);
+  assert.deepEqual(new Set(data.map(({ severity }) => severity)), new Set([0, 1, 2]));
+  assert.ok(data.every(({ val, severity }) => severity > 0 === val > 24.2));
+  assert.ok(data.every(({ severity, status }) => severity > 0 === status > 0));
+});
