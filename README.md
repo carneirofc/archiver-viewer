@@ -174,7 +174,7 @@ http://127.0.0.1:8080/?pv=FAKE:Demo-Beam:Current&pv=optimized_800(FAKE:Toy-Vacuu
 
 Write dates as `2024-03-10T14:00:00Z`, in UTC. A date and time without a time zone is read in the time zone of the browser. Always give both `from` and `to`: a link with only `from` does not open ([#40](https://github.com/carneirofc/archiver-viewer-next/issues/40)).
 
-Names that contain `&`, `__`, `_diff` or `optimized_` do not work in links ([#17](https://github.com/carneirofc/archiver-viewer-next/issues/17)).
+Every PV name works in the links that the viewer writes. In a link written by hand, `&` always separates parameters, and a name that ends in `_diff` or in `__` and a color is read as a name with that option.
 
 ### Compressed form
 
