@@ -17,6 +17,7 @@ Changes since 1.5.2.
 ### Changed
 
 - The project is built with pnpm and Node.js 24 instead of npm and Node.js 16. Packages are installed from a lockfile, so every build uses the same versions.
+- The site is built with Vite instead of webpack. Its code is now minified, and the container images compress it.
 - The repository is now called `archiver-viewer-next`. Preview containers move from `ghcr.io/carneirofc/archiver-viewer`, which ends at `1.6.0-next.16`, to `ghcr.io/carneirofc/archiver-viewer-next`.
 
 ### Fixed
