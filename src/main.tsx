@@ -15,6 +15,8 @@ import cnpemLogo from "./img/labLogo1.png";
 import siriusLogo from "./img/labLogo2.png";
 import { App } from "./ui/App";
 import { plotStores } from "./ui/services";
+import "@fontsource-variable/geist/wght.css";
+import "@fontsource-variable/geist-mono/wght.css";
 import "./ui/instrument.css";
 
 const MOST_WORKERS = 4;

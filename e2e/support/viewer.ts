@@ -187,7 +187,7 @@ export class Viewer implements CompatibleViewer {
       await table.evaluate((element) => element.scrollBy(0, element.clientHeight / 2));
       expect(rows.size).toBe(count);
     }).toPass({ intervals: [20] });
-    await this.button("Fechar").click();
+    await this.button("Close").click();
     return [...rows]
       .sort(([one], [other]) => one - other)
       .map(([, [time, value, severity, status]]) => ({

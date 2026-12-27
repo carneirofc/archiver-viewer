@@ -39,7 +39,7 @@ test("shift, V and a click hide and show the closest variable", async ({ viewer 
     { name: CURRENT.name, visible: true },
     { name: INJECTION.name, visible: false },
   ]);
-  await viewer.expectPlottedColors(["#5e5fa9"]);
+  await viewer.expectPlottedColors(["#5d5eac"]);
   await viewer.expectConfig({
     pvs: [`${CURRENT.name}__${CURRENT_COLOR}`, `${INJECTION.name}__${INJECTION_COLOR}`],
     ...WINDOW,
@@ -47,7 +47,7 @@ test("shift, V and a click hide and show the closest variable", async ({ viewer 
 
   await viewer.toggle(INJECTION, "Visible");
   await viewer.expectEntries([{ visible: true }, { visible: true }]);
-  await viewer.expectPlottedColors(["#3cb44b", "#5e5fa9"]);
+  await viewer.expectPlottedColors(["#3cb44b", "#5d5eac"]);
 });
 
 test("shift, D and a click toggle the difference of the closest variable", async ({ viewer, archiver }) => {

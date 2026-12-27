@@ -5,6 +5,7 @@ const visualTests = /visual\.spec\.ts$/;
 const compatibilityTests = /compatibility\.spec\.ts$/;
 const testsOfOneBuild = { testIgnore: [visualTests, compatibilityTests] };
 const screen = { viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 };
+const toleranceForTextDrawnOnOtherSystems = process.env.CI ? 0 : 0.005;
 const minutesOnWholePixels = { width: 1612, height: 1000 };
 const chromium = {
   ...devices["Desktop Chrome"],
@@ -24,7 +25,7 @@ export default defineConfig({
   expect: {
     timeout: 5_000,
     toHaveScreenshot: {
-      maxDiffPixelRatio: 0.005,
+      maxDiffPixelRatio: toleranceForTextDrawnOnOtherSystems,
       animations: "disabled",
       pathTemplate: `${approvedPicturesDirectory}/{arg}{ext}`,
     },

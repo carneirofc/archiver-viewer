@@ -99,7 +99,7 @@ test("the selected results are plotted with the chosen options", async ({ viewer
       `optimized_800(${FAST.name})__rgba(230, 25, 75, 1.0)`,
     ],
   });
-  await viewer.expectPlottedColors(["#3cb44b", "#5e5fa9", "#e6194b"]);
+  await viewer.expectPlottedColors(["#3cb44b", "#5d5eac", "#e6194b"]);
   await viewer.capture("search-plotted");
 });
 

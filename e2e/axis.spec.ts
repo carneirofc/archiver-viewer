@@ -24,7 +24,7 @@ test("the logarithmic option redraws the axis by decades and back", async ({ vie
   await logarithm.check();
 
   await expect.poll(() => valueLabels(viewer)).toEqual(expect.arrayContaining([1e-9, 1e-8, 1e-7]));
-  await viewer.expectPlottedColors(["#5e5fa9"]);
+  await viewer.expectPlottedColors(["#5d5eac"]);
   await viewer.capture("logarithmic-axis");
 
   await logarithm.uncheck();
@@ -93,5 +93,5 @@ test("the axes can share one plot", async ({ viewer }) => {
   await viewer.press("Separate axes");
 
   await expect.poll(async () => (await topOf("mBar")) - (await topOf("mA"))).toBeLessThan(5);
-  await viewer.expectPlottedColors(["#3cb44b", "#5e5fa9"]);
+  await viewer.expectPlottedColors(["#3cb44b", "#5d5eac"]);
 });
