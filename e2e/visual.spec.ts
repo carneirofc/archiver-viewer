@@ -58,6 +58,19 @@ test("table with the plotted samples", async ({ page, viewer }) => {
   await expectApprovedAppearance(page, "samples-table");
 });
 
+for (const theme of ["dark", "light"]) {
+  test(`table with samples in alarm, ${theme} theme`, async ({ page, viewer, archiver }) => {
+    archiver.variables.set(CURRENT.name, { ...CURRENT, severityAt: (seconds) => Math.floor(seconds / 20) % 4 });
+    await openWithFixedTime(viewer, compressedLink(inTestWindow(CURRENT.name)));
+    if (theme === "light") {
+      await viewer.press("Light theme");
+    }
+    await viewer.button(`View Data, ${CURRENT.name}`).click();
+    await page.mouse.move(5, 5);
+    await expectApprovedAppearance(page, `samples-in-alarm-${theme}`);
+  });
+}
+
 test("failed variable", async ({ page, viewer }) => {
   await openWithFixedTime(viewer, compressedLink(inTestWindow(FAILING.name)));
   await expectApprovedAppearance(page, "failed-variable");

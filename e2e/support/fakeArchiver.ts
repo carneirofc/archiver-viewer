@@ -31,7 +31,7 @@ const sampleAt = (variable: ProcessVariable, seconds: number) => ({
   secs: seconds,
   nanos: 0,
   val: variable.valueAt(seconds),
-  severity: 0,
+  severity: variable.severityAt?.(seconds) ?? 0,
   status: 0,
 });
 

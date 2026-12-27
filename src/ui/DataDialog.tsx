@@ -79,7 +79,7 @@ export function DataDialog({ name, onClose }: DataDialogProps) {
               const row = virtual.first + index;
               const { time, value, severity, status } = rows.row(row);
               return (
-                <tr key={row} aria-rowindex={row + 2}>
+                <tr key={row} aria-rowindex={row + 2} data-severity={severity}>
                   <td className="data">{formatPreciseStamp(time)}</td>
                   <td className="data number">{textOf(value)}</td>
                   <td>

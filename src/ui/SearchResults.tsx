@@ -5,8 +5,16 @@ import { useStore } from "./useStore";
 import { useVirtualRows } from "./useVirtualRows";
 
 const ROW_HEIGHT = 30;
-const COLUMN_COUNT = 10;
+const COLUMN_COUNT = 11;
+const DETAIL_COUNT = 6;
 const TYPE_PREFIX = "DBR_SCALAR_";
+
+const RATE_DIGITS = 3;
+
+const describeRate = (samplingPeriod: number): string =>
+  Number.isFinite(samplingPeriod) && samplingPeriod > 0
+    ? `${Number((1 / samplingPeriod).toPrecision(RATE_DIGITS))} Hz`
+    : "";
 
 const describe = ({ status, text, results }: SearchState): string => {
   if (status === "searching") {
@@ -25,7 +33,7 @@ function detailTexts({ details }: SearchResult): readonly string[] {
     EGU ?? "",
     Number.isFinite(PREC) ? String(PREC) : "",
     DBRType?.replace(TYPE_PREFIX, "") ?? "",
-    `${samplingMethod ?? ""} ${Number.isFinite(samplingPeriod) ? `${samplingPeriod} s` : ""}`.trim(),
+    `${samplingMethod ?? ""} ${describeRate(samplingPeriod)}`.trim(),
     applianceIdentity ?? "",
     hostName ?? "",
   ];
@@ -108,6 +116,7 @@ export function SearchResults({ onCancel }: { readonly onCancel: () => void }) {
         <table aria-rowcount={results.length + 1}>
           <thead>
             <tr>
+              <th className="number">No.</th>
               <th>Select</th>
               <th>Optimize</th>
               <th>Diff</th>
@@ -174,6 +183,7 @@ const ResultRow = memo(function ResultRow({ row, result, search }: ResultRowProp
         }
       }}
     >
+      <td className="number data quiet">{row + 1}</td>
       {OPTIONS.map(([option, title]) => (
         <td key={option}>
           <input
@@ -191,7 +201,7 @@ const ResultRow = memo(function ResultRow({ row, result, search }: ResultRowProp
       {details.kind === "plottable" ? (
         detailTexts(result).map((text, column) => <td key={column}>{text}</td>)
       ) : (
-        <td colSpan={COLUMN_COUNT - OPTIONS.length - 1} className="quiet">
+        <td colSpan={DETAIL_COUNT} className="quiet">
           {details.kind === "unavailable" ? details.reason : ""}
         </td>
       )}

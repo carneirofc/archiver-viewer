@@ -78,6 +78,31 @@ describe("the samples of a variable", () => {
     await user.click(dialog.getByRole("button", { name: "Fechar" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  test("the whole row of a sample with an alarm has its severity, others have none", async () => {
+    const { user } = await open("?pv=FAKE:A", (archiver) => {
+      archiver.answerSamples = () =>
+        samplesOf(...[0, 1, 2, 3].map((severity) => [NOW - (9 - severity) * MINUTE, severity, severity, 0] as const));
+    });
+    await user.click(screen.getByRole("button", { name: "View Data, FAKE:A" }));
+    const rows = within(screen.getByRole("dialog", { name: "FAKE:A" }))
+      .getAllByRole<HTMLTableRowElement>("row")
+      .slice(1);
+    const severities = new Map(rows.map((row) => [row.cells[2].textContent, row.dataset.severity]));
+    expect(Object.fromEntries(severities)).toEqual({ NO_ALARM: "0", MINOR: "1", MAJOR: "2", INVALID: "3" });
+  });
+});
+
+describe("explanations", () => {
+  test.each([
+    ["Diff?", "Subtracts the value at Diff Time from every value"],
+    ["Optimize?", "Shows averages. Uncheck if you want raw data from the server"],
+    ["Log", "Logarithmic axis"],
+    ["Manual Y Limit", "Manually define Y limits"],
+  ])("%s says what it does", async (name, explanation) => {
+    await open("?pv=FAKE:A");
+    expect(screen.getByRole("checkbox", { name })).toHaveAccessibleDescription(explanation);
+  });
 });
 
 describe("searching", () => {
@@ -99,6 +124,28 @@ describe("searching", () => {
     expect(view().variables.map(({ name }) => name)).toEqual(["FAKE:A", "FAKE:B"]);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(plot()).toHaveFocus();
+  });
+
+  test("the results are numbered in their order, with the rate next to the sampling method", async () => {
+    const periods: Record<string, number> = { "FAKE:A": 0.1, "FAKE:B": 1, "FAKE:C": 3, "FAKE:D": 0, "FAKE:E": NaN };
+    const { user } = await open("", (archiver) => {
+      archiver.searchNames = () => Promise.resolve(Object.keys(periods));
+      archiver.answerMetadata = (name) => metadataOf(name, { samplingPeriod: periods[name] });
+    });
+    await user.type(screen.getByPlaceholderText("Search ..."), "FAKE*{Enter}");
+    const results = within(await screen.findByRole("dialog", { name: "Search results" }));
+    await waitFor(() => expect(results.getAllByText(/^MONITOR/)).toHaveLength(5));
+    const titles = results.getAllByRole("columnheader").map(({ textContent }) => textContent);
+    const texts = results
+      .getAllByRole<HTMLTableRowElement>("row")
+      .map(({ cells }) => ["No.", "Name", "Sampling"].map((title) => cells[titles.indexOf(title)].textContent));
+    expect(texts.slice(1)).toEqual([
+      ["1", "FAKE:A", "MONITOR 10 Hz"],
+      ["2", "FAKE:B", "MONITOR 1 Hz"],
+      ["3", "FAKE:C", "MONITOR 0.333 Hz"],
+      ["4", "FAKE:D", "MONITOR"],
+      ["5", "FAKE:E", "MONITOR"],
+    ]);
   });
 
   test("Enter plots the choice after a click in the list", async () => {

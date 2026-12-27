@@ -12,6 +12,7 @@ export interface ProcessVariable {
   appliance: "main" | "beamlines";
   data: "normal" | "no-optimised-data" | "server-error" | "empty";
   valueAt(secondsSinceEpoch: number): number | number[];
+  severityAt?(secondsSinceEpoch: number): number;
 }
 
 const wave = (seconds: number, periodInSeconds: number): number =>

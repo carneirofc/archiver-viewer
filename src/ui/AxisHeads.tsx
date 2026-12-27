@@ -1,7 +1,7 @@
-import { type ReactNode, useId } from "react";
 import { roundedLimits, type Scale } from "../chart/scale";
 import type { AxisScene, ChartScene } from "../chart/scene";
 import type { AxisSettings } from "../domain/view";
+import { Check } from "./Check";
 import { DraftField } from "./DraftField";
 import { useServices } from "./services";
 import { useStore, useViewerState } from "./useStore";
@@ -67,10 +67,14 @@ function AxisHead({ axis: { id, settings, series }, top, scale }: AxisHeadProps)
       <span className="axis-unit data" title={id}>
         {id}
       </span>
-      <Check isChecked={logarithmic} onChange={(isChecked) => viewer.changeAxis(id, { logarithmic: isChecked })}>
+      <Check
+        explanation="Logarithmic axis"
+        isChecked={logarithmic}
+        onChange={(isChecked) => viewer.changeAxis(id, { logarithmic: isChecked })}
+      >
         Log
       </Check>
-      <Check isChecked={manual} onChange={setManual}>
+      <Check explanation="Manually define Y limits" isChecked={manual} onChange={setManual}>
         Manual Y Limit
       </Check>
       {manual && (
@@ -91,21 +95,5 @@ function AxisHead({ axis: { id, settings, series }, top, scale }: AxisHeadProps)
       )}
       {logarithmic && hasDifference && <span className="quiet">Values of zero or below are not drawn</span>}
     </div>
-  );
-}
-
-interface CheckProps {
-  readonly isChecked: boolean;
-  readonly onChange: (isChecked: boolean) => void;
-  readonly children: ReactNode;
-}
-
-export function Check({ isChecked, onChange, children }: CheckProps) {
-  const id = useId();
-  return (
-    <span className="check">
-      <input id={id} type="checkbox" checked={isChecked} onChange={(event) => onChange(event.target.checked)} />
-      <label htmlFor={id}>{children}</label>
-    </span>
   );
 }

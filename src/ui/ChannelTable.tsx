@@ -7,7 +7,7 @@ import type { EpochMs, TimeWindow } from "../core/timeWindow";
 import { severityName } from "../domain/alarms";
 import { formatPreciseStamp } from "../domain/timestamp";
 import type { Variable } from "../domain/variable";
-import { Check } from "./AxisHeads";
+import { Check } from "./Check";
 import { DataDialog } from "./DataDialog";
 import { DraftField } from "./DraftField";
 import { Icon } from "./Icon";
@@ -177,13 +177,21 @@ const ChannelRow = memo(function ChannelRow({
         <LoadState name={name} hasFailed={series.status === "failed"} />
       )}
       <td>
-        <Check isChecked={difference} onChange={(isChecked) => void viewer.change(name, { difference: isChecked })}>
+        <Check
+          explanation="Subtracts the value at Diff Time from every value"
+          isChecked={difference}
+          onChange={(isChecked) => void viewer.change(name, { difference: isChecked })}
+        >
           Diff?
         </Check>
       </td>
       <td>
         <div className="optimize">
-          <Check isChecked={optimized} onChange={(isChecked) => void viewer.change(name, { optimized: isChecked })}>
+          <Check
+            explanation="Shows averages. Uncheck if you want raw data from the server"
+            isChecked={optimized}
+            onChange={(isChecked) => void viewer.change(name, { optimized: isChecked })}
+          >
             Optimize?
           </Check>
           <DraftField

@@ -23,6 +23,9 @@
   --minor: #f5b72e;
   --major: #ff5a4f;
   --invalid: #d5d8cd;
+  --minor-row: #4a3f00;
+  --major-row: #5e1512;
+  --invalid-row: #561356;
   --tag-ink: #080907;
 }
 :root[data-theme="light"] {
@@ -40,6 +43,9 @@
   --minor: #a87d00;
   --major: #d20f14;
   --invalid: #4e5249;
+  --minor-row: #faf3a0;
+  --major-row: #ffcfcb;
+  --invalid-row: #fbcdfb;
   --tag-ink: #fcfcf9;
 }
 *,
@@ -214,6 +220,24 @@ input[type="radio"] {
   min-height: 24px;
   white-space: nowrap;
   cursor: pointer;
+}
+.explanation {
+  position: fixed;
+  z-index: 30;
+  padding: 4px var(--space-2);
+  background: var(--ink);
+  color: var(--plot);
+  border-radius: var(--radius);
+  pointer-events: none;
+  visibility: hidden;
+}
+.check:hover > .explanation {
+  visibility: visible;
+  transition: visibility 0s 0.8s;
+}
+.check > :focus-visible ~ .explanation {
+  visibility: visible;
+  transition: none;
 }
 
 .command {
@@ -767,6 +791,15 @@ dialog::backdrop {
 }
 .samples td {
   height: 26px;
+}
+.samples tr[data-severity="1"] {
+  background: var(--minor-row);
+}
+.samples tr[data-severity="2"] {
+  background: var(--major-row);
+}
+.samples tr[data-severity="3"] {
+  background: var(--invalid-row);
 }
 .spacer td {
   padding: 0;

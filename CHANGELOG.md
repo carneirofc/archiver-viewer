@@ -32,7 +32,8 @@ Changes since 1.5.2.
 - Two things are slower: the Excel file of 100,000 samples takes 1.5 s instead of 1.1 s, although the page no longer freezes meanwhile, and with one PV of 800 samples some actions take 2 to 6 ms longer.
 - The start and the end of the window are two date fields instead of one.
 - A longer window turns on **Optimize?** only for PVs that expect more than 800 samples.
-- Search lists the names first and their details afterwards. Paused PVs and waveforms are listed, but cannot be selected.
+- Search lists the names first and their details afterwards. Paused PVs and waveforms are listed, but cannot be selected. The results are numbered. The rate in Hz follows the sampling method, and is empty when the archiver gives no period.
+- View Data colours the row of a sample by its severity in tones that stay readable in both themes, and names the severity.
 - View Data shows every decimal instead of four significant digits.
 - Lines too dark for the background are drawn lighter. The address keeps the chosen colour.
 - **Export as xlsx** is unavailable while no PV is plotted.
