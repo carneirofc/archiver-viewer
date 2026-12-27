@@ -82,6 +82,30 @@ describe("opening", () => {
   });
 });
 
+describe("links that cannot be read", () => {
+  test.each([
+    ["?pvConfig=corrupt", []],
+    ["?pv=100%", []],
+    [`?pv=A&from=yesterday&to=2024-03-10T15:00:00Z`, ["A"]],
+  ])("%s says so once and opens the rest", async (query, names) => {
+    const app = await open(query);
+    expect(app.names()).toEqual(names);
+    expect(app.alerts()).toHaveLength(1);
+    expect(app.alerts()[0]).toMatch(/^Link: /);
+  });
+
+  test("going back to one says so too", async () => {
+    const app = await open(`?pv=A&${TEN_MINUTES}`);
+    app.address.replace("?pvConfig=corrupt");
+    await app.viewer.visitAddress();
+    expect(app.alerts()[0]).toMatch(/^Link: /);
+  });
+
+  test.each(["", "?theme=dark", `?pv=A&${TEN_MINUTES}`])("nothing is said about %j", async (query) => {
+    expect((await open(query)).alerts()).toEqual([]);
+  });
+});
+
 describe("failures", () => {
   test.each<[string, () => Promise<Samples | null>]>([
     ["the request fails", () => Promise.reject(new ArchiverError("status", "/data"))],

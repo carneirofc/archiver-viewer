@@ -55,6 +55,7 @@ describe("links that users saved", () => {
 
   test.each(cases)("the %s link still opens", (kind, compressed) => {
     expect(parseLink(`?pvConfig=${compressed}`, NOW)).toEqual({
+      faults: [],
       variables: SAVED_VARIABLES[kind],
       window: { start: START, end: END },
       reference: REFERENCE,
@@ -78,7 +79,12 @@ describe("links that users saved", () => {
 
 describe("links written by hand", () => {
   test("names and dates open encoded or not", () => {
-    const expected = { variables: [variable(CURRENT)], window: { start: START, end: END }, reference: REFERENCE };
+    const expected = {
+      variables: [variable(CURRENT)],
+      window: { start: START, end: END },
+      reference: REFERENCE,
+      faults: [],
+    };
     expect(parseLink(`?pv=${encodeURIComponent(CURRENT)}&${WRITTEN_TIMES}`, NOW)).toEqual(expected);
     expect(parseLink(`?pv=${CURRENT}&${decodeURIComponent(WRITTEN_TIMES)}`, NOW)).toEqual(expected);
   });
@@ -151,15 +157,55 @@ describe("incomplete links", () => {
     ["", "no parameters"],
     ["?pv", "a name without a value"],
     ["?pv=", "an empty name"],
-    ["?pv=100%", "a malformed percent sequence"],
-    ["?from=yesterday&to=2024-13-45T00:00:00Z", "invalid dates"],
+    ["?from=&to=", "empty dates"],
     ["?theme=dark&PV=A&flag", "unknown parameters"],
+  ])("%s opens an empty viewer (%s)", (query) => {
+    expect(parseLink(query, NOW)).toEqual({ variables: [], window: null, reference: NOW, faults: [] });
+  });
+});
+
+describe("links that cannot be read", () => {
+  test.each([
+    ["?pv=100%", "a malformed percent sequence"],
     ["?pvConfig=corrupt", "a corrupt configuration"],
     ["?pvConfig=!!!!", "characters outside the alphabet"],
     [`?pvConfig=${SAVED_LINKS.plain.slice(0, 60)}`, "a configuration cut short"],
     [`?pvConfig=${compressToEncodedURIComponent("pv=100%")}`, "a compressed malformed percent sequence"],
-  ])("%s opens an empty viewer (%s)", (query) => {
-    expect(parseLink(query, NOW)).toEqual({ variables: [], window: null, reference: NOW });
+    [`?pvConfig=${compressToEncodedURIComponent("nonsense")}`, "a compressed text without PVs and dates"],
+  ])("%s opens an empty viewer and is reported (%s)", (query) => {
+    expect(parseLink(query, NOW)).toEqual({
+      variables: [],
+      window: null,
+      reference: NOW,
+      faults: [{ kind: "unreadable" }],
+    });
+  });
+
+  test("a cut at any length is reported, also when a part can still be read", () => {
+    const names = ["A", "FAKE:Demo-Beam:Current", "FAKE:Toy-Vacuum:Pressure"];
+    const written = formatLink(
+      addVariables(
+        linkedView({ start: START, end: END }, END, NOW),
+        names.map((name) => variable(name))
+      )
+    );
+    const start = "?pvConfig=".length + 1;
+    const cuts = Array.from({ length: written.length - start }, (_, index) => written.slice(0, start + index));
+    const kinds = cuts.map((cut) => parseLink(cut, NOW).faults[0]?.kind);
+    expect(new Set(kinds)).toEqual(new Set(["unreadable", "incomplete"]));
+    expect(parseLink(written, NOW).faults).toEqual([]);
+  });
+
+  test("each date that cannot be read is reported, and the rest opens", () => {
+    expect(parseLink("?pv=A&from=yesterday&to=2024-03-10T15:00:00Z&ref=2024-13-45T00:00:00Z", NOW)).toEqual({
+      variables: [variable("A")],
+      window: { start: START, end: END },
+      reference: END,
+      faults: [
+        { kind: "date", parameter: "from", text: "yesterday" },
+        { kind: "date", parameter: "ref", text: "2024-13-45T00:00:00Z" },
+      ],
+    });
   });
 });
 

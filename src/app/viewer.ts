@@ -6,7 +6,7 @@ import type { LoadCause } from "../domain/loadPlan";
 import { DEFAULT_BINS, expectsManySamples, type Variable } from "../domain/variable";
 import * as views from "../domain/view";
 import { formatLink } from "../link/formatLink";
-import { parseLink } from "../link/parseLink";
+import { type LinkFault, parseLink } from "../link/parseLink";
 import { createActivity, describeError, type Notify } from "./activity";
 import type { Clock } from "./clock";
 import { queueRequests } from "./requestQueue";
@@ -81,17 +81,32 @@ export interface Viewer {
   notify: Notify;
 }
 
-function viewOfAddress(query: string, now: EpochMs): views.View {
-  const { variables, window, reference } = parseLink(query, now);
+interface AddressedView {
+  readonly view: views.View;
+  readonly faults: readonly LinkFault[];
+}
+
+function describeFault(fault: LinkFault): string {
+  switch (fault.kind) {
+    case "unreadable":
+      return "The link cannot be read. Part of it may be missing. Copy it again from where it came from.";
+    case "incomplete":
+      return "The end of the link is missing, so PVs or dates may be missing too. Copy it again from where it came from.";
+    case "date":
+      return `The date "${fault.text}" of "${fault.parameter}" cannot be read, so it was ignored.`;
+  }
+}
+
+function viewOfAddress(query: string, now: EpochMs): AddressedView {
+  const { variables, window, reference, faults } = parseLink(query, now);
   const emptyView =
     window === null ? views.setReference(views.openingView(now), reference) : views.linkedView(window, reference, now);
-  return views.addVariables(emptyView, variables);
+  return { view: views.addVariables(emptyView, variables), faults };
 }
 
 export function createViewer({ archiver, clock, address, preferences }: ViewerOptions): Viewer {
-  const store = createStore<ViewerState>(
-    openingState(viewOfAddress(address.read(), clock.now()), preferences.isSingleTooltip())
-  );
+  const opened = viewOfAddress(address.read(), clock.now());
+  const store = createStore<ViewerState>(openingState(opened.view, preferences.isSingleTooltip()));
   const activity = createActivity(store, clock);
   const { notify } = activity;
   const counted = activity.countRequests(queueRequests(archiver, clock));
@@ -106,6 +121,11 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
       }
     } catch (error) {
       notify("warning", "Address", `The link in the address bar is out of date, error ${describeError(error)}`);
+    }
+  };
+  const reportFaults = (faults: readonly LinkFault[]): void => {
+    for (const fault of faults) {
+      notify("warning", "Link", describeFault(fault));
     }
   };
   const correctAddress = (): void => updateAddress((query) => address.replace(query));
@@ -211,6 +231,7 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
     archiver: counted,
     notify,
     async open() {
+      reportFaults(opened.faults);
       await loader.load(allNames(), "move");
       if (viewOf(store.get()).variables.length > 0) {
         correctAddress();
@@ -225,7 +246,9 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
         return;
       }
       leavePresent();
-      apply((view) => views.revisit(view, viewOfAddress(query, clock.now())));
+      const visited = viewOfAddress(query, clock.now());
+      apply((view) => views.revisit(view, visited.view));
+      reportFaults(visited.faults);
       await loader.load(views.namesToLoad(before, viewOf(store.get())), "move");
     },
     async plot(chosen) {
