@@ -181,7 +181,8 @@ export function createSeriesLoader(
       }
       name = metadata.pvName ?? askedName;
       if (adoptReportedName(askedName, name)) {
-        showLoaded(name, metadata, withoutDistantSamples(held, window, cause), attempt);
+        const kept = withoutDistantSamples(held, window, cause, currentView().variables.length);
+        showLoaded(name, metadata, kept, attempt);
       }
     } catch (error) {
       if (!signal.aborted) {

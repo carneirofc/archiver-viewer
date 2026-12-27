@@ -99,7 +99,7 @@ describe("samples far from the window", () => {
   const held = hold(at(100, 350, 450, 550, 650, 900), 100, 1000);
 
   test("are forgotten while the window follows the present", () => {
-    const kept = withoutDistantSamples(held, window, "follow");
+    const kept = withoutDistantSamples(held, window, "follow", 1);
     expect(kept.coverage).toEqual({ start: 400, end: 700 });
     expect(timesOf(kept)).toEqual([350, 450, 550, 650]);
     expect(kept.mayGrowFrom).toBeLessThanOrEqual(700);
@@ -107,8 +107,8 @@ describe("samples far from the window", () => {
   });
 
   test("are kept otherwise, and while they cover at most three windows", () => {
-    expect(withoutDistantSamples(held, window, "move")).toBe(held);
-    expect(withoutDistantSamples(held, { start: 500, end: 800 }, "follow")).toBe(held);
+    expect(withoutDistantSamples(held, window, "move", 1)).toBe(held);
+    expect(withoutDistantSamples(held, { start: 500, end: 800 }, "follow", 1)).toBe(held);
   });
 
   test.each([
@@ -118,6 +118,15 @@ describe("samples far from the window", () => {
     const columns = { severities: new Int32Array(count), statuses: new Int32Array(count), specials: new Map() };
     const times = Float64Array.from({ length: count }, (_, index) => index);
     const many = hold(makeSamples({ times, values: times, ...columns }), 0, 1_000_000);
-    expect(withoutDistantSamples(many, window, "move").coverage).toEqual(coverage);
+    expect(withoutDistantSamples(many, window, "move", 1).coverage).toEqual(coverage);
+  });
+
+  test("many variables share the room for held samples", () => {
+    const count = 100_000;
+    const columns = { severities: new Int32Array(count), statuses: new Int32Array(count), specials: new Map() };
+    const times = Float64Array.from({ length: count }, (_, index) => index);
+    const large = hold(makeSamples({ times, values: times, ...columns }), 0, 1_000_000);
+    expect(withoutDistantSamples(large, window, "move", 100)).toBe(large);
+    expect(withoutDistantSamples(large, window, "move", 101).coverage).toEqual({ start: 400, end: 700 });
   });
 });
