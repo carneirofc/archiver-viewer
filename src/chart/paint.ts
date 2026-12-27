@@ -10,11 +10,14 @@ import type { TraceCache } from "./traceCache";
 
 const LINE_WIDTH = 1.75;
 const TAG_WIDTH = 20;
+const WIDE_TAG_WIDTH = 26;
+const DIGITS_IN_TAG = 2;
 const TAG_SPACING = 18;
 const CORNER = 4;
 const ALARM_HEIGHTS = [0, 3, 7, 7];
 const DASHES: readonly (readonly number[])[] = [[], [7, 4], [2, 3]];
 const COLORS_BEFORE_DASHES = 24;
+const MOST_OUTLINED_POINTS = 24;
 
 type Context = CanvasRenderingContext2D;
 
@@ -46,10 +49,14 @@ function writeText(context: Context, text: string, x: number, y: number, align: 
   context.fillText(text, x, y);
 }
 
+const tagWidthOf = (number: number): number => (String(number).length > DIGITS_IN_TAG ? WIDE_TAG_WIDTH : TAG_WIDTH);
+
 function paintTag(context: Context, theme: ChartTheme, { number, color }: SeriesScene, x: number, y: number) {
-  fillRounded(context, color, x, y - 8, TAG_WIDTH, 16);
+  const text = String(number);
+  const width = tagWidthOf(number);
+  fillRounded(context, color, x, y - 8, width, 16);
   context.font = theme.strongFont;
-  writeText(context, String(number), x + TAG_WIDTH / 2, y + 0.5, "center", inkOn(color, theme.plot, theme.ink));
+  writeText(context, text, x + width / 2, y + 0.5, "center", inkOn(color, theme.plot, theme.ink));
 }
 
 interface Label {
@@ -91,12 +98,35 @@ function paintValueAxis(
     writeText(context, text, labelRight, y, "right", theme.quietInk);
   }
   if (!layout.separate) {
-    axis.series
-      .slice(0, 2)
-      .forEach((series, place) => paintTag(context, theme, series, labelRight - TAG_WIDTH - place * 22, top - 18));
+    let right = labelRight;
+    for (const series of axis.series.slice(0, 2)) {
+      const left = right - tagWidthOf(series.number);
+      paintTag(context, theme, series, left, top - 18);
+      right = left - 2;
+    }
   } else if (index > 0) {
     strokeLine(context, theme.divider, [0, laneTop], [layout.width, laneTop]);
   }
+}
+
+function fittingTags<Entry extends { readonly index: number; readonly y: number }>(
+  entries: readonly Entry[],
+  scales: readonly Scale[]
+): readonly Entry[] {
+  if (entries.length === 0) {
+    return entries;
+  }
+  const { top, bottom } = scales[entries[0].index];
+  const room = Math.floor((bottom - top) / TAG_SPACING) + 1;
+  if (entries.length <= room) {
+    return entries;
+  }
+  let previous = -Infinity;
+  return entries.filter(({ y }) => {
+    const isApart = y >= previous + TAG_SPACING;
+    previous = isApart ? y : previous;
+    return isApart;
+  });
 }
 
 function paintEndTags(
@@ -115,8 +145,9 @@ function paintEndTags(
     })
   );
   const groups = layout.separate ? axes.map((_, index) => entries.filter((entry) => entry.index === index)) : [entries];
-  for (const group of groups) {
-    group.sort((one, other) => one.y - other.y);
+  for (const all of groups) {
+    all.sort((one, other) => one.y - other.y);
+    const group = fittingTags(all, scales);
     let highest = -Infinity;
     for (const entry of group) {
       entry.y = Math.max(entry.y, highest);
@@ -224,6 +255,7 @@ export function paintCursor(
   context.fillStyle = theme.quietInk;
   context.fillRect(Math.round(x), 0, 1, layout.floor);
   axes.forEach(({ series }, index) => {
+    const isCrowded = series.length > MOST_OUTLINED_POINTS;
     for (const one of series) {
       const value = valueAt(one, time, window);
       if (typeof value !== "number") {
@@ -234,9 +266,12 @@ export function paintCursor(
         continue;
       }
       context.beginPath();
-      context.arc(x, y, 4, 0, 2 * Math.PI);
+      context.arc(x, y, isCrowded ? 2 : 4, 0, 2 * Math.PI);
       context.fillStyle = one.color;
       context.fill();
+      if (isCrowded) {
+        continue;
+      }
       context.lineWidth = 2;
       context.strokeStyle = theme.plot;
       context.stroke();

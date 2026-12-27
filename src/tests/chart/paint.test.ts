@@ -83,6 +83,32 @@ describe("axes", () => {
     expect(texts().filter((text) => text === "2")).toHaveLength(2);
   });
 
+  test("a number of three digits fits in its tag", () => {
+    const { scene, layout, scales } = sceneOf([
+      [seriesOf([[0, 5]], { number: 9 }), seriesOf([[0, 500]], { number: 300 })],
+    ]);
+    const { context, named } = recordingContext();
+    paintAxes(context, scene, layout, scales);
+    const widths = named("roundRect").map(({ parameters }) => parameters[2]);
+    expect(widths.sort()).toEqual([20, 26]);
+  });
+
+  test("the tags of a crowded strip stay beside it", () => {
+    const crowd = Array.from({ length: 100 }, (_, index) =>
+      seriesOf([[0, index]], { number: index + 1, name: String(index), color: "#abcdef" })
+    );
+    const { scene, layout, scales } = sceneOf([[seriesOf([[0, 5]])], crowd]);
+    const { context, named } = recordingContext();
+    paintAxes(context, scene, layout, scales);
+    const tags = named("roundRect")
+      .map(({ parameters }) => parameters[1] as number)
+      .filter((top) => top > layout.lanes[1].laneTop - 100);
+    const inStrip = tags.filter((top) => top + 8 >= scales[1].top && top + 8 <= scales[1].bottom);
+    expect(tags).toHaveLength(named("roundRect").length - 1);
+    expect(inStrip).toEqual(tags);
+    expect(tags.length).toBeGreaterThan(3);
+  });
+
   test("lines that end at the same height keep their tags apart", () => {
     const series = [1, 2, 3].map((number) => seriesOf([[0, 5]], { number, name: String(number) }));
     const { scene, layout, scales } = sceneOf([series]);
