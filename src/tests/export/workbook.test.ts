@@ -1,0 +1,185 @@
+import { describe, expect, test } from "vitest";
+import { read, utils } from "xlsx";
+import { makeSamples, MISSING_CODE } from "../../core/samples";
+import { createExporter, type ExportWorker } from "../../export/exporter";
+import type { ExportRequest } from "../../export/protocol";
+import { buildWorkbook, type ExportedVariable } from "../../export/workbook";
+import { metadataOf } from "../archiver/metadata";
+import { type Row, samplesOf } from "../core/columns";
+
+const START = Date.UTC(2024, 2, 10, 14, 50);
+const window = { start: START, end: START + 600_000 };
+
+function exported(name: string, rows: readonly Row[], offset = 0, answeredUntil = window.end): ExportedVariable {
+  const reply = metadataOf(name);
+  if (reply.kind !== "found") {
+    throw new Error("The fake metadata is missing");
+  }
+  return { name, metadata: reply.metadata, samples: samplesOf(...rows), offset, answeredUntil };
+}
+
+const text = (time: number): string => {
+  const date = new Date(time);
+  return `${date.toLocaleString("br-BR")}.${date.getMilliseconds()}`;
+};
+
+const open = (...variables: ExportedVariable[]) => read(buildWorkbook(variables, window), { type: "array" });
+const table = (book: ReturnType<typeof open>, sheet: string) =>
+  utils.sheet_to_json<unknown[]>(book.Sheets[sheet], { header: 1 });
+
+test("a sheet lists the samples and the points added at the edges", () => {
+  const book = open(
+    exported("FAKE:Demo", [
+      [START + 60_250, 1.5, 2, 3],
+      [START + 150_000, -2e-9, 1, 4],
+    ])
+  );
+  expect(table(book, "FAKE_Demo")).toEqual([
+    ["x", "y", "status", "severity"],
+    [text(START), 1.5, 3, 2],
+    [text(START + 60_250), 1.5, 3, 2],
+    [text(START + 150_000), -2e-9, 4, 1],
+    [text(START + 600_000), -2e-9, 4, 1],
+  ]);
+});
+
+test("the last value is not carried past the time that was answered", () => {
+  const book = open(exported("A", [[START, 7]], 0, START + 60_000));
+  expect(table(book, "A").slice(1)).toEqual([
+    [text(START), 7, 0, 0],
+    [text(START + 60_000), 7, 0, 0],
+  ]);
+  expect(table(open(exported("A", [[START - 5, 7]], 0, START - 1)), "A")).toEqual([]);
+});
+
+test("texts stay texts and what the archiver did not send stays blank", () => {
+  const rows: Row[] = [
+    [START, "NaN"],
+    [START + 1, null],
+    [START + 600_000, 5, MISSING_CODE, MISSING_CODE],
+  ];
+  expect(table(open(exported("A", rows)), "A").slice(1)).toEqual([
+    [text(START), "NaN", 0, 0],
+    [text(START + 1), undefined, 0, 0],
+    [text(START + 600_000), 5],
+  ]);
+});
+
+test("a difference is exported as it is drawn", () => {
+  const book = open(
+    exported(
+      "A",
+      [
+        [START, 7],
+        [START + 600_000, 9],
+      ],
+      5
+    )
+  );
+  expect(
+    table(book, "A")
+      .slice(1)
+      .map((row) => row[1])
+  ).toEqual([2, 4]);
+});
+
+describe("sheets", () => {
+  test("they follow the order of the variables and end with the information", () => {
+    expect(open(exported("B", []), exported("A", [])).SheetNames).toEqual(["B", "A", "Sheet Info"]);
+    expect(open().SheetNames).toEqual(["Sheet Info"]);
+  });
+
+  test("a name of more than 31 characters becomes its position", () => {
+    const longest = "A".repeat(31);
+    expect(open(exported(longest, []), exported(`${longest}A`, [])).SheetNames).toEqual([longest, "2", "Sheet Info"]);
+  });
+
+  test("the information keeps its columns in order", () => {
+    expect(table(open(exported("FAKE:Demo", [])), "Sheet Info")).toEqual([
+      [
+        "Sheet Name",
+        "PV Name",
+        "pvName",
+        "DBRType",
+        "NELM",
+        "PREC",
+        "EGU",
+        "scalar",
+        "applianceIdentity",
+        "computedEventRate",
+        "hostName",
+        "paused",
+        "samplingMethod",
+        "samplingPeriod",
+      ],
+      [
+        "FAKE_Demo",
+        "FAKE:Demo",
+        "FAKE:Demo",
+        "DBR_SCALAR_DOUBLE",
+        1,
+        3,
+        "mA",
+        true,
+        "fake-appliance",
+        0.1,
+        "fake-host-01",
+        false,
+        "MONITOR",
+        1,
+      ],
+    ]);
+  });
+});
+
+describe("the worker", () => {
+  function fakeWorker(answer: (worker: ExportWorker) => void) {
+    const worker = {
+      onmessage: null,
+      onerror: null,
+      isTerminated: false,
+      postMessage: () => answer(worker),
+      terminate: () => {
+        worker.isTerminated = true;
+      },
+    } as ExportWorker & { isTerminated: boolean };
+    return worker;
+  }
+  const request: ExportRequest = { variables: [], window };
+
+  test("its workbook is returned and it is stopped", async () => {
+    const workbook = new ArrayBuffer(3);
+    const worker = fakeWorker(({ onmessage }) =>
+      onmessage?.(new MessageEvent("message", { data: { kind: "built", workbook } }))
+    );
+    expect(await createExporter(() => worker)(request)).toBe(workbook);
+    expect(worker.isTerminated).toBe(true);
+  });
+
+  test.each([
+    [
+      "reports a failure",
+      ({ onmessage }: ExportWorker) =>
+        onmessage?.(new MessageEvent("message", { data: { kind: "failed", message: "same name twice" } })),
+    ],
+    ["crashes", ({ onerror }: ExportWorker) => onerror?.({ message: "same name twice" } as ErrorEvent)],
+  ])("the export fails and it is stopped when it %s", async (_description, answer) => {
+    const worker = fakeWorker(answer);
+    await expect(createExporter(() => worker)(request)).rejects.toThrow("same name twice");
+    expect(worker.isTerminated).toBe(true);
+  });
+});
+
+test("a variable with more samples than a sheet can hold is named", () => {
+  const count = 1_048_576;
+  const samples = makeSamples({
+    times: Float64Array.from({ length: count }, (_, index) => START + index / 2),
+    values: new Float64Array(count),
+    severities: new Int32Array(count),
+    statuses: new Int32Array(count),
+    specials: new Map(),
+  });
+  expect(() => buildWorkbook([{ ...exported("FAKE:Many", []), samples }], window)).toThrow(
+    "FAKE:Many has more than the 1,048,575"
+  );
+});

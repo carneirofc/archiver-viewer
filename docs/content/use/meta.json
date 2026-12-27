@@ -4,6 +4,7 @@
   "pages": [
     "search-and-plot",
     "time-range",
+    "follow-new-data",
     "read-values",
     "averages-and-differences",
     "export",

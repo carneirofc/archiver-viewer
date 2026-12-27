@@ -54,7 +54,7 @@ jobs:
           pnpm run e2e:typecheck
 
       - name: Test
-        run: pnpm test --coverage --json --outputFile=coverage/results.json
+        run: pnpm test --coverage --reporter=default --reporter=json --outputFile.json=coverage/results.json
 
       - name: Upload coverage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -195,7 +195,8 @@ jobs:
         run: |
           docker run --detach --name preview --publish 8080:8080 "${IMAGE}:${VERSION}"
           curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 http://localhost:8080/ | grep "Archiver Viewer"
-          curl --fail --silent --show-error --output /dev/null http://localhost:8080/index.min.js
+          script="$(curl --fail --silent --show-error http://localhost:8080/ | grep --only-matching --extended-regexp 'assets/index-[^"]+\.js')"
+          curl --fail --silent --show-error --output /dev/null "http://localhost:8080/${script}"
           docker rm --force preview
 
       - name: Log in to GitHub Container Registry

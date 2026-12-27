@@ -1,0 +1,11 @@
+{
+  "scenario": "search",
+  "runs": 3,
+  "processor": "11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
+  "loadAverageBefore": 4,
+  "loadAverageAfter": 3.8,
+  "measures": {
+    "search.cpu": 331.17,
+    "search.wall": 35.4
+  }
+}

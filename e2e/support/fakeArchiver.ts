@@ -31,7 +31,7 @@ const sampleAt = (variable: ProcessVariable, seconds: number) => ({
   secs: seconds,
   nanos: 0,
   val: variable.valueAt(seconds),
-  severity: 0,
+  severity: variable.severityAt?.(seconds) ?? 0,
   status: 0,
 });
 
@@ -62,6 +62,7 @@ function optimisedSamples(variable: ProcessVariable, from: number, to: number, b
 export class FakeArchiver {
   readonly requests: URL[] = [];
   readonly variables = new Map(PROCESS_VARIABLES.map((variable) => [variable.name, variable]));
+  readonly silent = new Set<string>();
   searchIsBroken = false;
   private queue: Promise<void> = Promise.resolve();
   private unanswered = 0;
@@ -125,6 +126,9 @@ export class FakeArchiver {
   private enqueue(route: Route): Promise<void> {
     const url = new URL(route.request().url());
     this.requests.push(url);
+    if (this.silent.has(url.searchParams.get("pv") ?? "")) {
+      return Promise.resolve();
+    }
     this.unanswered++;
     this.queue = this.queue.then(async () => {
       await this.gate;
@@ -134,7 +138,7 @@ export class FakeArchiver {
         headers: { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" },
         body: JSON.stringify(body),
       }).catch((error: Error) => {
-        if (!/closed|disposed/i.test(error.message)) {
+        if (!/closed|disposed|test ended/i.test(error.message)) {
           throw error;
         }
       });

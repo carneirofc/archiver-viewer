@@ -1,0 +1,73 @@
+import type { Samples } from "../core/samples";
+import { matchingNamesUrl, metadataUrls, type SampleRequest, samplesUrl } from "./addresses";
+import { ArchiverError } from "./errors";
+import { type MetadataReply, parseMetadata } from "./metadata";
+import type { LoadSamples } from "./workerPool";
+
+const SEARCH_TIMEOUT = 10_000;
+const METADATA_TIMEOUT = 10_000;
+
+export interface Archiver {
+  searchNames(text: string, signal: AbortSignal): Promise<readonly string[]>;
+  metadata(name: string, signal: AbortSignal): Promise<MetadataReply>;
+  samples(request: SampleRequest, signal: AbortSignal): Promise<Samples | null>;
+}
+
+async function withDeadline<Result>(
+  signal: AbortSignal,
+  milliseconds: number,
+  task: (limited: AbortSignal) => Promise<Result>
+): Promise<Result> {
+  const controller = new AbortController();
+  const cancel = (): void => controller.abort(signal.reason);
+  const timer = setTimeout(() => controller.abort(new Error("The archiver took too long to answer")), milliseconds);
+  signal.addEventListener("abort", cancel, { once: true });
+  try {
+    signal.throwIfAborted();
+    return await task(controller.signal);
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", cancel);
+  }
+}
+
+export function createArchiver(address: string, loadSamples: LoadSamples, request: typeof fetch): Archiver {
+  const requestMetadata = async (url: string, signal: AbortSignal): Promise<MetadataReply> => {
+    try {
+      return await withDeadline(signal, METADATA_TIMEOUT, async (limited) => {
+        const response = await request(url, { signal: limited });
+        return response.status === 200 ? parseMetadata(await response.text()) : { kind: "missing" };
+      });
+    } catch {
+      signal.throwIfAborted();
+      return { kind: "missing" };
+    }
+  };
+
+  return {
+    async searchNames(text, signal) {
+      const url = matchingNamesUrl(address, text);
+      const reply = await withDeadline(signal, SEARCH_TIMEOUT, async (limited) => {
+        const response = await request(url, { signal: limited });
+        if (response.status !== 200) {
+          throw new ArchiverError("status", url);
+        }
+        return (await response.json()) as unknown;
+      });
+      if (!Array.isArray(reply)) {
+        throw new ArchiverError("malformed", url);
+      }
+      return reply.filter((name) => typeof name === "string");
+    },
+    async metadata(name, signal) {
+      for (const url of metadataUrls(address, name)) {
+        const reply = await requestMetadata(url, signal);
+        if (reply.kind !== "missing") {
+          return reply;
+        }
+      }
+      return { kind: "missing" };
+    },
+    samples: (sampleRequest, signal) => loadSamples(samplesUrl(address, sampleRequest), signal),
+  };
+}

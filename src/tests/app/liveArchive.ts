@@ -1,0 +1,205 @@
+import { vi } from "vitest";
+import { systemClock } from "../../app/clock";
+import { seriesOf, viewOf } from "../../app/state";
+import { createViewer } from "../../app/viewer";
+import { archiverAddress } from "../../archiver/addresses";
+import { createArchiver } from "../../archiver/archiver";
+import { ArchiverError } from "../../archiver/errors";
+import { loadSamples } from "../../archiver/loadSamples";
+import type { WorkerReply, WorkerRequest } from "../../archiver/protocol";
+import { createWorkerPool, type SampleWorker } from "../../archiver/workerPool";
+import { FakeAddress, FakePreferences, NOW } from "./fakes";
+
+export const SECOND = 1000;
+
+type Answer = "answers" | "hangs" | "refuses" | number;
+
+class LiveArchive {
+  period = SECOND;
+  clockError = 0;
+  lateness: (time: number) => number = () => 0;
+  value: (time: number) => number = (time) => time / SECOND;
+  stoppedAt = Infinity;
+  samplesAnswer: (name: string) => Answer = () => "answers";
+  metadataAnswer: (name: string) => Answer = () => "answers";
+  delay: (name: string) => number = () => 0;
+  body: ((name: string, isAveraged: boolean) => unknown) | null = null;
+  readonly asked: { readonly at: number; readonly url: string }[] = [];
+
+  readonly request: typeof fetch = (input, init) =>
+    new Promise((resolve, reject) => {
+      const address = input as string;
+      init?.signal?.throwIfAborted();
+      init?.signal?.addEventListener("abort", () => reject(new Error("cancelled")));
+      this.asked.push({ at: Date.now(), url: address });
+      const url = new URL(address);
+      const asked = url.searchParams.get("pv") ?? "";
+      const averaged = /^optimized_(\d+)\((.*)\)$/.exec(asked);
+      const name = averaged?.[2] ?? asked;
+      const isMetadata = url.pathname.endsWith("getMetadata");
+      const answer = (isMetadata ? this.metadataAnswer : this.samplesAnswer)(name);
+      if (answer === "hangs") {
+        return;
+      }
+      const reply = (): void => {
+        if (answer === "refuses") {
+          reject(new TypeError("Failed to fetch"));
+        } else if (answer === "answers") {
+          const body = isMetadata ? this.metadata(name) : this.samples(url, name, Number(averaged?.[1] ?? 0));
+          resolve(new Response(JSON.stringify(body)));
+        } else {
+          resolve(new Response("error", { status: answer }));
+        }
+      };
+      const wait = this.delay(name);
+      if (wait === 0) {
+        reply();
+      } else {
+        setTimeout(reply, wait);
+      }
+    });
+
+  askedFor(name: string, since = 0): readonly { readonly at: number; readonly url: string }[] {
+    return this.asked.filter(({ at, url }) => at > since && url.includes(name) && url.includes("getData"));
+  }
+
+  readableTimes(start: number, end: number, step = this.period): readonly number[] {
+    const now = Date.now() + this.clockError;
+    const first = Math.floor(Math.min(start, this.stoppedAt) / step) * step;
+    const last = Math.min(end, now, this.stoppedAt);
+    const times = Array.from(
+      { length: Math.max(0, Math.floor((last - first) / step) + 1) },
+      (_, i) => first + i * step
+    );
+    return times.filter((time) => time + this.lateness(time) <= now);
+  }
+
+  private metadata(name: string): unknown {
+    return {
+      pvName: name,
+      DBRType: "DBR_SCALAR_DOUBLE",
+      NELM: "1",
+      PREC: "3",
+      EGU: "mA",
+      scalar: "true",
+      computedEventRate: String(SECOND / this.period),
+    };
+  }
+
+  private samples(url: URL, name: string, bins: number): unknown {
+    if (this.body !== null) {
+      return this.body(name, bins > 0);
+    }
+    const [from, to] = ["from", "to"].map((edge) => Date.parse(url.searchParams.get(edge) ?? ""));
+    const step = bins > 0 ? Math.max(this.period, Math.round((to - from) / bins)) : this.period;
+    const data = this.readableTimes(from, to, step).map((time) => ({
+      secs: Math.floor(time / SECOND),
+      nanos: (time % SECOND) * 1e6,
+      val: this.value(time),
+      severity: 0,
+      status: 0,
+    }));
+    return [{ meta: {}, data }];
+  }
+}
+
+class InPageWorker implements SampleWorker {
+  onmessage: SampleWorker["onmessage"] = null;
+  onerror: SampleWorker["onerror"] = null;
+  isSilent = false;
+  private readonly jobs = new Map<number, AbortController>();
+
+  constructor(private readonly archive: LiveArchive) {}
+
+  postMessage(message: WorkerRequest): void {
+    if (this.isSilent) {
+      return;
+    }
+    if (message.kind === "cancel") {
+      this.jobs.get(message.job)?.abort();
+      return;
+    }
+    const controller = new AbortController();
+    const { job, url } = message;
+    this.jobs.set(job, controller);
+    loadSamples(url, controller.signal, this.archive.request).then(
+      (samples) => this.reply({ kind: "loaded", job, samples }),
+      (error: unknown) =>
+        this.reply({ kind: "failed", job, failure: error instanceof ArchiverError ? error.failure : "worker" })
+    );
+  }
+
+  terminate(): void {
+    this.isSilent = true;
+  }
+
+  crash(): void {
+    this.isSilent = true;
+    this.onerror?.(new Event("error") as ErrorEvent);
+  }
+
+  private reply(data: WorkerReply): void {
+    this.jobs.delete(data.job);
+    if (!this.isSilent) {
+      this.onmessage?.(new MessageEvent("message", { data }));
+    }
+  }
+}
+
+export const pass = (seconds: number): Promise<unknown> => vi.advanceTimersByTimeAsync(seconds * SECOND);
+
+interface Opening {
+  readonly prepare?: (archive: LiveArchive) => void;
+  readonly minutes?: number;
+}
+
+export async function openLive(names: readonly string[], { prepare, minutes = 10 }: Opening = {}) {
+  const archive = new LiveArchive();
+  prepare?.(archive);
+  const workers: InPageWorker[] = [];
+  const pool = createWorkerPool(4, () => {
+    const worker = new InPageWorker(archive);
+    workers.push(worker);
+    return worker;
+  });
+  const [from, to] = [Date.now() - minutes * 60 * SECOND, Date.now()].map((time) => new Date(time).toJSON());
+  const address = new FakeAddress(`?${names.map((name) => `pv=${name}&`).join("")}from=${from}&to=${to}`);
+  const viewer = createViewer({
+    archiver: createArchiver(archiverAddress("http:"), pool, archive.request),
+    clock: systemClock,
+    address,
+    preferences: new FakePreferences(),
+  });
+  void viewer.open();
+  await pass(0.001);
+  const state = () => viewer.state.get();
+  const held = (name: string) => seriesOf(state(), name).held;
+  const window = () => viewOf(state()).window;
+  return {
+    archive,
+    workers,
+    viewer,
+    address,
+    state,
+    held,
+    window,
+    series: (name: string) => seriesOf(state(), name),
+    secondsBehind: () => (Date.now() - window().end) / SECOND,
+    ageOf: (name: string) => (Date.now() - (held(name)?.samples.times.at(-1) ?? 0)) / SECOND,
+    alerts: () => state().alerts.map(({ title, message }) => `${title}: ${message}`),
+    missing: (name: string) => {
+      const known = new Set(held(name)?.samples.times);
+      const { start, end } = window();
+      return archive.readableTimes(start, end).filter((time) => time >= start && !known.has(time));
+    },
+  };
+}
+
+export async function followLive(names: readonly string[], opening?: Opening) {
+  const app = await openLive(names, opening);
+  app.viewer.toggleAutoScroll();
+  await pass(20);
+  return app;
+}
+
+export const setClocks = (): void => void vi.useFakeTimers({ now: NOW });

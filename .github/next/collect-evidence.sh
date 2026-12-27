@@ -18,7 +18,7 @@ cp -r coverage "$staging/$name/coverage"
 rm -f "$staging/$name/coverage/results.json" "$staging/$name/coverage/coverage-summary.json"
 node scripts/test-summary.mjs coverage/results.json coverage/coverage-summary.json > "$staging/$name/summary.md"
 
-for view in compressed-link search-results tooltip-cursor; do
+for view in plain-link compressed-link-with-options search; do
   cp "evidence/v1.5.2/$view.png" "$target/$view-v1.5.2.png"
   cp "evidence/current/$view.png" "$target/$view-preview.png"
 done

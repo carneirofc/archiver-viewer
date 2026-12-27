@@ -5,6 +5,10 @@ description: Run a preview container, serve the built files, or build an image f
 
 You need network access to the archiver to search and plot. Without it the page opens, but it has no data. [Connect to an archiver](./archiver.mdx) explains what the viewer needs.
 
+## Browsers
+
+The viewer works in Chrome and Edge from version 109, Firefox from 115 and Safari from 16.4. The tests run in the current Chromium and Firefox.
+
 ## Preview container
 
 ```bash
@@ -28,6 +32,8 @@ python3 -m http.server 8080 --directory archiver-viewer-1.6.0-next.N
 ```
 
 Any web server that serves static files works. Opening `index.html` directly from disk does not.
+
+The names of the files in `assets` change with their content, so browsers may keep them. They must ask for `index.html` again each time, or they stay on an old version: send `Cache-Control: no-cache` with it, as the containers do.
 
 ## Build an image from source
 

@@ -1,0 +1,25 @@
+{
+  "scenario": "small",
+  "runs": 3,
+  "processor": "11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
+  "loadAverageBefore": 1.7,
+  "loadAverageAfter": 1.5,
+  "measures": {
+    "load.settled": 230.8,
+    "load.longestFreeze": 118,
+    "load.replyToDrawn": 18.9,
+    "load.replyToSettled": 18.9,
+    "load.cpu": 151.18,
+    "load.heapMB": 11.73,
+    "tooltip.cpu": 4.56,
+    "tooltip.wall": 32.87,
+    "hide.cpu": 12.25,
+    "hide.wall": 47.59,
+    "pan.move.cpu": 10.32,
+    "pan.move.wall": 33.26,
+    "pan.release.cpu": 33.09,
+    "pan.release.wall": 25.6,
+    "zoom.cpu": 47.31,
+    "zoom.wall": 19.1
+  }
+}

@@ -9,7 +9,15 @@ The browser cannot get an answer from the archiver. Check the network and the po
 
 ## A PV is missing from the search results
 
-It may be paused, not scalar, or after the first 500 names. Search for a more exact name.
+It may be after the first 500 names. Search for a more exact name.
+
+## A PV in the search results cannot be selected
+
+It is paused, or it holds more than one value, such as a waveform. The row says which. If it says "Paused or without details", the archiver did not send the details of the PV.
+
+## A PV shows "Not loaded" or "Not updated"
+
+The archiver did not answer, or its answer had no samples. Open **Alerts** at the bottom to see which PV failed, then press **Retry**. [Follow new data](../use/follow-new-data.mdx#when-a-pv-is-not-up-to-date) explains both states.
 
 ## Nothing loads when index.html is opened from disk
 

@@ -14,32 +14,33 @@ pnpm start
 
 Open [127.0.0.1:8080](https://127.0.0.1:8080) with `https` and accept the self-signed certificate. The development server uses the real archiver.
 
-`pnpm run build` builds the site into `build`.
-
-`pnpm start` and `pnpm run build` write the version into `src/components/Footer/index.tsx`. Do not commit that change. Undo it with `git restore src/components/Footer/index.tsx`.
+`pnpm run build` builds the site into `build` with [Vite](https://vite.dev).
 
 ## Project structure
 
-| Path              | Content                                                      |
-| ----------------- | ------------------------------------------------------------ |
-| `src/components`  | React components                                             |
-| `src/controllers` | Actions of the toolbar and the PV list, link loading, export |
-| `src/use-cases`   | Searching, plotting and exporting PVs                        |
-| `src/entities`    | The chart, its time range, history and auto scroll           |
-| `src/data-access` | Requests to the archiver                                     |
-| `src/features`    | Redux state                                                  |
-| `src/utility`     | Links, colours, units and other helpers                      |
-| `src/tests`       | Unit and integration tests                                   |
-| `e2e`             | Browser tests and the fake archiver they use                 |
-| `scripts`         | Release comparison, test server and test summary             |
-| `nginx`           | Web server settings of the `Dockerfile` image                |
-| `.github/next`    | Preview image, release notes and evidence                    |
-| `docs`            | This site, [separate from the viewer](./documentation.mdx)   |
+| Path           | Content                                                                 |
+| -------------- | ----------------------------------------------------------------------- |
+| `src/core`     | Samples in typed arrays, their summary for each zoom level, time ranges |
+| `src/domain`   | Views, undo history, presets, alarms, formats, what to load             |
+| `src/link`     | Reading and writing the address                                         |
+| `src/archiver` | Requests to the archiver and the worker that reads its replies          |
+| `src/chart`    | Drawing on the canvas, and the gestures on it                           |
+| `src/export`   | The Excel file and the worker that builds it                            |
+| `src/app`      | The state of the viewer, loading and search                             |
+| `src/ui`       | React components and styles                                             |
+| `src/tests`    | Unit and integration tests, in folders with the same names              |
+| `e2e`          | Browser tests, the fake archiver they use and the approved pictures     |
+| `bench`        | [Speed measurements](./benchmarks.mdx) and their recorded results       |
+| `scripts`      | Release comparison, test server, test summary and licences              |
+| `nginx`        | Web server settings of the `Dockerfile` image                           |
+| `.github/next` | Preview image, release notes and evidence                               |
+| `docs`         | This site, [separate from the viewer](./documentation.mdx)              |
+
+Each folder of `src` may import only from the ones listed for it in `MODULE_IMPORTS` of [eslint.config.mjs](https://github.com/carneirofc/archiver-viewer-next/blob/next/eslint.config.mjs). `core` imports from none, and only `ui` knows React.
 
 ## Problems
 
-| Problem                                            | Cause and solution                                                                                                                                                                           |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The browser tests stop with `index.html not found` | They test the files in `build`. Run `pnpm run build` first                                                                                                                                   |
-| The browser tests cannot use port 43170            | Choose another one, for example `E2E_PORT=43171 pnpm run e2e`                                                                                                                                |
-| One unit test fails, but passes when run again     | Some tests depend on timing and can fail on a busy computer. Run the file alone, for example `pnpm test Controls` ([issue 49](https://github.com/carneirofc/archiver-viewer-next/issues/49)) |
+| Problem                                            | Cause and solution                                            |
+| -------------------------------------------------- | ------------------------------------------------------------- |
+| The browser tests stop with `index.html not found` | They test the files in `build`. Run `pnpm run build` first    |
+| The browser tests cannot use port 43170            | Choose another one, for example `E2E_PORT=43171 pnpm run e2e` |

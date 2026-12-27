@@ -1,0 +1,620 @@
+[
+  {
+    "reason": "A link with only a start works. v1.5.2 stopped with an error (issue 40).",
+    "differences": [
+      {
+        "where": "link with only a start / 0 open / entries",
+        "was": [],
+        "now": null
+      },
+      {
+        "where": "link with only a start / 0 open / errors",
+        "was": ["Cannot read properties of null (reading 'toString')"],
+        "now": []
+      },
+      {
+        "where": "link with only a start / 0 open / requests / FAKE:Demo-Beam:Stored-Current",
+        "was": null,
+        "now": ["metadata from main", "raw from 2024-03-10T12:00:00.000Z to 2024-03-10T13:00:00.000Z"]
+      },
+      {
+        "where": "link with only a start / 0 open / address / pvs",
+        "was": null,
+        "now": ["FAKE:Demo-Beam:Stored-Current__rgba(0, 0, 128, 1.0)"]
+      },
+      {
+        "where": "link with only a start / 0 open / address / from",
+        "was": null,
+        "now": "2024-03-10T12:00:00.000Z"
+      },
+      {
+        "where": "link with only a start / 0 open / address / to",
+        "was": null,
+        "now": "2024-03-10T13:00:00.000Z"
+      },
+      {
+        "where": "link with only a start / 0 open / address / ref",
+        "was": null,
+        "now": "2024-03-10T15:00:00.000Z"
+      },
+      {
+        "where": "link with only a start / 0 open / entries / order",
+        "was": null,
+        "now": ["FAKE:Demo-Beam:Stored-Current"]
+      },
+      {
+        "where": "link with only a start / 0 open / entries / FAKE:Demo-Beam:Stored-Current / name",
+        "was": null,
+        "now": "FAKE:Demo-Beam:Stored-Current"
+      },
+      {
+        "where": "link with only a start / 0 open / entries / FAKE:Demo-Beam:Stored-Current / unit",
+        "was": null,
+        "now": "mA"
+      },
+      {
+        "where": "link with only a start / 0 open / entries / FAKE:Demo-Beam:Stored-Current / visible",
+        "was": null,
+        "now": true
+      },
+      {
+        "where": "link with only a start / 0 open / entries / FAKE:Demo-Beam:Stored-Current / diff",
+        "was": null,
+        "now": false
+      },
+      {
+        "where": "link with only a start / 0 open / entries / FAKE:Demo-Beam:Stored-Current / optimised",
+        "was": null,
+        "now": false
+      }
+    ]
+  },
+  {
+    "reason": "A PV that cannot be loaded stays in the list, with a Retry button, and in the address. v1.5.2 dropped it.",
+    "differences": [
+      {
+        "where": "variables that cannot be plotted / 0 open / address / pvs",
+        "was": [
+          "FAKE:Demo-Beam:Stored-Current__rgba(0, 0, 128, 1.0)",
+          "FAKE:Toy-Magnet:No-Optimised-Data__rgba(60, 180, 75, 1.0)"
+        ],
+        "now": [
+          "FAKE:Demo-Beam:Stored-Current__rgba(0, 0, 128, 1.0)",
+          "FAKE:Toy-Magnet:Always-Fails__rgba(60, 180, 75, 1.0)",
+          "FAKE:Toy-Magnet:No-Samples__rgba(230, 25, 75, 1.0)",
+          "FAKE:Toy-Magnet:No-Optimised-Data__rgba(0, 0, 0, 1.0)"
+        ]
+      },
+      {
+        "where": "variables that cannot be plotted / 0 open / entries / order",
+        "was": ["FAKE:Demo-Beam:Stored-Current", "FAKE:Toy-Magnet:No-Optimised-Data"],
+        "now": [
+          "FAKE:Demo-Beam:Stored-Current",
+          "FAKE:Toy-Magnet:Always-Fails",
+          "FAKE:Toy-Magnet:No-Samples",
+          "FAKE:Toy-Magnet:No-Optimised-Data"
+        ]
+      },
+      {
+        "where": "variables that cannot be plotted / 0 open / entries / FAKE:Toy-Magnet:Always-Fails / name",
+        "was": null,
+        "now": "FAKE:Toy-Magnet:Always-Fails"
+      },
+      {
+        "where": "variables that cannot be plotted / 0 open / entries / FAKE:Toy-Magnet:Always-Fails / unit",
+        "was": null,
+        "now": ""
+      },
+      {
+        "where": "variables that cannot be plotted / 0 open / entries / FAKE:Toy-Magnet:Always-Fails / visible",
+        "was": null,
+        "now": true
+      },
+      {
+        "where": "variables that cannot be plotted / 0 open / entries / FAKE:Toy-Magnet:Always-Fails / diff",
+        "was": null,
+        "now": false
+      },
+      {
+        "where": "variables that cannot be plotted / 0 open / entries / FAKE:Toy-Magnet:Always-Fails / optimised",
+        "was": null,
+        "now": false
+      },
+      {
+        "where": "variables that cannot be plotted / 0 open / entries / FAKE:Toy-Magnet:No-Samples / name",
+        "was": null,
+        "now": "FAKE:Toy-Magnet:No-Samples"
+      },
+      {
+        "where": "variables that cannot be plotted / 0 open / entries / FAKE:Toy-Magnet:No-Samples / unit",
+        "was": null,
+        "now": ""
+      },
+      {
+        "where": "variables that cannot be plotted / 0 open / entries / FAKE:Toy-Magnet:No-Samples / visible",
+        "was": null,
+        "now": true
+      },
+      {
+        "where": "variables that cannot be plotted / 0 open / entries / FAKE:Toy-Magnet:No-Samples / diff",
+        "was": null,
+        "now": false
+      },
+      {
+        "where": "variables that cannot be plotted / 0 open / entries / FAKE:Toy-Magnet:No-Samples / optimised",
+        "was": null,
+        "now": false
+      }
+    ]
+  },
+  {
+    "reason": "A new period turns on Optimize? only for PVs that expect more than 800 samples (issue 16). The others keep every sample. The missing part is requested, and again what was less than an hour old when it was loaded.",
+    "differences": [
+      {
+        "where": "custom interval / 1 25 minutes / requests / FAKE:Demo-Beam:Stored-Current",
+        "was": [
+          "optimized_800 from 2024-03-10T13:45:00.000Z to 2024-03-10T14:10:00.000Z",
+          "optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"
+        ],
+        "now": [
+          "raw from 2024-03-10T13:45:00.000Z to 2024-03-10T14:00:00.000Z",
+          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z",
+          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"
+        ]
+      },
+      {
+        "where": "custom interval / 1 25 minutes / requests / FAKE:Toy-Vacuum:Pressure-Value",
+        "was": [
+          "optimized_800 from 2024-03-10T13:45:00.000Z to 2024-03-10T14:10:00.000Z",
+          "optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"
+        ],
+        "now": [
+          "raw from 2024-03-10T13:45:00.000Z to 2024-03-10T14:00:00.000Z",
+          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z",
+          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"
+        ]
+      },
+      {
+        "where": "custom interval / 1 25 minutes / address / pvs",
+        "was": [
+          "optimized_800(FAKE:Demo-Beam:Stored-Current)__rgba(0, 0, 128, 1.0)",
+          "optimized_800(FAKE:Toy-Vacuum:Pressure-Value)__rgba(60, 180, 75, 1.0)"
+        ],
+        "now": [
+          "FAKE:Demo-Beam:Stored-Current__rgba(0, 0, 128, 1.0)",
+          "FAKE:Toy-Vacuum:Pressure-Value__rgba(60, 180, 75, 1.0)"
+        ]
+      },
+      {
+        "where": "custom interval / 1 25 minutes / entries / FAKE:Demo-Beam:Stored-Current / optimised",
+        "was": true,
+        "now": false
+      },
+      {
+        "where": "custom interval / 1 25 minutes / entries / FAKE:Demo-Beam:Stored-Current / bins",
+        "was": "800",
+        "now": null
+      },
+      {
+        "where": "custom interval / 1 25 minutes / entries / FAKE:Toy-Vacuum:Pressure-Value / optimised",
+        "was": true,
+        "now": false
+      },
+      {
+        "where": "custom interval / 1 25 minutes / entries / FAKE:Toy-Vacuum:Pressure-Value / bins",
+        "was": "800",
+        "now": null
+      },
+      {
+        "where": "custom interval / 1 25 minutes / alerts",
+        "was": [
+          "Data is being optimized: In order to reduce the data amount retrieved from server, an optimization is used. Each point corresponds to an average calculated over its neighborhood."
+        ],
+        "now": []
+      },
+      {
+        "where": "pan and undo / 2 undo / requests / FAKE:Demo-Beam:Stored-Current",
+        "was": ["optimized_800 from 2024-03-10T13:58:00.000Z to 2024-03-10T14:08:00.000Z"],
+        "now": null
+      },
+      {
+        "where": "pan and undo / 2 undo / requests / FAKE:Toy-Vacuum:Pressure-Value",
+        "was": ["optimized_800 from 2024-03-10T13:58:00.000Z to 2024-03-10T14:08:00.000Z"],
+        "now": null
+      },
+      {
+        "where": "pan and undo / 2 undo / address / pvs",
+        "was": [
+          "optimized_800(FAKE:Demo-Beam:Stored-Current)__rgba(0, 0, 128, 1.0)",
+          "optimized_800(FAKE:Toy-Vacuum:Pressure-Value)__rgba(60, 180, 75, 1.0)"
+        ],
+        "now": [
+          "FAKE:Demo-Beam:Stored-Current__rgba(0, 0, 128, 1.0)",
+          "FAKE:Toy-Vacuum:Pressure-Value__rgba(60, 180, 75, 1.0)"
+        ]
+      },
+      {
+        "where": "pan and undo / 2 undo / entries / FAKE:Demo-Beam:Stored-Current / optimised",
+        "was": true,
+        "now": false
+      },
+      {
+        "where": "pan and undo / 2 undo / entries / FAKE:Demo-Beam:Stored-Current / bins",
+        "was": "800",
+        "now": null
+      },
+      {
+        "where": "pan and undo / 2 undo / entries / FAKE:Toy-Vacuum:Pressure-Value / optimised",
+        "was": true,
+        "now": false
+      },
+      {
+        "where": "pan and undo / 2 undo / entries / FAKE:Toy-Vacuum:Pressure-Value / bins",
+        "was": "800",
+        "now": null
+      },
+      {
+        "where": "pan and undo / 2 undo / alerts",
+        "was": [
+          "Data is being optimized: In order to reduce the data amount retrieved from server, an optimization is used. Each point corresponds to an average calculated over its neighborhood."
+        ],
+        "now": []
+      },
+      {
+        "where": "presets that keep the start / 2 30m / requests / FAKE:Demo-Beam:Stored-Current",
+        "was": ["optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T14:30:00.000Z"],
+        "now": ["raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:30:00.000Z"]
+      },
+      {
+        "where": "presets that keep the start / 2 30m / requests / FAKE:Toy-Vacuum:Pressure-Value",
+        "was": ["optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T14:30:00.000Z"],
+        "now": ["raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:30:00.000Z"]
+      },
+      {
+        "where": "presets that keep the start / 2 30m / address / pvs",
+        "was": [
+          "optimized_800(FAKE:Demo-Beam:Stored-Current)__rgba(0, 0, 128, 1.0)",
+          "optimized_800(FAKE:Toy-Vacuum:Pressure-Value)__rgba(60, 180, 75, 1.0)"
+        ],
+        "now": [
+          "FAKE:Demo-Beam:Stored-Current__rgba(0, 0, 128, 1.0)",
+          "FAKE:Toy-Vacuum:Pressure-Value__rgba(60, 180, 75, 1.0)"
+        ]
+      },
+      {
+        "where": "presets that keep the start / 2 30m / entries / FAKE:Demo-Beam:Stored-Current / optimised",
+        "was": true,
+        "now": false
+      },
+      {
+        "where": "presets that keep the start / 2 30m / entries / FAKE:Demo-Beam:Stored-Current / bins",
+        "was": "800",
+        "now": null
+      },
+      {
+        "where": "presets that keep the start / 2 30m / entries / FAKE:Toy-Vacuum:Pressure-Value / optimised",
+        "was": true,
+        "now": false
+      },
+      {
+        "where": "presets that keep the start / 2 30m / entries / FAKE:Toy-Vacuum:Pressure-Value / bins",
+        "was": "800",
+        "now": null
+      },
+      {
+        "where": "presets that keep the start / 2 30m / alerts",
+        "was": [
+          "Data is being optimized: In order to reduce the data amount retrieved from server, an optimization is used. Each point corresponds to an average calculated over its neighborhood."
+        ],
+        "now": []
+      },
+      {
+        "where": "presets that keep the start / 3 2h ends in the future / requests / FAKE:Demo-Beam:Stored-Current",
+        "was": ["optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T15:00:00.000Z"],
+        "now": ["raw from 2024-03-10T14:00:00.000Z to 2024-03-10T15:00:00.000Z"]
+      },
+      {
+        "where": "presets that keep the start / 3 2h ends in the future / requests / FAKE:Toy-Vacuum:Pressure-Value",
+        "was": ["optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T15:00:00.000Z"],
+        "now": ["raw from 2024-03-10T14:00:00.000Z to 2024-03-10T15:00:00.000Z"]
+      },
+      {
+        "where": "presets that keep the start / 3 2h ends in the future / address / pvs",
+        "was": [
+          "optimized_800(FAKE:Demo-Beam:Stored-Current)__rgba(0, 0, 128, 1.0)",
+          "optimized_800(FAKE:Toy-Vacuum:Pressure-Value)__rgba(60, 180, 75, 1.0)"
+        ],
+        "now": [
+          "FAKE:Demo-Beam:Stored-Current__rgba(0, 0, 128, 1.0)",
+          "FAKE:Toy-Vacuum:Pressure-Value__rgba(60, 180, 75, 1.0)"
+        ]
+      },
+      {
+        "where": "presets that keep the start / 3 2h ends in the future / entries / FAKE:Demo-Beam:Stored-Current / optimised",
+        "was": true,
+        "now": false
+      },
+      {
+        "where": "presets that keep the start / 3 2h ends in the future / entries / FAKE:Demo-Beam:Stored-Current / bins",
+        "was": "800",
+        "now": null
+      },
+      {
+        "where": "presets that keep the start / 3 2h ends in the future / entries / FAKE:Toy-Vacuum:Pressure-Value / optimised",
+        "was": true,
+        "now": false
+      },
+      {
+        "where": "presets that keep the start / 3 2h ends in the future / entries / FAKE:Toy-Vacuum:Pressure-Value / bins",
+        "was": "800",
+        "now": null
+      },
+      {
+        "where": "presets that keep the start / 3 2h ends in the future / alerts",
+        "was": [
+          "Data is being optimized: In order to reduce the data amount retrieved from server, an optimization is used. Each point corresponds to an average calculated over its neighborhood."
+        ],
+        "now": []
+      },
+      {
+        "where": "presets / 1 1h / requests / FAKE:Demo-Beam:Stored-Current",
+        "was": ["optimized_800 from 2024-03-10T13:10:00.000Z to 2024-03-10T14:10:00.000Z"],
+        "now": [
+          "raw from 2024-03-10T13:10:00.000Z to 2024-03-10T14:00:00.000Z",
+          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"
+        ]
+      },
+      {
+        "where": "presets / 1 1h / requests / FAKE:Toy-Vacuum:Pressure-Value",
+        "was": ["optimized_800 from 2024-03-10T13:10:00.000Z to 2024-03-10T14:10:00.000Z"],
+        "now": [
+          "raw from 2024-03-10T13:10:00.000Z to 2024-03-10T14:00:00.000Z",
+          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"
+        ]
+      },
+      {
+        "where": "presets / 1 1h / address / pvs",
+        "was": [
+          "optimized_800(FAKE:Demo-Beam:Stored-Current)__rgba(0, 0, 128, 1.0)",
+          "optimized_800(FAKE:Toy-Vacuum:Pressure-Value)__rgba(60, 180, 75, 1.0)"
+        ],
+        "now": [
+          "FAKE:Demo-Beam:Stored-Current__rgba(0, 0, 128, 1.0)",
+          "FAKE:Toy-Vacuum:Pressure-Value__rgba(60, 180, 75, 1.0)"
+        ]
+      },
+      {
+        "where": "presets / 1 1h / entries / FAKE:Demo-Beam:Stored-Current / optimised",
+        "was": true,
+        "now": false
+      },
+      {
+        "where": "presets / 1 1h / entries / FAKE:Demo-Beam:Stored-Current / bins",
+        "was": "800",
+        "now": null
+      },
+      {
+        "where": "presets / 1 1h / entries / FAKE:Toy-Vacuum:Pressure-Value / optimised",
+        "was": true,
+        "now": false
+      },
+      {
+        "where": "presets / 1 1h / entries / FAKE:Toy-Vacuum:Pressure-Value / bins",
+        "was": "800",
+        "now": null
+      },
+      {
+        "where": "presets / 1 1h / alerts",
+        "was": [
+          "Data is being optimized: In order to reduce the data amount retrieved from server, an optimization is used. Each point corresponds to an average calculated over its neighborhood."
+        ],
+        "now": []
+      },
+      {
+        "where": "zoom, undo and redo / 1 zoom / requests / FAKE:Demo-Beam:Stored-Current",
+        "was": ["optimized_800 from 2024-03-10T14:03:00.000Z to 2024-03-10T14:08:00.000Z"],
+        "now": null
+      },
+      {
+        "where": "zoom, undo and redo / 1 zoom / requests / FAKE:Toy-Vacuum:Pressure-Value",
+        "was": ["optimized_800 from 2024-03-10T14:03:00.000Z to 2024-03-10T14:08:00.000Z"],
+        "now": null
+      },
+      {
+        "where": "zoom, undo and redo / 1 zoom / address / pvs",
+        "was": [
+          "optimized_800(FAKE:Demo-Beam:Stored-Current)__rgba(0, 0, 128, 1.0)",
+          "optimized_800(FAKE:Toy-Vacuum:Pressure-Value)__rgba(60, 180, 75, 1.0)"
+        ],
+        "now": [
+          "FAKE:Demo-Beam:Stored-Current__rgba(0, 0, 128, 1.0)",
+          "FAKE:Toy-Vacuum:Pressure-Value__rgba(60, 180, 75, 1.0)"
+        ]
+      },
+      {
+        "where": "zoom, undo and redo / 1 zoom / entries / FAKE:Demo-Beam:Stored-Current / optimised",
+        "was": true,
+        "now": false
+      },
+      {
+        "where": "zoom, undo and redo / 1 zoom / entries / FAKE:Demo-Beam:Stored-Current / bins",
+        "was": "800",
+        "now": null
+      },
+      {
+        "where": "zoom, undo and redo / 1 zoom / entries / FAKE:Toy-Vacuum:Pressure-Value / optimised",
+        "was": true,
+        "now": false
+      },
+      {
+        "where": "zoom, undo and redo / 1 zoom / entries / FAKE:Toy-Vacuum:Pressure-Value / bins",
+        "was": "800",
+        "now": null
+      },
+      {
+        "where": "zoom, undo and redo / 1 zoom / alerts",
+        "was": [
+          "Data is being optimized: In order to reduce the data amount retrieved from server, an optimization is used. Each point corresponds to an average calculated over its neighborhood."
+        ],
+        "now": []
+      },
+      {
+        "where": "zoom, undo and redo / 2 undo / requests / FAKE:Demo-Beam:Stored-Current",
+        "was": ["optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"],
+        "now": null
+      },
+      {
+        "where": "zoom, undo and redo / 2 undo / requests / FAKE:Toy-Vacuum:Pressure-Value",
+        "was": ["optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"],
+        "now": null
+      },
+      {
+        "where": "zoom, undo and redo / 2 undo / address / pvs",
+        "was": [
+          "optimized_800(FAKE:Demo-Beam:Stored-Current)__rgba(0, 0, 128, 1.0)",
+          "optimized_800(FAKE:Toy-Vacuum:Pressure-Value)__rgba(60, 180, 75, 1.0)"
+        ],
+        "now": [
+          "FAKE:Demo-Beam:Stored-Current__rgba(0, 0, 128, 1.0)",
+          "FAKE:Toy-Vacuum:Pressure-Value__rgba(60, 180, 75, 1.0)"
+        ]
+      },
+      {
+        "where": "zoom, undo and redo / 2 undo / entries / FAKE:Demo-Beam:Stored-Current / optimised",
+        "was": true,
+        "now": false
+      },
+      {
+        "where": "zoom, undo and redo / 2 undo / entries / FAKE:Demo-Beam:Stored-Current / bins",
+        "was": "800",
+        "now": null
+      },
+      {
+        "where": "zoom, undo and redo / 2 undo / entries / FAKE:Toy-Vacuum:Pressure-Value / optimised",
+        "was": true,
+        "now": false
+      },
+      {
+        "where": "zoom, undo and redo / 2 undo / entries / FAKE:Toy-Vacuum:Pressure-Value / bins",
+        "was": "800",
+        "now": null
+      },
+      {
+        "where": "zoom, undo and redo / 2 undo / alerts",
+        "was": [
+          "Data is being optimized: In order to reduce the data amount retrieved from server, an optimization is used. Each point corresponds to an average calculated over its neighborhood."
+        ],
+        "now": []
+      },
+      {
+        "where": "zoom, undo and redo / 3 redo / address / pvs",
+        "was": [
+          "optimized_800(FAKE:Demo-Beam:Stored-Current)__rgba(0, 0, 128, 1.0)",
+          "optimized_800(FAKE:Toy-Vacuum:Pressure-Value)__rgba(60, 180, 75, 1.0)"
+        ],
+        "now": [
+          "FAKE:Demo-Beam:Stored-Current__rgba(0, 0, 128, 1.0)",
+          "FAKE:Toy-Vacuum:Pressure-Value__rgba(60, 180, 75, 1.0)"
+        ]
+      },
+      {
+        "where": "zoom, undo and redo / 3 redo / entries / FAKE:Demo-Beam:Stored-Current / optimised",
+        "was": true,
+        "now": false
+      },
+      {
+        "where": "zoom, undo and redo / 3 redo / entries / FAKE:Demo-Beam:Stored-Current / bins",
+        "was": "800",
+        "now": null
+      },
+      {
+        "where": "zoom, undo and redo / 3 redo / entries / FAKE:Toy-Vacuum:Pressure-Value / optimised",
+        "was": true,
+        "now": false
+      },
+      {
+        "where": "zoom, undo and redo / 3 redo / entries / FAKE:Toy-Vacuum:Pressure-Value / bins",
+        "was": "800",
+        "now": null
+      },
+      {
+        "where": "zoom, undo and redo / 3 redo / alerts",
+        "was": [
+          "Data is being optimized: In order to reduce the data amount retrieved from server, an optimization is used. Each point corresponds to an average calculated over its neighborhood."
+        ],
+        "now": []
+      }
+    ]
+  },
+  {
+    "reason": "Undo of a pan and redo of a zoom return to the right period, in the address and in the data.",
+    "differences": [
+      {
+        "where": "pan and undo / 2 undo / address / from",
+        "was": "2024-03-10T13:58:00.000Z",
+        "now": "2024-03-10T14:00:00.000Z"
+      },
+      {
+        "where": "pan and undo / 2 undo / address / to",
+        "was": "2024-03-10T14:08:00.000Z",
+        "now": "2024-03-10T14:10:00.000Z"
+      },
+      {
+        "where": "pan and undo / 2 undo / range",
+        "was": "10/03/2024, 10:58:00 to 10/03/2024, 11:08:00",
+        "now": "10/03/2024, 11:00:00 to 10/03/2024, 11:10:00"
+      },
+      {
+        "where": "zoom, undo and redo / 3 redo / address / from",
+        "was": "2024-03-10T14:00:00.000Z",
+        "now": "2024-03-10T14:03:00.000Z"
+      },
+      {
+        "where": "zoom, undo and redo / 3 redo / address / to",
+        "was": "2024-03-10T14:10:00.000Z",
+        "now": "2024-03-10T14:08:00.000Z"
+      }
+    ]
+  },
+  {
+    "reason": "Undo puts a removed PV back in its old place.",
+    "differences": [
+      {
+        "where": "options of a variable / 6 undo / address / pvs",
+        "was": [
+          "FAKE:Toy-Vacuum:Pressure-Value__rgba(60, 180, 75, 1.0)",
+          "FAKE:Demo-Beam:Stored-Current_diff__rgba(0, 0, 128, 1.0)"
+        ],
+        "now": [
+          "FAKE:Demo-Beam:Stored-Current_diff__rgba(0, 0, 128, 1.0)",
+          "FAKE:Toy-Vacuum:Pressure-Value__rgba(60, 180, 75, 1.0)"
+        ]
+      },
+      {
+        "where": "options of a variable / 6 undo / entries / order",
+        "was": ["FAKE:Toy-Vacuum:Pressure-Value", "FAKE:Demo-Beam:Stored-Current"],
+        "now": ["FAKE:Demo-Beam:Stored-Current", "FAKE:Toy-Vacuum:Pressure-Value"]
+      }
+    ]
+  },
+  {
+    "reason": "The notice about Diff? appears when Diff? is turned on, and is not repeated later.",
+    "differences": [
+      {
+        "where": "compressed link with options / 1 samples of the difference / alerts",
+        "was": [
+          "Data is being differenciated: In order to reduce show the difference of the data from a value in a certain time point, a differentiation is used. Each point corresponds to the real value subtracted the comparison value.",
+          "Data is being optimized: In order to reduce the data amount retrieved from server, an optimization is used. Each point corresponds to an average calculated over its neighborhood."
+        ],
+        "now": []
+      },
+      {
+        "where": "options of a variable / 6 undo / alerts",
+        "was": [
+          "Data is being differenciated: In order to reduce show the difference of the data from a value in a certain time point, a differentiation is used. Each point corresponds to the real value subtracted the comparison value."
+        ],
+        "now": []
+      }
+    ]
+  }
+]

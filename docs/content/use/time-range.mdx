@@ -1,38 +1,27 @@
 ---
 title: Choose the time range
-description: Set the period on the chart, move through time, zoom, and follow new data.
+description: Set the period on the chart, move through time and zoom.
 ---
 
-The viewer opens with the last 10 minutes, although it highlights `30m`. Times are in the time zone of the browser. The date fields, and the period next to the buttons, show the day before the month.
+The viewer opens with the last 10 minutes. Times are in the time zone of the browser, with the day before the month.
 
 ## Set the window
 
 - **Presets**, from `1Y` to `30s`, set the length of the window.
-- **Interval** sets any other length. Press Enter to apply a number; a new unit applies at once.
-- **The date field** sets one side of the window. The list beside it chooses which side, **End** or **Start**, and presets keep that side fixed.
-- **Backward** and **Forward** move by one window. **Now** moves the end to the present. After **Now** or **Auto scroll**, presets keep the end fixed, even if the list still shows **Start**.
+- **Interval** sets any other length, one second at least. Press Enter to apply a number; a new unit applies at once.
+- **Start** and **End** move the window to a date, and keep its length. Write the date as `10/03/2024 14:00:00` and press Enter. Seconds can be left out.
+- **Fixed**, beside **Start** and **End**, chooses the side that presets and **Interval** keep in place. A new date also fixes its own side.
+- **Backward** and **Forward** move by one window. **Now** moves the end to the present, and fixes the end.
 
-Changing the length turns on **Optimize?** for every PV, even when it is not needed ([issue 16](https://github.com/carneirofc/archiver-viewer-next/issues/16)). Clear it on a PV to get raw data.
+A link can open a window of any length. **Backward**, **Forward**, **Now** and a new date then change it to the longest preset that fits in it: 45 minutes become 30.
+
+The window cannot go past the present. For an exact period, set its length first, then **Start** or **End**.
+
+A new length turns on **Optimize?** for the PVs that expect more than 800 samples in it. Clear it on a PV to get raw data.
 
 ## Pan and zoom
 
-- **Pan:** drag the chart sideways. The window cannot go past the present.
-- **Zoom:** press **Zoom**, then drag across the period you want. Zoom turns off after each use.
+- **Pan:** drag the chart sideways.
+- **Zoom:** press **Zoom**, then drag across the period you want. The shortest selection is one second. Zoom turns off after each use, or with Escape.
 
-<Recording
-  name="zoom-and-pan"
-  label="Recording without sound: Zoom is pressed and a period is selected on the chart, which then shows only that period. Dragging the chart moves it to an earlier time."
-/>
-
-The result of a zoom is often shorter than the selection, because the viewer uses the longest preset that fits in it. With **End** selected, dragging from 11:03 to 11:05 shows 11:04 to 11:05 ([issue 47](https://github.com/carneirofc/archiver-viewer-next/issues/47)). Use the date field and **Interval** for an exact range.
-
-## Follow new data
-
-**Auto scroll**, the car icon, moves the window to the present every 5 seconds.
-
-<Recording
-  name="auto-scroll"
-  label="Recording without sound: with Auto scroll on, a window of one minute moves forward every 5 seconds and new data appears on the right."
-/>
-
-While it is on, zoom, export, undo, redo, **Backward**, **Now**, **Forward** and dragging the chart do not work. A preset of `1h` or longer turns it off, and so does an interval shorter than 30 seconds.
+[Follow new data](./follow-new-data.mdx) explains how to keep the window at the present.

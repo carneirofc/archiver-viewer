@@ -6,6 +6,34 @@ import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+const MODULE_IMPORTS = {
+  core: [],
+  domain: ["core"],
+  link: ["core", "domain"],
+  archiver: ["core", "domain"],
+  export: ["core", "domain"],
+  chart: ["core", "domain"],
+  app: ["archiver", "chart", "core", "domain", "export", "link"],
+  ui: ["app", "chart", "core", "domain"],
+};
+
+const moduleBoundaries = Object.entries(MODULE_IMPORTS).map(([name, allowed]) => ({
+  files: [`src/${name}/**`],
+  rules: {
+    "no-restricted-imports": [
+      "error",
+      {
+        patterns: [
+          {
+            regex: `^\\.\\./(?!(${[name, ...allowed].join("|")})/)`,
+            message: `src/${name} may import only from ${["itself", ...allowed.map((other) => `src/${other}`)].join(", ")}.`,
+          },
+        ],
+      },
+    ],
+  },
+}));
+
 export default defineConfig(
   globalIgnores(["build", "coverage", "dist", "docs", "evidence", "playwright-report", "test-results"]),
   {
@@ -30,7 +58,7 @@ export default defineConfig(
     languageOptions: { globals: globals.node },
   },
   {
-    files: ["**/*.{ts,tsx}"],
+    files: ["**/*.{ts,tsx,mts}"],
     extends: [tseslint.configs.recommendedTypeChecked],
     languageOptions: {
       parserOptions: {
@@ -41,7 +69,7 @@ export default defineConfig(
   },
   {
     files: ["src/**/*.{ts,tsx}"],
-    extends: [react.configs.flat.recommended],
+    extends: [react.configs.flat.recommended, react.configs.flat["jsx-runtime"]],
     plugins: { "react-hooks": reactHooks },
     settings: { react: { version: "detect" } },
     rules: {
@@ -50,9 +78,6 @@ export default defineConfig(
       "react-hooks/rules-of-hooks": "error",
     },
   },
-  {
-    files: ["src/tests/**"],
-    rules: { "@typescript-eslint/no-require-imports": "off" },
-  },
+  ...moduleBoundaries,
   prettier
 );
