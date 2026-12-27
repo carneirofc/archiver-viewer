@@ -12,7 +12,7 @@ const AUTO_SCROLL_MILLISECONDS = 11_000;
 const named = (name: string, { cpu, wall }: Cost): Measures => ({ [`${name}.cpu`]: cpu, [`${name}.wall`]: wall });
 
 const chartArea = async (session: Session) => {
-  const box = await session.page.locator("#canvas").boundingBox();
+  const box = await session.page.locator("#canvas, .trace-layer").boundingBox();
   if (box === null) {
     throw new Error("The chart is not visible");
   }
@@ -22,7 +22,14 @@ const chartArea = async (session: Session) => {
   };
 };
 
-const toolbarButton = (session: Session, title: string) => session.page.getByRole("img", { name: title, exact: true });
+const toolbarButton = ({ page }: Session, name: string) =>
+  page.getByRole("img", { name, exact: true }).or(page.getByRole("button", { name, exact: true }));
+
+const firstVariableButton = ({ page }: Session, name: string) =>
+  page
+    .getByTitle(name, { exact: true })
+    .or(page.getByRole("button", { name: `${name}, ` }))
+    .first();
 
 async function measureLoad(session: Session, server: BenchServer, dataset: Dataset): Promise<Measures> {
   await session.open(dataset);
@@ -79,7 +86,7 @@ async function measureZoom(session: Session): Promise<Measures> {
 }
 
 async function measureVisibility(session: Session): Promise<Measures> {
-  const toggle = session.page.getByTitle("Dataset visibility").first();
+  const toggle = firstVariableButton(session, "Dataset visibility");
   const hideAndShow = await session.measureSteps(2, STEP_BUDGET, async () => {
     await toggle.click();
     await session.nextFrame();
@@ -107,8 +114,8 @@ async function measureSamplesTable(session: Session): Promise<Measures> {
   return named(
     "table",
     await session.measureUntilSettled(async () => {
-      await session.page.getByTitle("View Data").first().click();
-      await session.page.locator("tbody tr").first().waitFor();
+      await firstVariableButton(session, "View Data").click();
+      await session.page.getByText("NO_ALARM").first().waitFor();
     })
   );
 }

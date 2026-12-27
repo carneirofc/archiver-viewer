@@ -94,7 +94,8 @@ export class Session {
     const cpuBefore = await this.mainThreadMilliseconds();
     const start = await this.page.evaluate(() => performance.now());
     await action();
-    const end = await this.settled();
+    const answeredAt = await this.page.evaluate(() => performance.now());
+    const end = Math.max(answeredAt, await this.settled());
     return { cpu: (await this.mainThreadMilliseconds()) - cpuBefore, wall: Math.max(0, end - start) };
   }
 
