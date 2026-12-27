@@ -127,3 +127,20 @@ export const renameVariable = (view: View, name: string, reported: string): View
   ...view,
   variables: view.variables.map((variable) => (variable.name === name ? { ...variable, name: reported } : variable)),
 });
+
+export function namesToLoad(before: View, after: View): readonly string[] {
+  const known = new Map(before.variables.map((variable) => [variable.name, variable]));
+  const isElsewhere = before.window !== after.window;
+  return after.variables
+    .filter(({ name, optimized, bins, difference }) => {
+      const old = known.get(name);
+      return (
+        isElsewhere ||
+        old?.optimized !== optimized ||
+        old.difference !== difference ||
+        (optimized && old.bins !== bins) ||
+        (difference && before.reference !== after.reference)
+      );
+    })
+    .map(({ name }) => name);
+}

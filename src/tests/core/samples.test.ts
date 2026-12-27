@@ -6,6 +6,7 @@ import {
   heldIndexAt,
   joinSamples,
   NO_SAMPLES,
+  replaceSamplesFrom,
   sampleAt,
   samplesWithin,
   sliceSamples,
@@ -99,5 +100,38 @@ describe("joining", () => {
     expect(joinSamples(NO_SAMPLES, samples)).toBe(samples);
     expect(joinSamples(samples, NO_SAMPLES)).toBe(samples);
     expect(joinSamples(samples, samples)).toBe(samples);
+  });
+});
+
+describe("a reply that repeats the end", () => {
+  const held = samplesOf([1, 10], [5, 50], [9, 90]);
+
+  test("it replaces what was held from there on", () => {
+    const joined = replaceSamplesFrom(held, 5, samplesOf([1, 10], [6, 60], [9, "off"], [12, 120, 2]));
+    expect(Array.from(joined.times)).toEqual([1, 6, 9, 12]);
+    expect(Array.from(joined.severities)).toEqual([0, 0, 0, 2]);
+    expect([sampleAt(joined, 1).value, sampleAt(joined, 2).value]).toEqual([60, "off"]);
+  });
+
+  test("a sample before that time which was not known is added", () => {
+    expect(Array.from(replaceSamplesFrom(held, 9, samplesOf([8, 80], [9, 90])).times)).toEqual([1, 5, 8, 9]);
+  });
+
+  test("two samples of the same millisecond are kept", () => {
+    const joined = replaceSamplesFrom(held, 9, samplesOf([9, 90], [9, 91]));
+    expect(Array.from(joined.values)).toEqual([10, 50, 90, 91]);
+  });
+
+  test("the same samples again change nothing", () => {
+    expect(replaceSamplesFrom(held, 5, samplesOf([5, 50], [9, 90]))).toBe(held);
+    expect(replaceSamplesFrom(held, 5, samplesOf())).toBe(held);
+    const text = samplesOf([1, 1], [5, "on"]);
+    expect(replaceSamplesFrom(text, 5, samplesOf([5, "on"]))).toBe(text);
+    expect(replaceSamplesFrom(text, 5, samplesOf([5, "off"]))).not.toBe(text);
+  });
+
+  test("a held sample that the reply no longer has disappears with its text", () => {
+    const joined = replaceSamplesFrom(samplesOf([1, 1], [5, "off"], [9, 9]), 4, samplesOf([1, 1], [9, 9]));
+    expect([Array.from(joined.times), joined.specials.size]).toEqual([[1, 9], 0]);
   });
 });

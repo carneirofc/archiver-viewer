@@ -74,7 +74,7 @@ export function Plot({ scene }: { readonly scene: ChartScene }) {
         onLayout: (layout, scales) => plotLayout.set(() => ({ layout, scales })),
         onCursor: (point) => cursor.set(() => point),
         onPanning: (milliseconds) => {
-          viewer.stopAutoScroll();
+          viewer.leavePresent();
           panned.set(() => milliseconds);
         },
         onPanned: (milliseconds) => {

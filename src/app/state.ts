@@ -20,9 +20,12 @@ export interface HeldSamples extends Holding {
   readonly offset: number;
 }
 
+type Updates = "current" | "loading" | "late" | "failed";
+
 export interface Series {
   readonly metadata: VariableMetadata | null;
   readonly status: "loading" | "plotted" | "failed";
+  readonly updates: Updates;
   readonly held: HeldSamples | null;
 }
 
@@ -37,7 +40,7 @@ export interface ViewerState {
   readonly hasSeparateAxes: boolean;
 }
 
-export const NEW_SERIES: Series = { metadata: null, status: "loading", held: null };
+export const NEW_SERIES: Series = { metadata: null, status: "loading", updates: "current", held: null };
 
 export const openingState = (view: View, isSingleTooltip: boolean): ViewerState => ({
   history: startHistory(view),
