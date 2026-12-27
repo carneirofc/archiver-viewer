@@ -153,24 +153,24 @@
       {
         "where": "custom interval / 1 25 minutes / requests / FAKE:Demo-Beam:Stored-Current",
         "was": [
-          "optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z",
-          "optimized_800 from 2024-03-10T13:45:00.000Z to 2024-03-10T14:10:00.000Z"
+          "optimized_800 from 2024-03-10T13:45:00.000Z to 2024-03-10T14:10:00.000Z",
+          "optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"
         ],
         "now": [
-          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z",
           "raw from 2024-03-10T13:45:00.000Z to 2024-03-10T14:00:00.000Z",
+          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z",
           "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"
         ]
       },
       {
         "where": "custom interval / 1 25 minutes / requests / FAKE:Toy-Vacuum:Pressure-Value",
         "was": [
-          "optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z",
-          "optimized_800 from 2024-03-10T13:45:00.000Z to 2024-03-10T14:10:00.000Z"
+          "optimized_800 from 2024-03-10T13:45:00.000Z to 2024-03-10T14:10:00.000Z",
+          "optimized_800 from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"
         ],
         "now": [
-          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z",
           "raw from 2024-03-10T13:45:00.000Z to 2024-03-10T14:00:00.000Z",
+          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z",
           "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"
         ]
       },
@@ -360,16 +360,16 @@
         "where": "presets / 1 1h / requests / FAKE:Demo-Beam:Stored-Current",
         "was": ["optimized_800 from 2024-03-10T13:10:00.000Z to 2024-03-10T14:10:00.000Z"],
         "now": [
-          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z",
-          "raw from 2024-03-10T13:10:00.000Z to 2024-03-10T14:00:00.000Z"
+          "raw from 2024-03-10T13:10:00.000Z to 2024-03-10T14:00:00.000Z",
+          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"
         ]
       },
       {
         "where": "presets / 1 1h / requests / FAKE:Toy-Vacuum:Pressure-Value",
         "was": ["optimized_800 from 2024-03-10T13:10:00.000Z to 2024-03-10T14:10:00.000Z"],
         "now": [
-          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z",
-          "raw from 2024-03-10T13:10:00.000Z to 2024-03-10T14:00:00.000Z"
+          "raw from 2024-03-10T13:10:00.000Z to 2024-03-10T14:00:00.000Z",
+          "raw from 2024-03-10T14:00:00.000Z to 2024-03-10T14:10:00.000Z"
         ]
       },
       {
