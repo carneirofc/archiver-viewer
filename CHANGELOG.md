@@ -71,6 +71,7 @@ Changes since 1.5.2.
 - Undo and redo work for every step, also after a pan.
 - The Back and Forward buttons of the browser show the address they go to, without reloading the page. This ends **Auto scroll** with a message, and **Undo** takes it back.
 - A PV that fails to load stays in the list and in the address.
+- A new PV no longer gets a colour that was chosen by hand for another PV.
 - A link with only a start or only an end opens.
 - The window of a link keeps its length when it is moved. Before, a link to 90 minutes became one hour with **Backward**, **Now**, **Forward**, new dates or **Auto scroll**.
 - An export that cannot be written shows an alert that says why.

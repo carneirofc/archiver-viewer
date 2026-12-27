@@ -73,6 +73,12 @@ describe("variables", () => {
     expect(view.variables.map(({ color }) => color)).toEqual([GREEN, NAVY]);
   });
 
+  test("a palette colour chosen by hand is not repeated", () => {
+    const chosen = changeVariable(addVariables(openingView(NOW), [newVariable("A")]), "A", { color: "#3cb44b" });
+    const view = addVariables(chosen, [newVariable("B"), newVariable("C")]);
+    expect(view.variables.map(({ color }) => color)).toEqual(["#3cb44b", NAVY, "rgba(230, 25, 75, 1.0)"]);
+  });
+
   test("a repeated name is added once", () => {
     const once = addVariables(openingView(NOW), [newVariable("A"), newVariable("A")]);
     expect(once.variables).toHaveLength(1);

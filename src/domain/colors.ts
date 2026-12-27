@@ -1,3 +1,5 @@
+import { parseColor, toHex } from "../core/color";
+
 const PALETTE: readonly string[] = [
   "rgba(0, 0, 128, 1.0)",
   "rgba(60, 180, 75, 1.0)",
@@ -41,9 +43,14 @@ function generatedColor(index: number): string {
   return `#${hexChannel(channel(0))}${hexChannel(channel(8))}${hexChannel(channel(4))}`;
 }
 
+function plainColor(color: string): string {
+  const channels = parseColor(color);
+  return channels === null ? color : toHex(channels);
+}
+
 export function nextColor(used: readonly string[]): string {
-  const taken = new Set(used);
-  const free = PALETTE.find((color) => !taken.has(color));
+  const taken = new Set(used.map(plainColor));
+  const free = PALETTE.find((color) => !taken.has(plainColor(color)));
   if (free !== undefined) {
     return free;
   }

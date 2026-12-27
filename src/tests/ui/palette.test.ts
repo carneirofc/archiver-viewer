@@ -1,6 +1,7 @@
 import styles from "../../ui/styles/tokens.css?raw";
 import { describe, expect, test } from "vitest";
-import { contrast, parseColor } from "../../chart/color";
+import { contrast } from "../../chart/color";
+import { parseColor } from "../../core/color";
 
 const TEXT = 4.5;
 const SHAPE = 3;

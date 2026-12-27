@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { contrast, parseColor } from "../../chart/color";
+import { contrast } from "../../chart/color";
+import { parseColor } from "../../core/color";
 import css from "../../ui/styles/tokens.css?raw";
 
 function tokensOf(theme: string): Record<string, string> {
