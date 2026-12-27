@@ -4,7 +4,6 @@
  */
 
 const WIDE = { width: 1280, height: 860 };
-const NARROW = { width: 480, height: 800 };
 
 const HOUR = "from=2024-03-10T14:00:00Z&to=2024-03-10T15:00:00Z&ref=2024-03-10T14:30:00Z";
 const CURRENT = "pv=FAKE:Demo-Beam:Current__%2300008b";
@@ -169,15 +168,6 @@ export const classic = {
         await stage.open(query(CURRENT, FAILING));
         await stage.page.getByTestId("wrapper").first().waitFor();
         await stage.pause(600);
-      },
-    },
-    {
-      name: "narrow",
-      kind: "picture",
-      size: NARROW,
-      prepare: async (stage) => {
-        await stage.open(query(CURRENT, PRESSURE));
-        await dismissAlerts(stage);
       },
     },
     {

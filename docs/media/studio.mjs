@@ -24,6 +24,8 @@ const PICTURE_QUALITY = 85;
 const RECORDING_QUALITY = 80;
 const RECORDING_SCALE = 0.75;
 const AT_ONCE = 4;
+const SETTLE_STEP = 100;
+const SETTLE_TIME = 700;
 
 const CONTENT_TYPES = new Map([
   [".html", "text/html; charset=utf-8"],
@@ -84,17 +86,31 @@ async function serveFolder(context, folder) {
 
 /** @param {import("playwright").BrowserContext} context */
 async function answerAsArchiver(context) {
+  let waiting = 0;
+  let lastChange = Date.now();
   await context.route(
     (url) => url.pathname.includes("/retrieval/"),
     async (route) => {
+      waiting += 1;
       const { status, body } = answer(new URL(route.request().url()));
       await route.fulfill({
         status,
         json: body,
         headers: { "Access-Control-Allow-Origin": "*" },
       });
+      waiting -= 1;
+      lastChange = Date.now();
     },
   );
+  return {
+    /** @param {Page} page */
+    settle: async (page) => {
+      const opened = Date.now();
+      do {
+        await page.waitForTimeout(SETTLE_STEP);
+      } while (waiting > 0 || Date.now() - Math.max(opened, lastChange) < SETTLE_TIME);
+    },
+  };
 }
 
 /** @param {Page} page @param {string} path */
@@ -121,7 +137,7 @@ async function shoot(browser, { viewer, scene, theme, folder }) {
     timezoneId: "UTC",
   });
   try {
-    await answerAsArchiver(context);
+    const archiver = await answerAsArchiver(context);
     if (!isAddress(viewer)) {
       await serveFolder(context, viewer);
     }
@@ -136,7 +152,7 @@ async function shoot(browser, { viewer, scene, theme, folder }) {
       pause: (milliseconds) => page.waitForTimeout(milliseconds),
       open: async (query) => {
         await page.goto(new URL(`?${query}`, isAddress(viewer) ? viewer : FOLDER_ORIGIN).href);
-        await page.waitForLoadState("networkidle");
+        await archiver.settle(page);
       },
     };
     await scene.prepare(stage);
