@@ -34,6 +34,13 @@ test("colours are never repeated, even after the palette ends", () => {
   expect(used.slice(24).every((color) => /^#[0-9a-f]{6}$/.test(color))).toBe(true);
 });
 
+test.each(["#000080", "rgb(0,0,128)", "rgba(0, 0, 128, 1.0)"])(
+  "a palette colour written as %s is not used again",
+  (chosen) => {
+    expect(nextColor([chosen])).toBe("rgba(60, 180, 75, 1.0)");
+  }
+);
+
 describe("numbers as text", () => {
   test.each([
     [undefined, 4],

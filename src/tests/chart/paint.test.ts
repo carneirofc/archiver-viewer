@@ -1,10 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { contrast, inkOn, parseColor, readableOn } from "../../chart/color";
+import { contrast, inkOn, readableOn } from "../../chart/color";
 import { layOut } from "../../chart/layout";
 import { dashOf, paintAxes, paintCursor, paintSelection, paintTraces } from "../../chart/paint";
 import { createTraceCache } from "../../chart/traceCache";
 import { limitsOf, type Scale } from "../../chart/scale";
 import type { ChartScene, SeriesScene } from "../../chart/scene";
+import { parseColor } from "../../core/color";
 import { recordingContext } from "./recordingContext";
 import { axisOf, seriesOf } from "./scene";
 import { themeOf } from "./theme";
