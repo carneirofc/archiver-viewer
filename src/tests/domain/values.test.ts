@@ -3,13 +3,13 @@ import { NO_SAMPLES } from "../../core/samples";
 import { severityName, statusName } from "../../domain/alarms";
 import { nextColor } from "../../domain/colors";
 import { displayPrecision, formatTick, formatValue } from "../../domain/format";
-import { describePeriod, longestPresetWithin, UNIT_MILLISECONDS } from "../../domain/periods";
+import { describePeriod, UNIT_MILLISECONDS } from "../../domain/periods";
 import { axisUnit } from "../../domain/units";
 import { expectsManySamples } from "../../domain/variable";
 import { rowsWithin, valueClosestTo } from "../../domain/variableSamples";
 import { samplesOf } from "../core/columns";
 
-const { day: DAY, hour: HOUR, minute: MINUTE, second: SECOND, week: WEEK } = UNIT_MILLISECONDS;
+const { day: DAY, minute: MINUTE, second: SECOND, week: WEEK } = UNIT_MILLISECONDS;
 
 describe("units", () => {
   test.each([
@@ -79,14 +79,6 @@ test("alarm codes the viewer does not know are named as unknown", () => {
 });
 
 describe("periods", () => {
-  test.each([
-    [DAY + HOUR, DAY],
-    [HOUR, HOUR],
-    [5 * SECOND, 30 * SECOND],
-  ])("the longest preset within %i ms is %i ms", (length, preset) => {
-    expect(longestPresetWithin(length)).toBe(preset);
-  });
-
   test.each([
     [2 * WEEK, 2, "week"],
     [90 * MINUTE, 90, "minute"],

@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
+import { describeError } from "../app/alerts";
 import { readingAt } from "../app/scene";
 import { viewOf } from "../app/state";
 import type { Viewer } from "../app/viewer";
@@ -65,6 +66,7 @@ export function Plot({ scene }: { readonly scene: ChartScene }) {
   const chart = useRef<Chart | null>(null);
   const heldKey = useHeldKey();
   const [speech, setSpeech] = useState("");
+  const [hasFailed, setHasFailed] = useState(false);
   const speechTimer = useRef(0);
 
   useEffect(() => {
@@ -89,6 +91,11 @@ export function Plot({ scene }: { readonly scene: ChartScene }) {
         },
         onSelected: (window) => void viewer.zoomTo(window),
         onClicked: (point, event) => clickPlot(viewer, point, event, heldKey.current),
+        onFailed: (error) => {
+          setHasFailed(true);
+          viewer.notify("error", "Chart", `The chart could not be drawn, error ${describeError(error)}`);
+        },
+        onRecovered: () => setHasFailed(false),
       },
       { latestTime: now, formatCursor }
     );
@@ -96,6 +103,9 @@ export function Plot({ scene }: { readonly scene: ChartScene }) {
     return () => {
       created.destroy();
       chart.current = null;
+      cursor.set(() => null);
+      panned.set(() => 0);
+      plotLayout.set(() => null);
     };
   }, [viewer, cursor, panned, plotLayout, now, heldKey]);
 
@@ -178,7 +188,15 @@ export function Plot({ scene }: { readonly scene: ChartScene }) {
         }}
       />
       <AxisHeads scene={scene} />
-      {scene.axes.length === 0 && <EmptyPlot />}
+      {scene.axes.length === 0 && !hasFailed && <EmptyPlot />}
+      {hasFailed && (
+        <div className="failure over-plot">
+          <p>The chart could not be drawn.</p>
+          <button type="button" className="button boxed" onClick={() => draw(scene)}>
+            Try again
+          </button>
+        </div>
+      )}
       <Readout scene={scene} />
       <p id="plot-help" className="hidden-text">
         Left and Right move the crosshair. Shift with Left or Right moves the window. The table below shows the values

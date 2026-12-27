@@ -47,9 +47,16 @@ test("a viewer without a link opens on the last ten minutes", () => {
   });
 });
 
-test("a link of an odd length is stepped by the longest preset that fits in it", () => {
-  const window = { start: NOW - 90 * MINUTE, end: NOW };
-  expect(linkedView(window, NOW, NOW)).toMatchObject({ window, interval: HOUR });
+test("a link of an odd length keeps it when the window moves", () => {
+  const window = { start: NOW - 3 * HOUR, end: NOW - 90 * MINUTE };
+  const view = linkedView(window, NOW, NOW);
+  expect(view).toMatchObject({ window, interval: 90 * MINUTE });
+  expect(stepTime(view, -1, NOW).window).toEqual({ start: NOW - 4.5 * HOUR, end: NOW - 3 * HOUR });
+  expect(goToPresent(view, NOW).window).toEqual({ start: NOW - 90 * MINUTE, end: NOW });
+});
+
+test("a link shorter than a second moves by a second", () => {
+  expect(linkedView({ start: NOW - 5, end: NOW }, NOW, NOW).interval).toBe(1000);
 });
 
 describe("variables", () => {

@@ -132,7 +132,7 @@ Undo works for one simple step, such as a new preset, a zoom or a removed PV. Lo
 
 **Export as xlsx** saves `export.xlsx`, with one sheet for each PV and a **Sheet Info** sheet with their details. It contains the data on the chart, so an optimised PV exports averages and a difference PV exports differences.
 
-Sheets are named after the PV, with `_` in place of `:`. Names longer than 31 characters are replaced by a number, which **Sheet Info** explains. Some PV names, such as those with `/`, stop the export without a message ([#38](https://github.com/carneirofc/archiver-viewer-next/issues/38)).
+Sheets are named after the PV, with `_` in place of `:`. A name that Excel does not accept, such as one with `/` or with more than 31 characters, is replaced by a number, which **Sheet Info** explains.
 
 ### Keyboard and mouse shortcuts
 

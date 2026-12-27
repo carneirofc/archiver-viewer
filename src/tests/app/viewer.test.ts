@@ -218,6 +218,22 @@ describe("requests that overlap", () => {
     expect(isSettled).toBe(true);
   });
 
+  test("an export also waits for the loads that replace the ones it waited for", async () => {
+    const app = await open(`?pv=A&${HOUR_BEFORE}`);
+    const releaseFirst = blocked(app);
+    const first = app.viewer.step(-1);
+    await settled();
+    const waiting = app.viewer.settled().then(() => app.held("A")?.coverage.start);
+    const releaseSecond = blocked(app);
+    const second = app.viewer.step(-1);
+    await settled();
+    releaseFirst();
+    await settled();
+    releaseSecond();
+    await Promise.all([first, second]);
+    expect(await waiting).toBe(app.view().window.start);
+  });
+
   test("a variable that failed is not asked again when another one is removed", async () => {
     const app = await open(`?pv=A&pv=B&${HOUR_BEFORE}`, (archiver) => {
       archiver.answerSamples = (request) => (request.name === "A" ? null : everyMinute(request));
@@ -550,4 +566,16 @@ describe("the Back button of the browser", () => {
     expect(app.state().history.past).toEqual([]);
     app.viewer.toggleAutoScroll();
   });
+});
+
+test("an address that the browser refuses to change does not stop a load", async () => {
+  const app = await open(`?pv=A&${HOUR_BEFORE}`);
+  const refuse = (): never => {
+    throw new DOMException("Too many calls", "SecurityError");
+  };
+  app.address.push = refuse;
+  app.address.replace = refuse;
+  await app.viewer.step(-1);
+  expect(app.archiver.takeRequests()).toEqual(["A -180..-120"]);
+  expect(app.alerts()[0]).toContain("The link in the address bar is out of date");
 });

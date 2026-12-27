@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
+import { Region } from "./Region";
 import { SearchResults } from "./SearchResults";
 import { useServices } from "./services";
 import { useStore } from "./useStore";
@@ -80,7 +81,11 @@ export function SearchBox() {
         />
         <kbd aria-hidden="true">/</kbd>
       </div>
-      {isOpen && <SearchResults key={run} onCancel={leave} />}
+      {isOpen && (
+        <Region key={run} name="search results" onClose={leave}>
+          <SearchResults onCancel={leave} />
+        </Region>
+      )}
     </div>
   );
 }
