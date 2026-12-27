@@ -115,7 +115,7 @@ export function createChart(host: HTMLElement, events: ChartEvents, options: Cha
       return 0;
     }
     const wanted = lengthOfPixels(current, gesture.from - gesture.to);
-    return Math.min(wanted, Math.max(0, options.latestTime() - current.scene.window.end));
+    return Math.round(Math.min(wanted, Math.max(0, options.latestTime() - current.scene.window.end)));
   };
 
   const shiftedWindow = ({ start, end }: TimeWindow, milliseconds: number): TimeWindow => ({
@@ -289,7 +289,7 @@ export function createChart(host: HTMLElement, events: ChartEvents, options: Cha
   const finishSelection = ({ scene: { axes, window }, layout }: Drawing, from: number, to: number): void => {
     gesture = IDLE;
     schedule();
-    const [start, end] = [Math.min(from, to), Math.max(from, to)].map((x) => timeOfX(layout, window, x));
+    const [start, end] = [Math.min(from, to), Math.max(from, to)].map((x) => Math.round(timeOfX(layout, window, x)));
     if (axes.length > 0) {
       events.onSelected({ start, end });
     }

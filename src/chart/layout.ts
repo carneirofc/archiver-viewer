@@ -1,13 +1,13 @@
 import type { EpochMs, TimeWindow } from "../core/timeWindow";
 
-export const AXIS_COLUMN = 68;
+const AXIS_COLUMN = 68;
 const LOWEST_LANE = 84;
 const LANE_HEAD = 28;
 const TIME_AXIS = 26;
 const RIGHT_MARGIN = 34;
 const LARGEST_AXIS_SHARE = 0.4;
 
-export interface Lane {
+interface Lane {
   readonly laneTop: number;
   readonly top: number;
   readonly bottom: number;

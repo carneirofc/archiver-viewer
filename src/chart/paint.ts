@@ -45,7 +45,7 @@ function paintTag(context: Context, theme: ChartTheme, { number, color }: Series
   writeText(context, String(number), x + TAG_WIDTH / 2, y + 0.5, "center", inkOn(color, theme.plot, theme.ink));
 }
 
-export interface Label {
+interface Label {
   readonly text: string;
   readonly background: string;
   readonly color: string;

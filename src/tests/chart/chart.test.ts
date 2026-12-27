@@ -161,6 +161,21 @@ describe("the crosshair", () => {
   });
 });
 
+test("a pan and a selection give whole milliseconds", async () => {
+  const { chart: shown, events, pointer } = await start();
+  pointer("down", 500);
+  pointer("move", 533.3);
+  await frame();
+  pointer("up", 533.3);
+  shown.setMode("select");
+  pointer("down", 300.7);
+  pointer("move", 401.3);
+  pointer("up", 401.3);
+  const [panned] = events.onPanned.mock.lastCall as [number];
+  const [selected] = events.onSelected.mock.lastCall as [{ start: number; end: number }];
+  expect([panned, selected.start, selected.end].map(Number.isInteger)).toEqual([true, true, true]);
+});
+
 describe("clicks", () => {
   test("a click tells the time and the closest line", async () => {
     const { events, pointer } = await start();

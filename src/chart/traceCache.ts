@@ -6,7 +6,7 @@ import { type Scale, yOf } from "./scale";
 import type { SeriesScene } from "./scene";
 import { type PathSink, traceSteps } from "./tracePath";
 
-export interface Trace<Path> {
+interface Trace<Path> {
   readonly path: Path;
   readonly alarms: readonly AlarmRun[];
 }
