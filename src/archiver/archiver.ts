@@ -5,6 +5,7 @@ import { type MetadataReply, parseMetadata } from "./metadata";
 import type { LoadSamples } from "./workerPool";
 
 const SEARCH_TIMEOUT = 10_000;
+const METADATA_TIMEOUT = 10_000;
 
 export interface Archiver {
   searchNames(text: string, signal: AbortSignal): Promise<readonly string[]>;
@@ -33,8 +34,10 @@ async function withDeadline<Result>(
 export function createArchiver(address: string, loadSamples: LoadSamples, request: typeof fetch): Archiver {
   const requestMetadata = async (url: string, signal: AbortSignal): Promise<MetadataReply> => {
     try {
-      const response = await request(url, { signal });
-      return response.status === 200 ? parseMetadata(await response.text()) : { kind: "missing" };
+      return await withDeadline(signal, METADATA_TIMEOUT, async (limited) => {
+        const response = await request(url, { signal: limited });
+        return response.status === 200 ? parseMetadata(await response.text()) : { kind: "missing" };
+      });
     } catch {
       signal.throwIfAborted();
       return { kind: "missing" };
