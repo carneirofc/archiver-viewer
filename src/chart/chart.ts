@@ -377,7 +377,7 @@ export function createChart(host: HTMLElement, events: ChartEvents, options: Cha
       }
     },
     nudge(pixels) {
-      if (gesture.kind === "idle") {
+      if (gesture.kind === "idle" && drawing !== null) {
         gesture = { kind: "panning", from: 0, to: 0 };
       }
       if (gesture.kind === "panning" && activePointer === null) {

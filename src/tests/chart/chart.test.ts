@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { type Chart, createChart } from "../../chart/chart";
 import type { ChartScene } from "../../chart/scene";
 import { stubDrawingSurface } from "./drawingSurface";
+import { recordingContext } from "./recordingContext";
 import { axisOf, seriesOf } from "./scene";
 import { themeOf } from "./theme";
 
@@ -233,4 +234,22 @@ test("a new pixel ratio draws the plot again", async () => {
   await frame();
   expect(events.onLayout.mock.calls.length).toBeGreaterThan(count);
   expect(queries).toHaveLength(2);
+});
+
+test("a chart that failed is drawn again after the keyboard tried to move it", async () => {
+  const { chart: created, events } = await start();
+  const context = vi.spyOn(HTMLCanvasElement.prototype, "getContext");
+  context.mockImplementation(() => {
+    throw new Error("Broken");
+  });
+  created.update(sceneOf());
+  await frame();
+  expect(events.onFailed).toHaveBeenCalledOnce();
+  created.nudge(50);
+  created.finishNudge();
+  context.mockImplementation(() => recordingContext().context);
+  created.update(sceneOf());
+  await frame();
+  expect(events.onRecovered).toHaveBeenCalledOnce();
+  expect(events.onPanned).not.toHaveBeenCalled();
 });
