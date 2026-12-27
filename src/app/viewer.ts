@@ -2,11 +2,12 @@ import type { Archiver } from "../archiver/archiver";
 import { type EpochMs, lengthOf, type TimeWindow } from "../core/timeWindow";
 import { amend, record, redo, undo } from "../domain/history";
 import { UNIT_MILLISECONDS } from "../domain/periods";
+import type { LoadCause } from "../domain/loadPlan";
 import { DEFAULT_BINS, expectsManySamples, type Variable } from "../domain/variable";
 import * as views from "../domain/view";
 import { formatLink } from "../link/formatLink";
 import { parseLink } from "../link/parseLink";
-import { createNotifier } from "./alerts";
+import { createNotifier, describeError } from "./alerts";
 import type { Clock } from "./clock";
 import { countRequests } from "./countedArchiver";
 import { createSeriesLoader } from "./seriesLoader";
@@ -19,6 +20,7 @@ const FIRST_PRESET_WITHOUT_AUTO_SCROLL = UNIT_MILLISECONDS.hour;
 
 const OPTIMIZED_NOTICE =
   "In order to reduce the data amount retrieved from server, an optimization is used. Each point corresponds to an average calculated over its neighborhood.";
+const STOPPED_NOTICE = "It was switched off. The plot no longer follows the present.";
 const DIFFERENCE_NOTICE =
   "In order to reduce show the difference of the data from a value in a certain time point, a differentiation is used. Each point corresponds to the real value subtracted the comparison value.";
 
@@ -71,7 +73,8 @@ export interface Viewer {
   redo(): Promise<void>;
   toggleZooming(): void;
   toggleAutoScroll(): void;
-  stopAutoScroll(): void;
+  leavePresent(): void;
+  catchUp(): void;
   toggleSingleTooltip(): void;
   toggleSeparateAxes(): void;
   notify: ReturnType<typeof createNotifier>;
@@ -92,6 +95,7 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
     store.set((state) => ({ ...state, pendingRequests: state.pendingRequests + change }))
   );
   let stopScrolling: () => void = () => undefined;
+  let catchUp: () => void = () => undefined;
 
   const correctAddress = (): void => {
     const query = formatLink(viewOf(store.get()));
@@ -117,9 +121,11 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
     }
   };
 
-  const reload = async (): Promise<void> => {
+  const allNames = (): readonly string[] => viewOf(store.get()).variables.map(({ name }) => name);
+
+  const loadChanges = async (before: views.View, cause: LoadCause): Promise<void> => {
     recordAddress();
-    await loader.loadAll("user");
+    await loader.load(views.namesToLoad(before, viewOf(store.get())), cause);
   };
 
   const apply = (change: (view: views.View) => views.View): boolean => {
@@ -132,9 +138,10 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
     return true;
   };
 
-  const act = async (change: (view: views.View) => views.View): Promise<void> => {
+  const act = async (change: (view: views.View) => views.View, cause: LoadCause = "reload"): Promise<void> => {
+    const before = viewOf(store.get());
     if (apply(change)) {
-      await reload();
+      await loadChanges(before, cause);
     }
   };
 
@@ -151,49 +158,56 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
     store.set((state) => ({ ...state, isAutoScrolling: false }));
   };
 
+  const leavePresent = (): void => {
+    if (isAutoScrolling()) {
+      stopAutoScroll();
+      notify("info", "Auto scroll", STOPPED_NOTICE);
+    }
+  };
+
+  const updateAddress = (): void => {
+    try {
+      correctAddress();
+    } catch (error) {
+      notify("warning", "Address", `The link in the address bar is out of date, error ${describeError(error)}`);
+    }
+  };
+
   const startAutoScroll = (): void => {
-    let isStopped = false;
     let stopTimer: () => void = () => undefined;
-    const scroll = async (): Promise<void> => {
+    const scroll = (cause: LoadCause): void => {
+      stopTimer();
+      stopTimer = clock.after(AUTO_SCROLL_PERIOD, () => scroll("follow"));
       store.set((state) => ({
         ...state,
         history: amend(state.history, views.goToPresent(viewOf(state), clock.now())),
       }));
-      correctAddress();
-      await loader.loadAll("auto-scroll");
-      if (!isStopped) {
-        stopTimer = clock.after(AUTO_SCROLL_PERIOD, () => void scroll());
-      }
+      updateAddress();
+      void loader.load(allNames(), cause);
     };
-    stopScrolling = () => {
-      isStopped = true;
-      stopTimer();
-    };
+    stopScrolling = () => stopTimer();
+    catchUp = () => scroll("follow");
     store.set((state) => ({ ...state, isAutoScrolling: true }));
-    void scroll();
+    scroll("reload");
   };
 
-  const move = async (change: (view: views.View) => views.View): Promise<void> => {
-    if (isAutoScrolling()) {
-      stopAutoScroll();
-    }
-    await act(change);
+  const move = async (change: (view: views.View) => views.View, cause: LoadCause): Promise<void> => {
+    leavePresent();
+    await act(change, cause);
   };
 
   const travel = async (step: typeof undo): Promise<void> => {
-    if (isAutoScrolling()) {
-      stopAutoScroll();
-    }
-    const before = store.get().history;
+    leavePresent();
+    const { history } = store.get();
     store.set((state) => ({ ...state, history: step(state.history) }));
-    if (store.get().history !== before) {
-      await reload();
+    if (store.get().history !== history) {
+      await loadChanges(history.present, "move");
     }
   };
 
   const chooseInterval = async (milliseconds: number, stopsAutoScroll: boolean): Promise<void> => {
-    if (stopsAutoScroll && isAutoScrolling()) {
-      stopAutoScroll();
+    if (stopsAutoScroll) {
+      leavePresent();
     }
     await act((view) => optimizeLargeOnes(views.chooseInterval(view, milliseconds, clock.now())));
     noticeReducedData();
@@ -204,7 +218,7 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
     archiver: counted,
     notify,
     async open() {
-      await loader.loadAll("user");
+      await loader.load(allNames(), "move");
       if (viewOf(store.get()).variables.length > 0) {
         correctAddress();
       }
@@ -227,7 +241,7 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
       noticeReducedData();
     },
     async retry(name) {
-      await loader.load(name);
+      await loader.load([name], "reload");
     },
     async remove(name) {
       await act((view) => views.removeVariable(view, name));
@@ -252,13 +266,18 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
     },
     choosePreset: (milliseconds) => chooseInterval(milliseconds, milliseconds >= FIRST_PRESET_WITHOUT_AUTO_SCROLL),
     chooseInterval: (milliseconds) => chooseInterval(milliseconds, milliseconds < SHORTEST_AUTO_SCROLL),
-    moveEdge: (anchor, time) => move((view) => views.moveTo(views.setAnchor(view, anchor), time, clock.now())),
-    step: (direction) => move((view) => views.stepTime(view, direction, clock.now())),
+    moveEdge: (anchor, time) =>
+      move((view) => views.moveTo(views.setAnchor(view, anchor), time, clock.now()), "reload"),
+    step: (direction) => move((view) => views.stepTime(view, direction, clock.now()), "reload"),
     goToPresent: () => act((view) => views.goToPresent(view, clock.now())),
-    panBy: (milliseconds) => move((view) => views.panBy(view, milliseconds, clock.now())),
+    async panBy(milliseconds) {
+      if (!isAutoScrolling() || views.leavesPresent(viewOf(store.get()), milliseconds)) {
+        await move((view) => views.panBy(view, milliseconds, clock.now()), "move");
+      }
+    },
     async zoomTo(window) {
       store.set((state) => ({ ...state, isZooming: false }));
-      await move((view) => optimizeLargeOnes(views.zoomTo(view, window)));
+      await move((view) => optimizeLargeOnes(views.zoomTo(view, window)), "move");
       noticeReducedData();
     },
     undo: () => travel(undo),
@@ -273,9 +292,10 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
         startAutoScroll();
       }
     },
-    stopAutoScroll() {
+    leavePresent,
+    catchUp() {
       if (isAutoScrolling()) {
-        stopAutoScroll();
+        catchUp();
       }
     },
     toggleSingleTooltip() {

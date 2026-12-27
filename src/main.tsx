@@ -1,0 +1,66 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { browserAddress, cookiePreferences, downloadFile } from "./app/browser";
+import { systemClock } from "./app/clock";
+import { createFileExport } from "./app/exportFile";
+import { createSearch } from "./app/search";
+import { viewOf } from "./app/state";
+import { createViewer } from "./app/viewer";
+import { archiverAddress } from "./archiver/addresses";
+import { createArchiver } from "./archiver/archiver";
+import { createWorkerPool } from "./archiver/workerPool";
+import { lengthOf } from "./core/timeWindow";
+import { createExporter } from "./export/exporter";
+import cnpemLogo from "./img/labLogo1.png";
+import siriusLogo from "./img/labLogo2.png";
+import { App } from "./ui/App";
+import { plotStores } from "./ui/services";
+import "./ui/instrument.css";
+
+const MOST_WORKERS = 4;
+const workerCount = Math.min(MOST_WORKERS, Math.max(1, (navigator.hardwareConcurrency || 2) - 1));
+
+const loadSamples = createWorkerPool(
+  workerCount,
+  () => new Worker(new URL("./archiver/samples.worker.ts", import.meta.url), { type: "module" })
+);
+const buildWorkbook = createExporter(
+  () => new Worker(new URL("./export/export.worker.ts", import.meta.url), { type: "module" })
+);
+
+const viewer = createViewer({
+  archiver: createArchiver(archiverAddress(location.protocol), loadSamples, (input, init) => fetch(input, init)),
+  clock: systemClock,
+  address: browserAddress,
+  preferences: cookiePreferences,
+});
+const search = createSearch(viewer.archiver, viewer.notify, () => lengthOf(viewOf(viewer.state.get()).window));
+
+const root = document.getElementById("root");
+if (root === null) {
+  throw new Error("The page has no root element");
+}
+createRoot(root).render(
+  <StrictMode>
+    <App
+      services={{
+        viewer,
+        search,
+        version: __VERSION__,
+        logos: [
+          { name: "CNPEM", picture: cnpemLogo },
+          { name: "LNLS Sirius", picture: siriusLogo },
+        ],
+        now: systemClock.now,
+        exportFile: createFileExport(buildWorkbook, downloadFile, viewer.notify),
+        ...plotStores(),
+      }}
+    />
+  </StrictMode>
+);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    viewer.catchUp();
+  }
+});
+void viewer.open();

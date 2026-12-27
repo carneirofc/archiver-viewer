@@ -1,8 +1,8 @@
 import type { EpochMs } from "../core/timeWindow";
 
 export interface Clock {
-  now(): EpochMs;
-  after(milliseconds: number, task: () => void): () => void;
+  readonly now: () => EpochMs;
+  readonly after: (milliseconds: number, task: () => void) => () => void;
 }
 
 export const systemClock: Clock = {

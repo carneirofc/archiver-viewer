@@ -42,6 +42,13 @@ function linearTicks({ low, high }: Scale, room: number, precision: number): Val
     return [];
   }
   const decimals = Math.max(0, Math.min(MOST_DECIMALS, -Math.floor(Math.log10(step) + 1e-9)));
+  const isExponential = (value: number): boolean => formatTick(value, precision).includes("e");
+  const textOf = (value: number): string => {
+    if (value === 0 && isExponential(step)) {
+      return "0";
+    }
+    return isExponential(value) || decimals <= precision ? formatTick(value, precision) : value.toFixed(decimals);
+  };
   const ticks: ValueTick[] = [];
   const first = Math.ceil(low / step);
   const mostTicks = Math.floor((high - low) / step) + 1;
@@ -50,11 +57,7 @@ function linearTicks({ low, high }: Scale, room: number, precision: number): Val
     if (value > high || value === ticks.at(-1)?.value) {
       continue;
     }
-    const isExponential = formatTick(value, precision).includes("e");
-    ticks.push({
-      value,
-      text: isExponential || decimals <= precision ? formatTick(value, precision) : value.toFixed(decimals),
-    });
+    ticks.push({ value, text: textOf(value) });
   }
   return ticks;
 }

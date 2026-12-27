@@ -14,6 +14,7 @@ const MODULE_IMPORTS = {
   export: ["core", "domain"],
   chart: ["core", "domain"],
   app: ["archiver", "chart", "core", "domain", "export", "link"],
+  ui: ["app", "chart", "core", "domain"],
 };
 
 const moduleBoundaries = Object.entries(MODULE_IMPORTS).map(([name, allowed]) => ({
@@ -68,7 +69,7 @@ export default defineConfig(
   },
   {
     files: ["src/**/*.{ts,tsx}"],
-    extends: [react.configs.flat.recommended],
+    extends: [react.configs.flat.recommended, react.configs.flat["jsx-runtime"]],
     plugins: { "react-hooks": reactHooks },
     settings: { react: { version: "detect" } },
     rules: {
@@ -76,10 +77,6 @@ export default defineConfig(
       "react-hooks/exhaustive-deps": "error",
       "react-hooks/rules-of-hooks": "error",
     },
-  },
-  {
-    files: ["src/tests/**"],
-    rules: { "@typescript-eslint/no-require-imports": "off" },
   },
   ...moduleBoundaries,
   prettier

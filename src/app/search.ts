@@ -5,8 +5,9 @@ import { createStore, type Store } from "./store";
 import type { ChosenVariable } from "./viewer";
 
 const DETAILS_AT_ONCE = 24;
+const DETAILS_SHOWN_EVERY = 100;
 
-export type Details =
+type Details =
   | { readonly kind: "loading" }
   | { readonly kind: "plottable"; readonly metadata: VariableMetadata }
   | { readonly kind: "unavailable"; readonly reason: string };
@@ -91,9 +92,10 @@ export function createSearch(archiver: Archiver, notify: Notify, windowLength: (
   const fillDetails = async (names: readonly string[], signal: AbortSignal): Promise<void> => {
     const queue = names.values();
     const arrived = new Map<string, Details>();
-    let isFlushing = false;
+    let flushing: ReturnType<typeof setTimeout> | undefined;
     const flush = (): void => {
-      isFlushing = false;
+      clearTimeout(flushing);
+      flushing = undefined;
       if (signal.aborted) {
         return;
       }
@@ -109,13 +111,11 @@ export function createSearch(archiver: Archiver, notify: Notify, windowLength: (
           return;
         }
         arrived.set(name, await requestDetails(name, signal));
-        if (!isFlushing) {
-          isFlushing = true;
-          setTimeout(flush, 0);
-        }
+        flushing ??= setTimeout(flush, DETAILS_SHOWN_EVERY);
       }
     };
     await Promise.all(Array.from({ length: DETAILS_AT_ONCE }, work));
+    flush();
   };
 
   const close = (): void => {

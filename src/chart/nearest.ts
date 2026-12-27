@@ -10,7 +10,15 @@ export function drawnIndexAt(samples: Samples, time: EpochMs, window: TimeWindow
   return isFirstInside ? 0 : index;
 }
 
+export const isAnswered = ({ answered }: SeriesScene, time: EpochMs): boolean =>
+  time >= answered.start && time <= answered.end;
+
+export const latestAnswer = ({ answered }: SeriesScene, { end }: TimeWindow): EpochMs => Math.min(end, answered.end);
+
 export function valueAt(series: SeriesScene, time: EpochMs, window: TimeWindow): number | string | null {
+  if (!isAnswered(series, time)) {
+    return null;
+  }
   const { samples, offset } = series;
   const index = drawnIndexAt(samples, time, window);
   if (index < 0) {

@@ -1,12 +1,12 @@
 import { summarizeColumns } from "../core/columnSummary";
 import type { Samples } from "../core/samples";
-import type { TimeWindow } from "../core/timeWindow";
+import type { EpochMs, TimeWindow } from "../core/timeWindow";
 import { type AlarmRun, alarmRuns } from "./alarmRuns";
 import { type Scale, yOf } from "./scale";
 import type { SeriesScene } from "./scene";
 import { type PathSink, traceSteps } from "./tracePath";
 
-export interface Trace<Path> {
+interface Trace<Path> {
   readonly path: Path;
   readonly alarms: readonly AlarmRun[];
 }
@@ -14,6 +14,7 @@ export interface Trace<Path> {
 interface CachedTrace<Path> extends Trace<Path> {
   readonly samples: Samples;
   readonly offset: number;
+  readonly answered: TimeWindow;
   readonly window: TimeWindow;
   readonly width: number;
   readonly scale: Scale;
@@ -35,13 +36,15 @@ export function createTraceCache<Path extends PathSink>(newPath: () => Path): Tr
   const cached = new Map<string, CachedTrace<Path>>();
 
   return {
-    traceOf({ name, samples, offset }, scale, window, width) {
+    traceOf({ name, samples, offset, answered }, scale, window, width) {
       const held = cached.get(name);
       const isCurrent =
         held !== undefined &&
         held.samples === samples &&
         held.offset === offset &&
         held.width === width &&
+        held.answered.start === answered.start &&
+        held.answered.end === answered.end &&
         held.window.start === window.start &&
         held.window.end === window.end &&
         isSameScale(held.scale, scale);
@@ -49,9 +52,12 @@ export function createTraceCache<Path extends PathSink>(newPath: () => Path): Tr
         return held;
       }
       const path = newPath();
-      traceSteps(summarizeColumns(samples, window, width), (value) => yOf(scale, value - offset), width, path);
-      const alarms = alarmRuns(samples, window, width);
-      const trace = { samples, offset, window, width, scale, path, alarms };
+      const columnOf = (time: EpochMs): number =>
+        Math.max(0, Math.min(width, ((time - window.start) / (window.end - window.start)) * width));
+      const span = { from: columnOf(answered.start), to: columnOf(answered.end) };
+      traceSteps(summarizeColumns(samples, window, width), (value) => yOf(scale, value - offset), span, path);
+      const alarms = alarmRuns(samples, window, width, answered.end);
+      const trace = { samples, offset, answered, window, width, scale, path, alarms };
       cached.set(name, trace);
       return trace;
     },

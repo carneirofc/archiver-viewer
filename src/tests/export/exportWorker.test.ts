@@ -21,7 +21,9 @@ afterEach(() => vi.unstubAllGlobals());
 function requestOf(...names: string[]): ExportRequest {
   const variables = names.flatMap((name) => {
     const reply = metadataOf(name);
-    return reply.kind === "found" ? [{ name, metadata: reply.metadata, samples: samplesOf([1, 5]), offset: 0 }] : [];
+    return reply.kind === "found"
+      ? [{ name, metadata: reply.metadata, samples: samplesOf([1, 5]), offset: 0, answeredUntil: window.end }]
+      : [];
   });
   return { variables, window };
 }

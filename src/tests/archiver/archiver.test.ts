@@ -89,9 +89,32 @@ describe("metadata", () => {
     expect(await archiverWith(fakeFetch({})).metadata("FAKE:Demo", open)).toEqual({ kind: "missing" });
   });
 
+  test("the beamlines are asked when the main archiver does not answer", async () => {
+    vi.useFakeTimers();
+    try {
+      const beamlines = fakeFetch({ [BEAMLINES_METADATA]: { body: found } });
+      const silent = vi.fn((address: RequestInfo | URL, init?: RequestInit) =>
+        address === METADATA
+          ? new Promise<Response>((_resolve, reject) => {
+              init?.signal?.addEventListener("abort", () => reject(new Error("cancelled")));
+            })
+          : beamlines(address)
+      );
+      const asked = archiverWith(silent).metadata("FAKE:Demo", open);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect((await asked).kind).toBe("found");
+    } finally {
+      vi.useRealTimers();
+    }
+  }, 1000);
+
   test("a cancelled request does not go on to the beamlines", async () => {
-    const request = fakeFetch({});
-    await expect(archiverWith(request).metadata("FAKE:Demo", AbortSignal.abort())).rejects.toThrow();
+    const controller = new AbortController();
+    const request = vi.fn(() => {
+      controller.abort();
+      return Promise.reject(new Error("cancelled"));
+    });
+    await expect(archiverWith(request).metadata("FAKE:Demo", controller.signal)).rejects.toThrow();
     expect(request).toHaveBeenCalledTimes(1);
   });
 });

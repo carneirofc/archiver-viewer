@@ -17,7 +17,7 @@ const subtract = (sample: Sample, offset: number): Sample => {
 export function rowsWithin(samples: Samples, { start, end }: TimeWindow, offset: number): SampleRows {
   const first = Math.max(0, heldIndexAt(samples, start));
   const afterLast = firstIndexAfter(samples, end);
-  const count = Math.max(0, afterLast - first);
+  const count = end < start ? 0 : Math.max(0, afterLast - first);
   if (count === 0) {
     return { length: 0, row: () => sampleAt(samples, -1) };
   }
@@ -36,8 +36,8 @@ export function rowsWithin(samples: Samples, { start, end }: TimeWindow, offset:
   };
 }
 
-export function valueClosestTo(samples: Samples, time: EpochMs): number {
+export function valueClosestTo(samples: Samples, time: EpochMs): number | null {
   const index = closestIndex(samples, time);
-  const value = index < 0 ? 0 : samples.values[index];
-  return Number.isFinite(value) ? value : 0;
+  const value = index < 0 ? NaN : samples.values[index];
+  return Number.isFinite(value) ? value : null;
 }

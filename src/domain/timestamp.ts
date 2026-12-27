@@ -10,13 +10,16 @@ export function formatClock(time: EpochMs): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
-export const formatPreciseClock = (time: EpochMs): string =>
+const formatPreciseClock = (time: EpochMs): string =>
   `${formatClock(time)}.${pad(new Date(time).getMilliseconds(), 3)}`;
 
-export function formatDate(time: EpochMs): string {
+function formatDate(time: EpochMs): string {
   const date = new Date(time);
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
+
+export const formatRecent = (time: EpochMs, now: EpochMs): string =>
+  formatDate(time) === formatDate(now) ? formatClock(time) : formatDate(time);
 
 export const formatStamp = (time: EpochMs): string => `${formatDate(time)} ${formatClock(time)}`;
 

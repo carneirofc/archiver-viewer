@@ -8,7 +8,7 @@ RUN set -ex; \
 WORKDIR /home/node/app
 RUN chown node:node /home/node/app
 
-COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY --chown=node:node package.json pnpm-lock.yaml ./
 RUN npm install --global "$(node -p "require('./package.json').packageManager")"
 
 USER node
@@ -18,6 +18,8 @@ COPY --chown=node:node .git                        .git
 COPY --chown=node:node tsconfig.json               tsconfig.json
 COPY --chown=node:node src                         src
 COPY --chown=node:node vite.config.mjs             vite.config.mjs
+COPY --chown=node:node scripts/licences.mjs        scripts/licences.mjs
+COPY --chown=node:node LICENSE                     LICENSE
 
 RUN pnpm run build
 

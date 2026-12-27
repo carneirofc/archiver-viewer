@@ -23,12 +23,15 @@ export function formatTick(value: number, precision: number): string {
   return precision > LONGEST_FIXED_PRECISION ? value.toExponential(LONG_EXPONENT_PRECISION) : value.toFixed(precision);
 }
 
+const roundsToZero = (value: number, precision: number): boolean =>
+  value !== 0 && Number(value.toFixed(precision)) === 0;
+
 export function formatValue(value: number, precision: number, type: string | undefined): string {
-  if (WHOLE_NUMBER_TYPES.has(type)) {
-    return value.toFixed(0);
-  }
   const magnitude = Math.abs(value);
-  return magnitude <= SMALLEST_FIXED || magnitude > LARGEST_FIXED
+  if (WHOLE_NUMBER_TYPES.has(type) && !roundsToZero(value, precision)) {
+    return Number.isInteger(value) ? value.toFixed(0) : value.toFixed(precision);
+  }
+  return magnitude <= SMALLEST_FIXED || magnitude > LARGEST_FIXED || roundsToZero(value, precision)
     ? value.toExponential(precision)
     : value.toFixed(precision);
 }

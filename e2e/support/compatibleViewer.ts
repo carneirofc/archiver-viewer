@@ -1,11 +1,20 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { readFile, utils } from "xlsx";
 import type { ProcessVariable } from "./processVariables";
-import type { Entry, Viewer } from "./viewer";
 
-type Edge = "Start" | "End";
+export type Edge = "Start" | "End";
 
-interface Sample {
+export interface Entry {
+  name: string;
+  unit: string;
+  color: string;
+  visible: boolean;
+  diff: boolean;
+  optimised: boolean;
+  bins: string | null;
+}
+
+export interface Sample {
   time: string;
   value: number | string;
   severity: string;
@@ -29,82 +38,16 @@ export interface CompatibleViewer {
   entries(): Promise<Entry[]>;
   samples(variable: ProcessVariable): Promise<Sample[]>;
   exportedSheets(file: string): Promise<Record<string, unknown[]>>;
-  followAlerts(): Promise<Set<string>>;
+  newAlerts(): Promise<string[]>;
 }
 
-const numberIn = (text: string): number | string => (text === "" || Number.isNaN(Number(text)) ? text : Number(text));
+export const numberIn = (text: string): number | string =>
+  text === "" || Number.isNaN(Number(text)) ? text : Number(text);
 
-async function followTexts(page: Page, selector: string): Promise<Set<string>> {
-  const texts = new Set<string>();
-  await page.exposeFunction("recordAlerts", (shown: string[]) => shown.forEach((text) => texts.add(text)));
-  await page.addInitScript((alertSelector) => {
-    const { recordAlerts } = window as unknown as { recordAlerts: (shown: string[]) => Promise<void> };
-    new MutationObserver(() => {
-      const shown = [...document.querySelectorAll(alertSelector)].map(({ textContent }) => textContent ?? "");
-      if (shown.length > 0) {
-        void recordAlerts(shown);
-      }
-    }).observe(document, { childList: true, subtree: true, characterData: true });
-  }, selector);
-  return texts;
-}
-
-export function releasedInterface(viewer: Viewer): CompatibleViewer {
-  const { page } = viewer;
-  return {
-    open: (link) => viewer.open(link),
-    settled: () => viewer.settled(),
-    preset: (text) => viewer.preset(text).click(),
-    async interval(value, unit) {
-      await viewer.intervalUnit.selectOption(unit);
-      await viewer.settled();
-      await viewer.intervalValue.fill(value);
-      await viewer.intervalValue.press("Enter");
-    },
-    async moveEdge(edge, date) {
-      await viewer.timeReference.selectOption(edge);
-      await viewer.dateInput.fill(date);
-      await viewer.dateInput.press("Enter");
-    },
-    async keepEdge(edge) {
-      await viewer.timeReference.selectOption(edge);
-    },
-    press: (control) => viewer.control(control).click(),
-    async zoom(from, to) {
-      await viewer.control("Zoom").click();
-      await viewer.dragBetweenTimes(from, to);
-    },
-    async drag(shareOfWindow) {
-      const { width } = await viewer.canvasBox();
-      await viewer.dragByPixels(width * shareOfWindow);
-    },
-    remove: ({ name }) => viewer.entry(name).getByRole("button", { name: "Remove" }).click(),
-    async toggle({ name }, option) {
-      await (option === "Visible"
-        ? viewer.entry(name).getByTitle("Dataset visibility").click()
-        : viewer.entryCheckbox(name, option).click());
-    },
-    async plotFromSearch(glob) {
-      await viewer.searchFor(glob);
-      await page.getByRole("button", { name: "Select All", exact: true }).click();
-      await viewer.dialogOk.click();
-    },
-    async range() {
-      const text = (await page.getByText(/^from.+to.+/).textContent()) ?? "";
-      return text.replace(/^from/, "").replace("to", " to ");
-    },
-    entries: () => viewer.entries(),
-    async samples({ name }) {
-      const samples = await viewer.samples(name);
-      return samples.map((sample) => ({ ...sample, value: numberIn(sample.value) }));
-    },
-    async exportedSheets(file) {
-      const downloading = page.waitForEvent("download");
-      await viewer.control("Export as xlsx").click();
-      await (await downloading).saveAs(file);
-      const { SheetNames, Sheets } = readFile(file);
-      return Object.fromEntries(SheetNames.map((name) => [name, utils.sheet_to_json(Sheets[name])]));
-    },
-    followAlerts: () => followTexts(page, "[data-testid=wrapper]"),
-  };
+export async function downloadedSheets(page: Page, button: Locator, file: string): Promise<Record<string, unknown[]>> {
+  const downloading = page.waitForEvent("download");
+  await button.click();
+  await (await downloading).saveAs(file);
+  const { SheetNames, Sheets } = readFile(file);
+  return Object.fromEntries(SheetNames.map((name) => [name, utils.sheet_to_json(Sheets[name])]));
 }

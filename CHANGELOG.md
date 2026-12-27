@@ -13,16 +13,53 @@ Changes since 1.5.2.
 - Every change to the viewer publishes a preview, as a container image and as an archive of the built site.
 - A documentation site in `docs`. It is not published yet.
 - The full text of the licence. The project already declared GPLv3, but without a licence file.
+- A new interface: each unit has its own strip in the chart, and **Separate axes** draws all of them in one plot instead.
+- A table below the chart with the value of every PV at the crosshair, or at the end of the window.
+- A dark theme, used at first, and a light one.
+- Keyboard control: `/` for the search, arrows for the crosshair, Shift and arrows for the window.
+- A list of alerts, and a **Retry** button for a PV that failed to load.
+- The line at the bottom says until when the data goes and how old it is. It also says how many PVs are not updated, and warns when no PV has a new sample although the archiver answers.
+- A PV that is not updated is marked in the table, with the time of its last update and a **Retry** button. Its line in the chart ends at that time.
+- The time of a sample has its date, so an old value is seen as old.
+- The licences of everything in the site, in `licences.txt` and behind the shortcuts button.
 
 ### Changed
 
 - The project is built with pnpm and Node.js 24 instead of npm and Node.js 16. Packages are installed from a lockfile, so every build uses the same versions.
 - The site is built with Vite instead of webpack. Its code is now minified, and the container images compress it.
 - The repository is now called `archiver-viewer-next`. Preview containers move from `ghcr.io/carneirofc/archiver-viewer`, which ends at `1.6.0-next.16`, to `ghcr.io/carneirofc/archiver-viewer-next`.
+- The viewer is much faster with much data and hardly changes with little. Compared with 1.5.2 on a laptop, one pointer move keeps the page busy for 7 ms instead of 362 ms with 100,000 samples, and for 9.5 ms instead of 21.7 s with a million. Loading 50 PVs with 2,000 samples each takes 0.6 s instead of 5.5 s, and 20 PVs with 50,000 samples each 0.7 s instead of 34 s. The first page is a 110 KB download instead of 1,026 KB. All results are in `bench/results`.
+- Two things are slower: the Excel file of 100,000 samples takes 1.5 s instead of 1.1 s, although the page no longer freezes meanwhile, and with one PV of 800 samples some actions take 2 to 6 ms longer.
+- The start and the end of the window are two date fields instead of one.
+- A longer window turns on **Optimize?** only for PVs that expect more than 800 samples.
+- Search lists the names first and their details afterwards. Paused PVs and waveforms are listed, but cannot be selected. The results are numbered. The rate in Hz follows the sampling method, and is empty when the archiver gives no period.
+- View Data colours the row of a sample by its severity in tones that stay readable in both themes, and names the severity.
+- View Data shows every decimal instead of four significant digits.
+- Lines too dark for the background are drawn lighter. The address keeps the chosen colour.
+- **Export as xlsx** is unavailable while no PV is plotted.
+- Dragging the chart into the past, or choosing dates, ends **Auto scroll** with a message.
+
+### Removed
+
+- The calendar pop-up of the date fields. Dates are typed.
 
 ### Fixed
 
+- **Auto scroll** no longer stops for every PV when one request has no answer. A request that takes too long is given up and reported, and each PV is updated on its own.
+- Samples that reach the archiver up to a minute late appear during **Auto scroll**. **Now**, a period, a step, new dates and **Diff?** load the last hour again.
+- A failed update no longer empties a PV with **Optimize?**, and no longer carries its last value on to the present.
+- **Diff?** says so when the PV has no number at Diff Time, instead of showing the value itself.
+- A value that is not zero is no longer shown as 0.
+- A window that was hidden is updated as soon as it is seen again.
 - View Data no longer breaks the page when a sample is `NaN` or infinite. It shows these samples, and shows a message if data cannot be displayed.
+- **Show all in tooltip** shows every PV.
+- Zoom shows exactly the selected period, one second at least.
+- Undo and redo work for every step, also after a pan.
+- A PV that fails to load stays in the list and in the address.
+- A link with only a start or only an end opens.
+- An export that cannot be written shows an alert that says why.
+- Alerts are no longer dropped when there are many.
+- An empty text value leaves a gap in the chart instead of a zero.
 
 ## 1.5.2 - 2026-08-19
 

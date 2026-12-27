@@ -10,12 +10,12 @@ import { type Row, samplesOf } from "../core/columns";
 const START = Date.UTC(2024, 2, 10, 14, 50);
 const window = { start: START, end: START + 600_000 };
 
-function exported(name: string, rows: readonly Row[], offset = 0): ExportedVariable {
+function exported(name: string, rows: readonly Row[], offset = 0, answeredUntil = window.end): ExportedVariable {
   const reply = metadataOf(name);
   if (reply.kind !== "found") {
     throw new Error("The fake metadata is missing");
   }
-  return { name, metadata: reply.metadata, samples: samplesOf(...rows), offset };
+  return { name, metadata: reply.metadata, samples: samplesOf(...rows), offset, answeredUntil };
 }
 
 const text = (time: number): string => {
@@ -41,6 +41,15 @@ test("a sheet lists the samples and the points added at the edges", () => {
     [text(START + 150_000), -2e-9, 4, 1],
     [text(START + 600_000), -2e-9, 4, 1],
   ]);
+});
+
+test("the last value is not carried past the time that was answered", () => {
+  const book = open(exported("A", [[START, 7]], 0, START + 60_000));
+  expect(table(book, "A").slice(1)).toEqual([
+    [text(START), 7, 0, 0],
+    [text(START + 60_000), 7, 0, 0],
+  ]);
+  expect(table(open(exported("A", [[START - 5, 7]], 0, START - 1)), "A")).toEqual([]);
 });
 
 test("texts stay texts and what the archiver did not send stays blank", () => {

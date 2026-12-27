@@ -112,34 +112,63 @@ export function sliceSamples(samples: Samples, from: number, to: number): Sample
 const joinColumn = <Column extends Float64Array | Int32Array>(
   target: Column,
   first: Column,
-  second: Column
+  kept: number,
+  second: Column,
+  from: number
 ): Column => {
-  target.set(first);
-  target.set(second, first.length);
+  target.set(first.subarray(0, kept));
+  target.set(second.subarray(from), kept);
   return target;
 };
 
-export function joinSamples(earlier: Samples, later: Samples): Samples {
-  if (earlier.length === 0) {
-    return later;
+const isSameColumn = (one: Float64Array | Int32Array, other: Float64Array | Int32Array): boolean =>
+  one.length === other.length && one.every((value, index) => Object.is(value, other[index]));
+
+function specialsAfterJoin(first: Samples, kept: number, second: Samples, from: number): Map<number, SpecialValue> {
+  const specials = new Map<number, SpecialValue>();
+  for (const [index, special] of first.specials) {
+    if (index < kept) {
+      specials.set(index, special);
+    }
   }
-  const fresh = sliceSamples(later, firstIndexAfter(later, earlier.times[earlier.length - 1]), later.length);
-  if (fresh.length === 0) {
-    return earlier;
+  for (const [index, special] of second.specials) {
+    if (index >= from) {
+      specials.set(kept + index - from, special);
+    }
   }
-  const length = earlier.length + fresh.length;
-  const specials = new Map(earlier.specials);
-  for (const [index, special] of fresh.specials) {
-    specials.set(earlier.length + index, special);
+  return specials;
+}
+
+const isSameTail = (held: Samples, kept: number, reply: Samples, from: number): boolean =>
+  held.length - kept === reply.length - from &&
+  isSameColumn(held.times.subarray(kept), reply.times.subarray(from)) &&
+  isSameColumn(held.values.subarray(kept), reply.values.subarray(from)) &&
+  isSameColumn(held.severities.subarray(kept), reply.severities.subarray(from)) &&
+  isSameColumn(held.statuses.subarray(kept), reply.statuses.subarray(from)) &&
+  [...reply.specials].every(([index, special]) => index < from || held.specials.get(kept + index - from) === special);
+
+function joinAt(first: Samples, kept: number, second: Samples): Samples {
+  if (kept === 0) {
+    return second;
   }
+  const from = firstIndexAfter(second, first.times[kept - 1]);
+  if (isSameTail(first, kept, second, from)) {
+    return first;
+  }
+  const length = kept + second.length - from;
   return makeSamples({
-    times: joinColumn(new Float64Array(length), earlier.times, fresh.times),
-    values: joinColumn(new Float64Array(length), earlier.values, fresh.values),
-    severities: joinColumn(new Int32Array(length), earlier.severities, fresh.severities),
-    statuses: joinColumn(new Int32Array(length), earlier.statuses, fresh.statuses),
-    specials,
+    times: joinColumn(new Float64Array(length), first.times, kept, second.times, from),
+    values: joinColumn(new Float64Array(length), first.values, kept, second.values, from),
+    severities: joinColumn(new Int32Array(length), first.severities, kept, second.severities, from),
+    statuses: joinColumn(new Int32Array(length), first.statuses, kept, second.statuses, from),
+    specials: specialsAfterJoin(first, kept, second, from),
   });
 }
+
+export const joinSamples = (earlier: Samples, later: Samples): Samples => joinAt(earlier, earlier.length, later);
+
+export const replaceSamplesFrom = (held: Samples, time: EpochMs, reply: Samples): Samples =>
+  reply.length === 0 ? held : joinAt(held, firstIndexFrom(held, time), reply);
 
 export function samplesWithin(samples: Samples, { start, end }: TimeWindow): Samples {
   const held = heldIndexAt(samples, start);

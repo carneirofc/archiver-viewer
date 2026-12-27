@@ -1,5 +1,5 @@
 import { heldIndexAt, type SampleColumns } from "../core/samples";
-import type { TimeWindow } from "../core/timeWindow";
+import type { EpochMs, TimeWindow } from "../core/timeWindow";
 
 export interface AlarmRun {
   readonly severity: number;
@@ -10,7 +10,12 @@ export interface AlarmRun {
 const NARROWEST = 2;
 const MOST_SEVERE = 3;
 
-function severityByColumn(samples: SampleColumns, { start, end }: TimeWindow, columnCount: number): Uint8Array {
+function severityByColumn(
+  samples: SampleColumns,
+  { start, end }: TimeWindow,
+  columnCount: number,
+  answeredUntil: EpochMs
+): Uint8Array {
   const { times, severities } = samples;
   const highest = new Uint8Array(columnCount);
   const columnsPerMillisecond = columnCount / (end - start);
@@ -19,7 +24,10 @@ function severityByColumn(samples: SampleColumns, { start, end }: TimeWindow, co
     if (severity <= 0) {
       continue;
     }
-    const until = index + 1 < times.length ? Math.min(end, times[index + 1]) : end;
+    const until = index + 1 < times.length ? Math.min(end, times[index + 1]) : Math.min(end, answeredUntil);
+    if (until < start) {
+      continue;
+    }
     const from = Math.min(columnCount - 1, Math.floor((Math.max(start, times[index]) - start) * columnsPerMillisecond));
     const to = Math.min(columnCount, Math.max(from + NARROWEST, Math.floor((until - start) * columnsPerMillisecond)));
     for (let column = from; column < to; column++) {
@@ -29,8 +37,13 @@ function severityByColumn(samples: SampleColumns, { start, end }: TimeWindow, co
   return highest;
 }
 
-export function alarmRuns(samples: SampleColumns, window: TimeWindow, columnCount: number): AlarmRun[] {
-  const highest = severityByColumn(samples, window, columnCount);
+export function alarmRuns(
+  samples: SampleColumns,
+  window: TimeWindow,
+  columnCount: number,
+  answeredUntil: EpochMs = window.end
+): AlarmRun[] {
+  const highest = severityByColumn(samples, window, columnCount, answeredUntil);
   const runs: AlarmRun[] = [];
   let from = 0;
   for (let column = 1; column <= columnCount; column++) {
