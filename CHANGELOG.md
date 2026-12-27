@@ -60,6 +60,8 @@ Changes since 1.5.2.
 - A PV that fails to load stays in the list and in the address.
 - A link with only a start or only an end opens.
 - An export that cannot be written shows an alert that says why.
+- One PV with a name that Excel does not accept, or two PVs that would share a sheet name, no longer stop the whole export. Such a PV gets its position in the list as the sheet name, and **Sheet Info** says which PV it is.
+- An export that is started while data loads also waits for the period chosen in the meantime.
 - Alerts are no longer dropped when there are many.
 - An empty text value leaves a gap in the chart instead of a zero.
 
