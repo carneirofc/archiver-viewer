@@ -47,6 +47,20 @@ export const linkedView = (window: TimeWindow, reference: EpochMs, now: EpochMs)
   reference,
 });
 
+export function revisit(present: View, { window, reference, variables }: View): View {
+  const known = new Map(present.variables.map((variable) => [variable.name, variable]));
+  return {
+    ...present,
+    window,
+    interval: Math.max(SHORTEST_INTERVAL, window.end - window.start),
+    reference,
+    variables: variables.map((variable) => {
+      const { visible, bins } = known.get(variable.name) ?? variable;
+      return { ...variable, visible, bins: variable.optimized ? variable.bins : bins };
+    }),
+  };
+}
+
 export function addVariables(view: View, added: readonly NewVariable[]): View {
   const names = new Set(view.variables.map(({ name }) => name));
   const variables = [...view.variables];

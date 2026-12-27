@@ -122,7 +122,7 @@ Point at a sample to see its time and value. **Show all in tooltip** adds a vert
 
 ### Undo and redo
 
-Undo works for one simple step, such as a new preset, a zoom or a removed PV. Longer sequences, and undo after a pan, do not return to the earlier view ([#39](https://github.com/carneirofc/archiver-viewer-next/issues/39)). Use the Back button of the browser and reload the page to open an earlier address.
+Undo works for one simple step, such as a new preset, a zoom or a removed PV. Longer sequences, and undo after a pan, do not return to the earlier view ([#39](https://github.com/carneirofc/archiver-viewer-next/issues/39)). The Back button of the browser opens an earlier address.
 
 ### Auto scroll
 
