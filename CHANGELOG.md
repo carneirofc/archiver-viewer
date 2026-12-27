@@ -11,7 +11,7 @@ Changes since 1.5.2.
 ### Added
 
 - Every change to the viewer publishes a preview, as a container image and as an archive of the built site.
-- A documentation site in `docs`. It is not published yet.
+- A [documentation site](https://carneirofc.github.io/archiver-viewer-next/), built from `docs`, with pages for people who use, install or develop the viewer. The README is now a short start page.
 - The full text of the licence. The project already declared GPLv3, but without a licence file.
 - A new interface: each unit has its own strip in the chart, and **Separate axes** draws all of them in one plot instead.
 - A table below the chart with the value of every PV at the crosshair, or at the end of the window.
