@@ -57,6 +57,20 @@ describe("a request without an answer", () => {
     expect(app.state().pendingRequests).toBe(0);
   });
 
+  test("it is cancelled when the other part of the same load fails", async () => {
+    const app = await followLive([A], { prepare: (archive) => (archive.period = 10 * SECOND) });
+    const { end } = app.window();
+    app.archive.samplesAnswer = (_name, period) => (period.end < end ? "hangs" : 503);
+    void app.viewer.chooseInterval(30 * 60 * SECOND);
+    await pass(30);
+    expect(app.series(A).updates).toBe("failed");
+    app.archive.samplesAnswer = () => "answers";
+    await pass(30);
+    expect(app.archive.openRequests).toBe(0);
+    expect(app.state().pendingRequests).toBe(0);
+    expect(app.missing(A)).toEqual([]);
+  });
+
   test("a worker that stopped answering is replaced", async () => {
     const app = await followLive([A]);
     app.workers.forEach((worker) => (worker.isSilent = true));
