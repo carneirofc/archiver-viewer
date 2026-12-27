@@ -4,7 +4,7 @@
   "version": "1.6.0",
   "description": "Epics Archiver Viewer",
   "author": "SwC",
-  "license": "GPLv3",
+  "license": "MIT",
   "packageManager": "pnpm@12.29.0",
   "engines": {
     "node": ">=24"

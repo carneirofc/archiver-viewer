@@ -15,6 +15,7 @@ Changes since 1.5.2.
 
 ### Changed
 
+- The licence is now MIT. Up to 1.5.2, the project declared GPLv3.
 - The project is built with pnpm and Node.js 24 instead of npm and Node.js 16. Packages are installed from a lockfile, so every build uses the same versions.
 - The repository is now called `archiver-viewer-next`. Preview containers move from `ghcr.io/carneirofc/archiver-viewer`, which ends at `1.6.0-next.16`, to `ghcr.io/carneirofc/archiver-viewer-next`.
 
