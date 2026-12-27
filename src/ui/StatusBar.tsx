@@ -5,6 +5,7 @@ import { formatStamp } from "../domain/timestamp";
 import { Dialog } from "./controls/Dialog";
 import { useServices } from "./services";
 import { useViewerState } from "./useStore";
+import styles from "./statusBar.module.css";
 
 const SEVERITY_OF_LEVEL: Readonly<Record<AlertLevel, number>> = { info: 0, warning: 1, error: 2 };
 
@@ -32,8 +33,8 @@ function PictureAge() {
   const warning = useViewerState((state) => describePicture(state, time)?.warning ?? null);
   return (
     <>
-      {text !== "" && <p className="picture-age">{text}</p>}
-      <p role="status" className="picture-warning">
+      {text !== "" && <p className={styles.pictureAge}>{text}</p>}
+      <p role="status" className={styles.pictureWarning}>
         {warning !== null && (
           <span className="severity" data-severity="2">
             {warning}
@@ -51,9 +52,9 @@ export function StatusBar() {
   const [isOpen, setIsOpen] = useState(false);
   const latest = alerts.at(0);
   return (
-    <footer className="status">
+    <footer className={styles.status}>
       <PictureAge />
-      <p className="alert-line" role="alert">
+      <p className={styles.alertLine} role="alert">
         {latest === undefined ? <span className="quiet">No alerts</span> : <AlertText alert={latest} />}
       </p>
       <button type="button" className="button" aria-haspopup="dialog" onClick={() => setIsOpen(true)}>
@@ -65,7 +66,7 @@ export function StatusBar() {
       <p className="quiet">Version: {version}</p>
       {isOpen && (
         <Dialog title="Alerts" onClose={() => setIsOpen(false)}>
-          <ul className="alert-log scroll">
+          <ul className={`${styles.alertLog} scroll`}>
             {alerts.length === 0 && <li className="quiet">No alerts in this session.</li>}
             {alerts.map((alert) => (
               <li key={alert.id}>

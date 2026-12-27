@@ -12,84 +12,8 @@ dialog {
 dialog[open] {
   display: flex;
   flex-direction: column;
-  animation: appear var(--gentle) var(--ease-out);
-}
-dialog:has(.shortcuts) {
-  width: min(560px, calc(100vw - 48px));
+  animation: var(--appear);
 }
 dialog::backdrop {
   background: var(--backdrop);
-}
-.dialog-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
-}
-.dialog-head h2 {
-  font-size: var(--text-title);
-  letter-spacing: -0.01em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.dialog-head .button {
-  margin-left: auto;
-}
-.shortcuts {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-1) var(--space-4) var(--space-4);
-}
-.shortcuts > div {
-  display: grid;
-  grid-template-columns: 190px 1fr;
-  gap: var(--space-4);
-}
-.shortcuts dt,
-.shortcuts dd {
-  margin: 0;
-}
-.shortcuts dt {
-  display: flex;
-  gap: var(--space-1);
-  align-items: center;
-}
-.alert-log {
-  margin: 0;
-  padding: 0 var(--space-4) var(--space-3);
-  list-style: none;
-}
-.alert-log li {
-  padding: var(--space-2) 0;
-  border-top: 1px solid var(--line);
-}
-.samples {
-  height: 520px;
-}
-.samples table {
-  table-layout: fixed;
-}
-.samples td {
-  height: 26px;
-}
-.samples tr[data-severity="1"] {
-  background: var(--minor-row);
-}
-.samples tr[data-severity="2"] {
-  background: var(--major-row);
-}
-.samples tr[data-severity="3"] {
-  background: var(--invalid-row);
-}
-.spacer td {
-  padding: 0;
-  border: 0;
-}
-.dialog-note {
-  padding: 0 var(--space-4) var(--space-4);
-}
-
-.dialog-note a {
-  color: inherit;
 }

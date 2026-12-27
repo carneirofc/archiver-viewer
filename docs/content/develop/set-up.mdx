@@ -38,6 +38,12 @@ Open [127.0.0.1:8080](https://127.0.0.1:8080) with `https` and accept the self-s
 
 Each folder of `src` may import only from the ones listed for it in `MODULE_IMPORTS` of [eslint.config.mjs](https://github.com/carneirofc/archiver-viewer-next/blob/next/eslint.config.mjs). `core` imports from none, and only `ui` knows React.
 
+## Styles
+
+- A region of the page has its styles in a CSS module next to its component, such as `plot/readout.module.css`. Its class names cannot clash with those of another region.
+- `src/ui/styles` has what the regions share: colours and sizes in `tokens.css`, and the looks of buttons, fields, tables and dialogs.
+- `src/tests/ui/styles.test.ts` fails when a component uses a class that does not exist, or when no component uses a class.
+
 ## Problems
 
 | Problem                                            | Cause and solution                                            |

@@ -1,0 +1,33 @@
+.readout {
+  position: absolute;
+  z-index: 10;
+  top: 0;
+  left: 0;
+  padding: var(--space-2) 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+  font-size: var(--text-small);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.readout div {
+  display: grid;
+  grid-template-columns: 18px auto 1fr;
+  align-items: center;
+  gap: var(--space-2);
+}
+.readout div + div {
+  margin-top: 2px;
+}
+.readout i {
+  height: 0;
+  border-top: 3px solid;
+  border-radius: 2px;
+}
+.readout b {
+  font-size: var(--text-body);
+  font-weight: 600;
+  text-align: right;
+}

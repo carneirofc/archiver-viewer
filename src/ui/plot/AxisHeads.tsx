@@ -6,6 +6,7 @@ import { DraftField } from "../controls/DraftField";
 import { useServices } from "../services";
 import { useStore, useViewerState } from "../useStore";
 import { viewOf } from "../../app/state";
+import styles from "./axisHeads.module.css";
 
 function parseLimit(text: string): number | null {
   const value = text.trim() === "" ? NaN : Number(text.replace(",", "."));
@@ -20,7 +21,7 @@ export function AxisHeads({ scene }: { readonly scene: ChartScene }) {
   const plot = useStore(plotLayout, (current) => current);
   const isSeparate = plot?.layout.separate ?? scene.separate;
   return (
-    <div className={isSeparate ? "heads" : "heads shared"}>
+    <div className={isSeparate ? styles.heads : `${styles.heads} ${styles.shared}`}>
       {scene.axes.map((axis, index) => (
         <AxisHead key={axis.id} axis={axis} top={plot?.layout.lanes[index]?.laneTop ?? 0} scale={plot?.scales[index]} />
       ))}
@@ -63,8 +64,8 @@ function AxisHead({ axis: { id, settings, series }, top, scale }: AxisHeadProps)
   };
 
   return (
-    <div className="axis-head" style={{ top }} role="group" aria-label={`Axis ${id}`}>
-      <span className="axis-unit data" title={id}>
+    <div className={styles.axisHead} style={{ top }} role="group" aria-label={`Axis ${id}`}>
+      <span className={`${styles.axisUnit} data`} title={id}>
         {id}
       </span>
       <Check
@@ -78,7 +79,7 @@ function AxisHead({ axis: { id, settings, series }, top, scale }: AxisHeadProps)
         Manual Y Limit
       </Check>
       {manual && (
-        <span className="axis-limits">
+        <span className={styles.axisLimits}>
           <DraftField
             placeholder="yMax"
             aria-label={`yMax of ${id}`}

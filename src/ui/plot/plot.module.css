@@ -1,0 +1,36 @@
+.plot {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--plot);
+  border-block: 1px solid var(--line);
+}
+.plotSurface {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+}
+.plotSurface:focus-visible {
+  outline-offset: -3px;
+}
+.plotSurface.zooming {
+  cursor: col-resize;
+}
+.plotSurface.panning {
+  cursor: grabbing;
+}
+.empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: var(--ink-2);
+  font-size: var(--text-title);
+  pointer-events: none;
+}
+.overPlot {
+  position: absolute;
+  inset: 0;
+}

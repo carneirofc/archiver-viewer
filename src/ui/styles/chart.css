@@ -1,0 +1,15 @@
+.axes-layer,
+.cursor-layer {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+.trace-clip {
+  position: absolute;
+  top: 0;
+  overflow: hidden;
+}
+.trace-layer {
+  position: absolute;
+  top: 0;
+  will-change: transform;
+}

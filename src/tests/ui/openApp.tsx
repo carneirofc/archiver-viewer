@@ -50,4 +50,4 @@ export async function open(query: string, prepare: (archiver: FakeArchiver) => v
 }
 
 export const rowOf = (name: string): HTMLElement =>
-  screen.getByText(name, { selector: ".name" }).closest("tr") as HTMLElement;
+  screen.getByText(name, { selector: "td[title]" }).closest("tr") as HTMLElement;

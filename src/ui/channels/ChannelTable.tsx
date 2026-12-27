@@ -16,9 +16,21 @@ import { Region } from "../controls/Region";
 import { useServices } from "../services";
 import { useTheme } from "../theme";
 import { useStore, useViewerState } from "../useStore";
+import styles from "./channels.module.css";
 
 const MOST_BINS = 10_000;
-const COLUMNS = ["number", "color", "eye", "name", "value", "time", "alarm", "diff", "optimize", "actions"] as const;
+const COLUMN_WIDTHS = {
+  number: styles.columnNumber,
+  color: styles.columnColor,
+  eye: styles.columnEye,
+  name: undefined,
+  value: styles.columnValue,
+  time: styles.columnTime,
+  alarm: styles.columnAlarm,
+  diff: styles.columnDiff,
+  optimize: styles.columnOptimize,
+  actions: styles.columnActions,
+};
 
 export function ChannelTable() {
   const { cursor } = useServices();
@@ -28,11 +40,11 @@ export function ChannelTable() {
   const [shownData, setShownData] = useState<string | null>(null);
   const closeData = useCallback(() => setShownData(null), []);
   return (
-    <section className="channels scroll" aria-label="Plotted PVs">
+    <section className={`${styles.channels} scroll`} aria-label="Plotted PVs">
       <table>
         <colgroup>
-          {COLUMNS.map((column) => (
-            <col key={column} className={`column-${column}`} />
+          {Object.entries(COLUMN_WIDTHS).map(([column, width]) => (
+            <col key={column} className={width} />
           ))}
         </colgroup>
         <thead>
@@ -129,10 +141,10 @@ const ChannelRow = memo(function ChannelRow({
   };
 
   return (
-    <tr className={visible ? undefined : "off"}>
+    <tr className={visible ? undefined : styles.off}>
       <td>
         <span
-          className="channel-number"
+          className={styles.channelNumber}
           style={{
             background: scene.color,
             color: inkOn(scene.color, chart.plot, chart.ink),
@@ -156,12 +168,12 @@ const ChannelRow = memo(function ChannelRow({
           <Icon name={visible ? "shown" : "hidden"} />
         </button>
       </td>
-      <td className="name data" title={name}>
+      <td className={`${styles.name} data`} title={name}>
         {name}
       </td>
       {series.status === "plotted" ? (
         <>
-          <td className={scene.isCurrent ? "number value data" : "number value data stale"}>
+          <td className={`number data ${styles.value} ${scene.isCurrent ? "" : styles.stale}`}>
             <LiveText text={valueText} subscribe={cursor.subscribe} />{" "}
             <LiveText className="quiet" text={unitText} subscribe={cursor.subscribe} />
           </td>
@@ -191,7 +203,7 @@ const ChannelRow = memo(function ChannelRow({
         </Check>
       </td>
       <td>
-        <div className="optimize">
+        <div className={styles.optimize}>
           <Check
             explanation="Shows averages. Uncheck if you want raw data from the server"
             isChecked={optimized}
@@ -213,7 +225,7 @@ const ChannelRow = memo(function ChannelRow({
         </div>
       </td>
       <td>
-        <div className="actions">
+        <div className={styles.actions}>
           <button
             type="button"
             className="button"

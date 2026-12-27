@@ -1,4 +1,5 @@
 import { type MouseEvent, type ReactNode, useId, useLayoutEffect, useRef } from "react";
+import styles from "./dialog.module.css";
 
 interface DialogProps {
   readonly title: string;
@@ -29,7 +30,7 @@ export function Dialog({ title, details, closeText = "Cancel", onClose, children
   };
   return (
     <dialog ref={dialog} aria-labelledby={titleId} onCancel={onClose} onClick={closeOutside}>
-      <div className="dialog-head">
+      <div className={styles.dialogHead}>
         <h2 id={titleId}>{title}</h2>
         {details}
         <button type="button" className="button boxed" onClick={onClose}>

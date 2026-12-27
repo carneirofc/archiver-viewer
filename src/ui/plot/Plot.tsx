@@ -16,6 +16,7 @@ import { useServices } from "../services";
 import { useCombinedChanges } from "./useCombinedChanges";
 import { useHeldKey } from "./useHeldKey";
 import { useStore, useViewerState } from "../useStore";
+import styles from "./plot.module.css";
 
 const DAY = 86_400_000;
 const PIXELS_PER_KEY = 2;
@@ -146,13 +147,13 @@ export function Plot({ scene }: { readonly scene: ChartScene }) {
     }
   };
 
-  const modeClass = isPanning ? "panning" : isZooming ? "zooming" : "";
+  const modeClass = isPanning ? styles.panning : isZooming ? styles.zooming : "";
   return (
-    <main className="plot">
+    <main className={styles.plot}>
       <div
         ref={surface}
         id="plot"
-        className={`plot-surface ${modeClass}`}
+        className={`${styles.plotSurface} ${modeClass}`}
         tabIndex={0}
         role="application"
         aria-label="Plot"
@@ -176,7 +177,7 @@ export function Plot({ scene }: { readonly scene: ChartScene }) {
       <AxisHeads scene={scene} />
       {scene.axes.length === 0 && !hasFailed && <EmptyPlot />}
       {hasFailed && (
-        <div className="failure over-plot">
+        <div className={`failure ${styles.overPlot}`}>
           <p>The chart could not be drawn.</p>
           <button type="button" className="button boxed" onClick={() => draw(scene)}>
             Try again
@@ -199,5 +200,5 @@ function EmptyPlot() {
   const hasVariables = useViewerState((state) => viewOf(state).variables.length > 0);
   const isLoading = useViewerState((state) => state.pendingRequests > 0);
   const text = isLoading ? "Loading" : hasVariables ? "No PV is shown" : "Search for a PV to plot it";
-  return <p className="empty">{text}</p>;
+  return <p className={styles.empty}>{text}</p>;
 }

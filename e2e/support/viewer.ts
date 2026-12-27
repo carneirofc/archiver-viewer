@@ -154,8 +154,8 @@ export class Viewer implements CompatibleViewer {
         const color = row.querySelector<HTMLInputElement>("[type=color]")?.value ?? "";
         const channels = [1, 3, 5].map((place) => parseInt(color.slice(place, place + 2), 16));
         return {
-          name: row.querySelector(".name")?.textContent ?? "",
-          unit: row.querySelector(".value .quiet")?.textContent ?? "",
+          name: row.querySelector("td[title]")?.textContent ?? "",
+          unit: row.querySelector("td.number .quiet")?.textContent ?? "",
           color: `rgb(${channels.join(", ")})`,
           visible: isOn(row.querySelector("[title='Dataset visibility']")),
           diff: diff.checked,
@@ -255,7 +255,7 @@ export class Viewer implements CompatibleViewer {
   }
 
   async readout(): Promise<string[]> {
-    return this.page.locator(".readout > div").allTextContents();
+    return this.page.getByTestId("readout").locator("> div").allTextContents();
   }
 
   async pointAtTime(clock: string, heightFraction = 0.5): Promise<{ x: number; y: number }> {

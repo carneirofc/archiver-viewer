@@ -18,38 +18,16 @@ th {
   font-weight: 500;
   text-align: left;
 }
-.results th,
-.samples th {
-  background: var(--panel);
-}
-.channels th:first-child,
-.channels td:first-child,
-.results th:first-child,
-.results td:first-child {
-  padding-left: var(--space-3);
-}
-.samples th:first-child,
-.samples td:first-child {
-  padding-left: var(--space-4);
-}
 th,
 td {
   height: 30px;
   padding: 0 var(--space-2);
   white-space: nowrap;
 }
-.results td,
-.samples td {
-  border-bottom: 1px solid var(--line);
-}
-.results tbody tr:hover,
-.results tbody tr:focus-within,
-.channels tbody tr:hover {
-  background: var(--raised);
-}
 .number {
   text-align: right;
 }
-.unavailable td {
-  color: var(--ink-2);
+tr.spacer td {
+  padding: 0;
+  border: 0;
 }

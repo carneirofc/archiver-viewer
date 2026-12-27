@@ -10,6 +10,7 @@ import { Dialog } from "../controls/Dialog";
 import { useServices } from "../services";
 import { useViewerState } from "../useStore";
 import { useVirtualRows } from "../controls/useVirtualRows";
+import styles from "./samples.module.css";
 
 const ROW_HEIGHT = 26;
 const COLUMN_COUNT = 4;
@@ -58,7 +59,7 @@ export function DataDialog({ name, onClose }: DataDialogProps) {
     >
       <div
         ref={virtual.container}
-        className="samples scroll"
+        className={`${styles.samples} scroll`}
         tabIndex={0}
         role="region"
         aria-label={`Samples of ${name}`}

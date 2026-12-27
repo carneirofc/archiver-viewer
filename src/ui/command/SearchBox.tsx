@@ -4,6 +4,7 @@ import { Region } from "../controls/Region";
 import { SearchResults } from "./SearchResults";
 import { useServices } from "../services";
 import { useStore } from "../useStore";
+import styles from "./command.module.css";
 
 const TYPING = "input:not([type=checkbox]):not([type=radio]), select, textarea";
 
@@ -55,7 +56,7 @@ export function SearchBox() {
   return (
     <div
       ref={area}
-      className="search-area"
+      className={styles.searchArea}
       onKeyDown={(event) => {
         if (event.key === "Escape" && isOpen) {
           event.preventDefault();
@@ -63,7 +64,7 @@ export function SearchBox() {
         }
       }}
     >
-      <div className="search" role="search">
+      <div className={styles.search} role="search">
         <Icon name="search" />
         <input
           ref={field}
