@@ -3,7 +3,7 @@ title: Share and write links
 description: Save a view as a link, or write a link that opens the PVs and the period you want.
 ---
 
-The address of the page describes the view: PVs, options, colours and times. Copy it to share or save the view. A PV that fails to load is removed from the address, so keep the original link if that happens ([issue 34](https://github.com/carneirofc/archiver-viewer/issues/34)).
+The address of the page describes the view: PVs, options, colours and times. Copy it to share or save the view. Hidden PVs, **Log** and manual limits are not part of it. A PV that fails to load is removed from the address, so keep the original link if that happens ([issue 34](https://github.com/carneirofc/archiver-viewer/issues/34)).
 
 ## Readable form
 
@@ -20,7 +20,7 @@ http://127.0.0.1:8080/?pv=FAKE:Demo-Beam:Current&pv=optimized_800(FAKE:Toy-Vacuu
 | `pv=NAME_diff`                     | The same PV with difference data                                                                   |
 | `pv=NAME__COLOR`                   | The colour of the line, such as `red`. Write `#` as `%23`, for example `NAME__%23ff0000`           |
 | `pv=optimized_N(NAME)_diff__COLOR` | All options together, in this order                                                                |
-| `from`, `to`                       | Start and end of the window. Without both, the link opens the last 10 minutes                      |
+| `from`, `to`                       | Start and end of the window. Without either, the link opens the last 10 minutes                    |
 | `ref`                              | Reference time for difference data. When `to` is in the past, the default is the end of the window |
 
 Write dates as `2024-03-10T14:00:00Z`, in UTC. A date and time without a time zone is read in the time zone of the browser. Always give both `from` and `to`. If they are in the wrong order, the viewer swaps them.
@@ -32,7 +32,7 @@ Write dates as `2024-03-10T14:00:00Z`, in UTC. A date and time without a time zo
 
 ## Compressed form
 
-After loading a PV, the viewer replaces the address with a compressed one. It holds the same text, without the `?`, compressed with [lz-string](https://github.com/pieroxy/lz-string) in the `pvConfig` parameter. This link opens the same view as the example above:
+After loading a PV, the viewer replaces the address with a compressed one. It holds the same information, with the colour of every PV, compressed with [lz-string](https://github.com/pieroxy/lz-string) in the `pvConfig` parameter. This link opens the same view as the example above:
 
 ```text
 http://127.0.0.1:8080/?pvConfig=A4NwvAYggg0gogLgCIFMC2B7AtAIRQQzQQGEBXAJ3JQDsAXAMlDA2FoEs02AvFAEwH0AHAAZhACmjwEAFQwBPLADV8AY1KkiABSoBnHRRQBKRuEmJUmXAS0Ydbdhmr9ebAGav+-Kr3qvyGNDAAJmEggBYsYQBmLABGYWlYsIRRFOEALXpaDGDQiOi4hNiAVjS0zKpXXPDImPjE5KjhcqA

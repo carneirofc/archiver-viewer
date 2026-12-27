@@ -7,6 +7,8 @@ description: Save the data on the chart as an Excel file.
 
 The file contains the data on the chart. A PV with **Optimize?** on exports averages, and one with **Diff?** on exports differences.
 
+Milliseconds have no leading zeros: a time that ends in `.5` is 5 milliseconds after the second, not 500.
+
 ## Names of the sheets
 
 Sheets are named after the PV, with `_` in place of `:`. A name longer than 31 characters is replaced by a number, which **Sheet Info** explains.

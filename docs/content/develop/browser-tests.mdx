@@ -3,7 +3,7 @@ title: Browser tests
 description: Test the built viewer in a browser with a fake archiver, and compare it with a release.
 ---
 
-The browser tests use [Playwright](https://playwright.dev/) with a fake archiver and fake PVs. They test the files in `build`:
+The browser tests use [Playwright](https://playwright.dev/) with a fake archiver and fake PVs. They never contact the real archiver. They test the files in `build`:
 
 ```bash
 pnpm exec playwright install chromium

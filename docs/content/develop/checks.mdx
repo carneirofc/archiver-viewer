@@ -3,15 +3,15 @@ title: Checks and unit tests
 description: The commands that check the code of the viewer, and how to handle recorded problems.
 ---
 
-| Command                  | What it does                                                                                |
-| ------------------------ | ------------------------------------------------------------------------------------------- |
-| `pnpm run format`        | Formats all files with Prettier. `pnpm run format:check` only reports the ones that need it |
-| `pnpm run lint`          | Finds code problems. Existing ones are recorded, so only new ones fail                      |
-| `pnpm run unused`        | Finds import cycles, and files, exports and packages that nothing uses. Only new ones fail  |
-| `pnpm run typecheck`     | Checks the types of the application and its unit tests                                      |
-| `pnpm run e2e:typecheck` | Checks the types of the browser tests                                                       |
-| `pnpm test`              | Runs the unit and integration tests                                                         |
-| `pnpm test --coverage`   | Also writes a coverage report to `coverage`                                                 |
+| Command                  | What it does                                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `pnpm run format`        | Formats the files of the viewer with Prettier. `pnpm run format:check` only reports the ones that need it |
+| `pnpm run lint`          | Finds code problems. Existing ones are recorded, so only new ones fail                                    |
+| `pnpm run unused`        | Finds import cycles, and files, exports and packages that nothing uses. Only new ones fail                |
+| `pnpm run typecheck`     | Checks the types of the application and its unit tests                                                    |
+| `pnpm run e2e:typecheck` | Checks the types of the browser tests                                                                     |
+| `pnpm test`              | Runs the unit and integration tests                                                                       |
+| `pnpm test --coverage`   | Also writes a coverage report to `coverage`                                                               |
 
 [Browser tests](./browser-tests.mdx) have their own page. The `docs` folder has [its own checks](./documentation.mdx#checks).
 

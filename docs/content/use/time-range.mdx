@@ -3,14 +3,14 @@ title: Choose the time range
 description: Set the period on the chart, move through time, zoom, and follow new data.
 ---
 
-The viewer opens with the last 10 minutes. Times are in the time zone of the browser, with the day before the month.
+The viewer opens with the last 10 minutes, although it highlights `30m`. Times are in the time zone of the browser. The date fields, and the period next to the buttons, show the day before the month.
 
 ## Set the window
 
 - **Presets**, from `1Y` to `30s`, set the length of the window.
 - **Interval** sets any other length. Press Enter to apply a number; a new unit applies at once.
 - **The date field** sets one side of the window. The list beside it chooses which side, **End** or **Start**, and presets keep that side fixed.
-- **Backward** and **Forward** move by one window. **Now** moves the end to the present.
+- **Backward** and **Forward** move by one window. **Now** moves the end to the present. After **Now** or **Auto scroll**, presets keep the end fixed, even if the list still shows **Start**.
 
 Changing the length turns on **Optimize?** for every PV, even when it is not needed ([issue 16](https://github.com/carneirofc/archiver-viewer/issues/16)). Clear it on a PV to get raw data.
 
@@ -25,4 +25,4 @@ The result of a zoom is often shorter than the selection, because the viewer use
 
 **Auto scroll**, the car icon, moves the window to the present every 5 seconds.
 
-While it is on, zoom, export, undo, redo, **Backward**, **Now** and **Forward** do not work. A preset of `1h` or longer turns it off, and so does an interval shorter than 30 seconds.
+While it is on, zoom, export, undo, redo, **Backward**, **Now**, **Forward** and dragging the chart do not work. A preset of `1h` or longer turns it off, and so does an interval shorter than 30 seconds.

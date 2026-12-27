@@ -11,7 +11,7 @@ The list also shows the unit, precision, type, sampling rate and appliance of ea
 
 A search asks for at most 500 names. Paused PVs and PVs that are not scalar, such as waveforms, are left out of the list.
 
-The number to the left of the search field counts the requests that are still waiting for an answer.
+The number to the left of the search field counts the searches and data requests that are still waiting for an answer.
 
 ## Change a PV
 
@@ -34,8 +34,8 @@ PVs with the same unit share a vertical axis. A PV without a unit gets an axis w
 Each axis has two controls:
 
 - **Log** uses a logarithmic scale.
-- **Manual Y Limit** opens two fields for fixed limits. Type a limit and press Enter. Clear the box to return to automatic limits.
+- **Manual Y Limit** opens two fields for fixed limits. Type a limit and press Enter. Clear the box to return to automatic limits. The fields of all axes show the same text, but a limit applies only to the axis where you press Enter.
 
 ## Undo a change
 
-**Undo action** works for one simple step, such as a new preset, a zoom or a removed PV. Longer sequences, and undo after a pan, do not return to the earlier view ([issue 39](https://github.com/carneirofc/archiver-viewer/issues/39)). Use the Back button of the browser and reload the page to open an earlier address.
+**Undo action** works for one simple step, such as a new preset, a zoom or a removed PV. **Backward**, **Forward**, **Now** and a new date cannot be undone, and undoing a new **Interval** shows 30 seconds. Longer sequences, and undo after a pan, do not return to the earlier view ([issue 39](https://github.com/carneirofc/archiver-viewer/issues/39)). Use the Back button of the browser and reload the page to open an earlier address.

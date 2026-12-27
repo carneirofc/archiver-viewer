@@ -40,7 +40,6 @@ Open [127.0.0.1:8080](https://127.0.0.1:8080) with `https` and accept the self-s
 
 | Problem                                            | Cause and solution                                                                                                                                                                      |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The browser warns about the certificate            | The development server uses a self-signed one. Accept it for local work                                                                                                                 |
 | The browser tests stop with `index.html not found` | They test the files in `build`. Run `pnpm run build` first                                                                                                                              |
 | The browser tests cannot use port 43170            | Choose another one, for example `E2E_PORT=43171 pnpm run e2e`                                                                                                                           |
 | One unit test fails, but passes when run again     | Some tests depend on timing and can fail on a busy computer. Run the file alone, for example `pnpm test Controls` ([issue 49](https://github.com/carneirofc/archiver-viewer/issues/49)) |
