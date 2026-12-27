@@ -3,7 +3,7 @@
     "outDir": "./build/",
     "strict": true,
     "strictNullChecks": false,
-    "module": "es6",
+    "module": "es2022",
     "target": "es2022",
     "useDefineForClassFields": false,
     "jsx": "react",

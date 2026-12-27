@@ -13,16 +13,16 @@ export const UNIT_MILLISECONDS = {
   year: 365 * DAY,
 } as const;
 
-type PeriodUnit = keyof typeof UNIT_MILLISECONDS;
+export type PeriodUnit = keyof typeof UNIT_MILLISECONDS;
 
-interface Preset {
+export interface Preset {
   readonly text: string;
   readonly milliseconds: number;
 }
 
 export const SHORTEST_INTERVAL = UNIT_MILLISECONDS.second;
 
-const PRESETS: readonly Preset[] = [
+export const PRESETS: readonly Preset[] = [
   { text: "1Y", milliseconds: 365 * DAY },
   { text: "9M", milliseconds: 270 * DAY },
   { text: "6M", milliseconds: 180 * DAY },

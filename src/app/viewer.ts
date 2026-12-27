@@ -1,0 +1,290 @@
+import type { Archiver } from "../archiver/archiver";
+import { type EpochMs, lengthOf, type TimeWindow } from "../core/timeWindow";
+import { amend, record, redo, undo } from "../domain/history";
+import { UNIT_MILLISECONDS } from "../domain/periods";
+import { DEFAULT_BINS, expectsManySamples, type Variable } from "../domain/variable";
+import * as views from "../domain/view";
+import { formatLink } from "../link/formatLink";
+import { parseLink } from "../link/parseLink";
+import { createNotifier } from "./alerts";
+import type { Clock } from "./clock";
+import { countRequests } from "./countedArchiver";
+import { createSeriesLoader } from "./seriesLoader";
+import { openingState, seriesOf, type ViewerState, viewOf } from "./state";
+import { createStore, type Store } from "./store";
+
+const AUTO_SCROLL_PERIOD = 5 * UNIT_MILLISECONDS.second;
+const SHORTEST_AUTO_SCROLL = 30 * UNIT_MILLISECONDS.second;
+const FIRST_PRESET_WITHOUT_AUTO_SCROLL = UNIT_MILLISECONDS.hour;
+
+const OPTIMIZED_NOTICE =
+  "In order to reduce the data amount retrieved from server, an optimization is used. Each point corresponds to an average calculated over its neighborhood.";
+const DIFFERENCE_NOTICE =
+  "In order to reduce show the difference of the data from a value in a certain time point, a differentiation is used. Each point corresponds to the real value subtracted the comparison value.";
+
+export interface AddressBar {
+  read(): string;
+  push(query: string): void;
+  replace(query: string): void;
+}
+
+export interface Preferences {
+  isSingleTooltip(): boolean;
+  setSingleTooltip(isSingle: boolean): void;
+}
+
+export interface ViewerOptions {
+  readonly archiver: Archiver;
+  readonly clock: Clock;
+  readonly address: AddressBar;
+  readonly preferences: Preferences;
+}
+
+export interface ChosenVariable {
+  readonly name: string;
+  readonly optimized: boolean | "undecided";
+  readonly difference: boolean;
+}
+
+type VariableOption = Partial<Pick<Variable, "optimized" | "bins" | "difference" | "visible" | "color">>;
+
+export interface Viewer {
+  readonly state: Pick<Store<ViewerState>, "get" | "subscribe">;
+  readonly archiver: Archiver;
+  open(): Promise<void>;
+  settled(): Promise<void>;
+  plot(chosen: readonly ChosenVariable[]): Promise<void>;
+  retry(name: string): Promise<void>;
+  remove(name: string): Promise<void>;
+  change(name: string, option: VariableOption): Promise<void>;
+  changeAxis(unit: string, change: Partial<views.AxisSettings>): void;
+  setAnchor(anchor: views.Anchor): void;
+  setReference(reference: EpochMs): Promise<void>;
+  choosePreset(milliseconds: number): Promise<void>;
+  chooseInterval(milliseconds: number): Promise<void>;
+  moveEdge(anchor: views.Anchor, time: EpochMs): Promise<void>;
+  step(direction: -1 | 1): Promise<void>;
+  goToPresent(): Promise<void>;
+  panBy(milliseconds: number): Promise<void>;
+  zoomTo(window: TimeWindow): Promise<void>;
+  undo(): Promise<void>;
+  redo(): Promise<void>;
+  toggleZooming(): void;
+  toggleAutoScroll(): void;
+  stopAutoScroll(): void;
+  toggleSingleTooltip(): void;
+  toggleSeparateAxes(): void;
+  notify: ReturnType<typeof createNotifier>;
+}
+
+export function createViewer({ archiver, clock, address, preferences }: ViewerOptions): Viewer {
+  const opening = parseLink(address.read(), clock.now());
+  const openingWindow = opening.window;
+  const emptyView =
+    openingWindow === null
+      ? views.setReference(views.openingView(clock.now()), opening.reference)
+      : views.linkedView(openingWindow, opening.reference, clock.now());
+  const store = createStore<ViewerState>(
+    openingState(views.addVariables(emptyView, opening.variables), preferences.isSingleTooltip())
+  );
+  const notify = createNotifier(store, clock);
+  const counted = countRequests(archiver, (change) =>
+    store.set((state) => ({ ...state, pendingRequests: state.pendingRequests + change }))
+  );
+  let stopScrolling: () => void = () => undefined;
+
+  const correctAddress = (): void => {
+    const query = formatLink(viewOf(store.get()));
+    if (query !== address.read()) {
+      address.replace(query);
+    }
+  };
+  const recordAddress = (): void => {
+    const query = formatLink(viewOf(store.get()));
+    if (query !== address.read()) {
+      address.push(query);
+    }
+  };
+  const loader = createSeriesLoader(store, counted, clock, notify, correctAddress);
+
+  const noticeReducedData = (): void => {
+    const { variables } = viewOf(store.get());
+    if (variables.some(({ optimized }) => optimized)) {
+      notify("warning", "Data is being optimized", OPTIMIZED_NOTICE);
+    }
+    if (variables.some(({ difference }) => difference)) {
+      notify("warning", "Data is being differenciated", DIFFERENCE_NOTICE);
+    }
+  };
+
+  const reload = async (): Promise<void> => {
+    recordAddress();
+    await loader.loadAll("user");
+  };
+
+  const apply = (change: (view: views.View) => views.View): boolean => {
+    const before = viewOf(store.get());
+    const next = change(before);
+    if (next === before) {
+      return false;
+    }
+    store.set((state) => ({ ...state, history: record(state.history, next) }));
+    return true;
+  };
+
+  const act = async (change: (view: views.View) => views.View): Promise<void> => {
+    if (apply(change)) {
+      await reload();
+    }
+  };
+
+  const optimizeLargeOnes = (view: views.View): views.View =>
+    views.optimizeVariables(view, (name) => {
+      const { metadata } = seriesOf(store.get(), name);
+      return metadata !== null && expectsManySamples(metadata, lengthOf(view.window));
+    });
+
+  const isAutoScrolling = (): boolean => store.get().isAutoScrolling;
+
+  const stopAutoScroll = (): void => {
+    stopScrolling();
+    store.set((state) => ({ ...state, isAutoScrolling: false }));
+  };
+
+  const startAutoScroll = (): void => {
+    let isStopped = false;
+    let stopTimer: () => void = () => undefined;
+    const scroll = async (): Promise<void> => {
+      store.set((state) => ({
+        ...state,
+        history: amend(state.history, views.goToPresent(viewOf(state), clock.now())),
+      }));
+      correctAddress();
+      await loader.loadAll("auto-scroll");
+      if (!isStopped) {
+        stopTimer = clock.after(AUTO_SCROLL_PERIOD, () => void scroll());
+      }
+    };
+    stopScrolling = () => {
+      isStopped = true;
+      stopTimer();
+    };
+    store.set((state) => ({ ...state, isAutoScrolling: true }));
+    void scroll();
+  };
+
+  const move = async (change: (view: views.View) => views.View): Promise<void> => {
+    if (isAutoScrolling()) {
+      stopAutoScroll();
+    }
+    await act(change);
+  };
+
+  const travel = async (step: typeof undo): Promise<void> => {
+    if (isAutoScrolling()) {
+      stopAutoScroll();
+    }
+    const before = store.get().history;
+    store.set((state) => ({ ...state, history: step(state.history) }));
+    if (store.get().history !== before) {
+      await reload();
+    }
+  };
+
+  const chooseInterval = async (milliseconds: number, stopsAutoScroll: boolean): Promise<void> => {
+    if (stopsAutoScroll && isAutoScrolling()) {
+      stopAutoScroll();
+    }
+    await act((view) => optimizeLargeOnes(views.chooseInterval(view, milliseconds, clock.now())));
+    noticeReducedData();
+  };
+
+  return {
+    state: store,
+    archiver: counted,
+    notify,
+    async open() {
+      await loader.loadAll("user");
+      if (viewOf(store.get()).variables.length > 0) {
+        correctAddress();
+      }
+      noticeReducedData();
+    },
+    settled: () => loader.finished(),
+    async plot(chosen) {
+      const added = chosen.map(({ name, optimized, difference }): views.NewVariable => ({
+        name,
+        difference,
+        optimized: optimized === true,
+        bins: DEFAULT_BINS,
+        color: null,
+      }));
+      const { variables } = viewOf(store.get());
+      const isNew = ({ name }: ChosenVariable): boolean => variables.every((variable) => variable.name !== name);
+      const undecided = chosen.filter(({ optimized }) => optimized === "undecided").filter(isNew);
+      loader.decideOptimization(undecided.map(({ name }) => name));
+      await act((view) => views.addVariables(view, added));
+      noticeReducedData();
+    },
+    async retry(name) {
+      await loader.load(name);
+    },
+    async remove(name) {
+      await act((view) => views.removeVariable(view, name));
+    },
+    async change(name, option) {
+      const isDrawnOnly = Object.keys(option).every((key) => key === "visible" || key === "color");
+      if (isDrawnOnly) {
+        apply((view) => views.changeVariable(view, name, option));
+        recordAddress();
+        return;
+      }
+      await act((view) => views.changeVariable(view, name, option));
+    },
+    changeAxis(unit, change) {
+      apply((view) => views.changeAxis(view, unit, change));
+    },
+    setAnchor(anchor) {
+      apply((view) => views.setAnchor(view, anchor));
+    },
+    async setReference(reference) {
+      await act((view) => views.setReference(view, reference));
+    },
+    choosePreset: (milliseconds) => chooseInterval(milliseconds, milliseconds >= FIRST_PRESET_WITHOUT_AUTO_SCROLL),
+    chooseInterval: (milliseconds) => chooseInterval(milliseconds, milliseconds < SHORTEST_AUTO_SCROLL),
+    moveEdge: (anchor, time) => move((view) => views.moveTo(views.setAnchor(view, anchor), time, clock.now())),
+    step: (direction) => move((view) => views.stepTime(view, direction, clock.now())),
+    goToPresent: () => act((view) => views.goToPresent(view, clock.now())),
+    panBy: (milliseconds) => move((view) => views.panBy(view, milliseconds, clock.now())),
+    async zoomTo(window) {
+      store.set((state) => ({ ...state, isZooming: false }));
+      await move((view) => optimizeLargeOnes(views.zoomTo(view, window)));
+      noticeReducedData();
+    },
+    undo: () => travel(undo),
+    redo: () => travel(redo),
+    toggleZooming() {
+      store.set((state) => ({ ...state, isZooming: !state.isZooming }));
+    },
+    toggleAutoScroll() {
+      if (isAutoScrolling()) {
+        stopAutoScroll();
+      } else {
+        startAutoScroll();
+      }
+    },
+    stopAutoScroll() {
+      if (isAutoScrolling()) {
+        stopAutoScroll();
+      }
+    },
+    toggleSingleTooltip() {
+      const isSingleTooltip = !store.get().isSingleTooltip;
+      preferences.setSingleTooltip(isSingleTooltip);
+      store.set((state) => ({ ...state, isSingleTooltip }));
+    },
+    toggleSeparateAxes() {
+      store.set((state) => ({ ...state, hasSeparateAxes: !state.hasSeparateAxes }));
+    },
+  };
+}

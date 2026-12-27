@@ -22,7 +22,7 @@ export interface Variable {
   readonly visible: boolean;
 }
 
-const DEFAULT_BINS = 800;
+export const DEFAULT_BINS = 800;
 
 const ENUM_TYPE = "DBR_SCALAR_ENUM";
 

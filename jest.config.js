@@ -2,7 +2,7 @@ const { compilerOptions } = require("./tsconfig.json");
 
 process.env.TZ = "America/Sao_Paulo";
 
-const MODULES = ["archiver", "core", "domain", "export", "link"];
+const MODULES = ["app", "archiver", "chart", "core", "domain", "export", "link"];
 
 /** @type {import('ts-jest').JestConfigWithTsJest} */
 module.exports = {

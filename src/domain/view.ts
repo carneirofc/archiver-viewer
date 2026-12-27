@@ -122,3 +122,8 @@ export const changeAxis = (view: View, unit: string, change: Partial<AxisSetting
   ...view,
   axes: { ...view.axes, [unit]: { ...(view.axes[unit] ?? AUTOMATIC_AXIS), ...change } },
 });
+
+export const renameVariable = (view: View, name: string, reported: string): View => ({
+  ...view,
+  variables: view.variables.map((variable) => (variable.name === name ? { ...variable, name: reported } : variable)),
+});

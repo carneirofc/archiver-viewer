@@ -5,15 +5,15 @@ const CENTURY = 2000;
 
 const pad = (part: number, width = 2): string => String(part).padStart(width, "0");
 
-function formatClock(time: EpochMs): string {
+export function formatClock(time: EpochMs): string {
   const date = new Date(time);
   return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
-const formatPreciseClock = (time: EpochMs): string =>
+export const formatPreciseClock = (time: EpochMs): string =>
   `${formatClock(time)}.${pad(new Date(time).getMilliseconds(), 3)}`;
 
-function formatDate(time: EpochMs): string {
+export function formatDate(time: EpochMs): string {
   const date = new Date(time);
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
 }

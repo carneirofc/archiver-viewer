@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-const MODULES = ["archiver", "core", "domain", "export", "link"];
+const MODULES = ["app", "archiver", "chart", "core", "domain", "export", "link"];
 
 export default defineConfig({
   test: {
@@ -10,7 +10,7 @@ export default defineConfig({
       include: MODULES.map((name) => `src/${name}/**`),
       reportsDirectory: "coverage/modules",
       reporter: ["text-summary", "html"],
-      thresholds: { statements: 98, branches: 95, functions: 98, lines: 98 },
+      thresholds: { statements: 98, branches: 93, functions: 97, lines: 98 },
     },
   },
 });

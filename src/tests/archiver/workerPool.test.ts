@@ -64,10 +64,7 @@ test("a failure says why and for which address", async () => {
   const { workers, load } = startPool(1);
   const request = load("/first", open());
   workers[0].reply({ kind: "failed", job: 1, failure: "status" });
-  await expect(request).rejects.toMatchObject({
-    failure: "status",
-    url: "/first",
-  });
+  await expect(request).rejects.toMatchObject({ failure: "status", url: "/first" });
 });
 
 test("a cancelled request stops in the worker and ignores a late reply", async () => {
@@ -82,9 +79,7 @@ test("a cancelled request stops in the worker and ignores a late reply", async (
 
 test("a request cancelled before it starts reaches no worker", async () => {
   const { workers, load } = startPool(1);
-  await expect(load("/first", AbortSignal.abort())).rejects.toMatchObject({
-    name: "AbortError",
-  });
+  await expect(load("/first", AbortSignal.abort())).rejects.toMatchObject({ name: "AbortError" });
   expect(workers).toHaveLength(0);
 });
 
