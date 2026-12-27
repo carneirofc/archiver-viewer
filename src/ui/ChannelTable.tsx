@@ -1,0 +1,269 @@
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type Reading, readingAt, seriesScene } from "../app/scene";
+import { type Series, seriesOf, viewOf } from "../app/state";
+import { inkOn, parseColor, toHex } from "../chart/color";
+import type { TimeWindow } from "../core/timeWindow";
+import { severityName } from "../domain/alarms";
+import { formatPreciseClock } from "../domain/timestamp";
+import type { Variable } from "../domain/variable";
+import { Check } from "./AxisHeads";
+import { DataDialog } from "./DataDialog";
+import { DraftField } from "./DraftField";
+import { Icon } from "./Icon";
+import { LiveText } from "./LiveText";
+import { useServices } from "./services";
+import { useTheme } from "./theme";
+import { useStore, useViewerState } from "./useStore";
+
+const MOST_BINS = 10_000;
+const COLUMNS = ["number", "color", "eye", "name", "value", "time", "alarm", "diff", "optimize", "actions"] as const;
+
+export function ChannelTable() {
+  const { cursor } = useServices();
+  const { variables, window } = useViewerState(viewOf);
+  const series = useViewerState((state) => state.series);
+  const isAtCursor = useStore(cursor, (point) => point !== null);
+  const [shownData, setShownData] = useState<string | null>(null);
+  const closeData = useCallback(() => setShownData(null), []);
+  return (
+    <section className="channels scroll" aria-label="Plotted PVs">
+      <table>
+        <colgroup>
+          {COLUMNS.map((column) => (
+            <col key={column} className={`column-${column}`} />
+          ))}
+        </colgroup>
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>
+              <span className="hidden-text">Color</span>
+            </th>
+            <th>
+              <span className="hidden-text">Visibility</span>
+            </th>
+            <th>PV</th>
+            <th className="number">{isAtCursor ? "At crosshair" : "Value"}</th>
+            <th className="sample-time">Sample time</th>
+            <th>Alarm</th>
+            <th>Diff</th>
+            <th>Optimize and points</th>
+            <th>
+              <span className="hidden-text">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {variables.map((variable, index) => (
+            <ChannelRow
+              key={variable.name}
+              number={index + 1}
+              variable={variable}
+              series={seriesOf({ series }, variable.name)}
+              window={window}
+              onShowData={setShownData}
+            />
+          ))}
+        </tbody>
+      </table>
+      {shownData !== null && <DataDialog name={shownData} onClose={closeData} />}
+    </section>
+  );
+}
+
+interface ChannelRowProps {
+  readonly number: number;
+  readonly variable: Variable;
+  readonly series: Series;
+  readonly window: TimeWindow;
+  readonly onShowData: (name: string) => void;
+}
+
+const ChannelRow = memo(function ChannelRow({ number, variable, series, window, onShowData }: ChannelRowProps) {
+  const { viewer, cursor } = useServices();
+  const { chart } = useTheme();
+  const { name, visible, difference, optimized, bins } = variable;
+  const scene = useMemo(() => seriesScene(variable, series, number, chart), [variable, series, number, chart]);
+  const rgb = parseColor(scene.color);
+
+  const read = useCallback(
+    (): Reading => readingAt(scene, cursor.get()?.time ?? window.end, window),
+    [scene, cursor, window]
+  );
+  const valueText = useCallback(() => read().text, [read]);
+  const timeText = useCallback(() => {
+    const { time } = read();
+    return time === null ? "" : formatPreciseClock(time);
+  }, [read]);
+
+  const chooseColor = useCallback((color: string) => void viewer.change(name, { color }), [viewer, name]);
+
+  const submitBins = (text: string): boolean => {
+    const written = Number(text);
+    if (!Number.isInteger(written) || written < 1 || written > MOST_BINS) {
+      const rule = `Write a whole number from 1 to ${MOST_BINS}.`;
+      viewer.notify("warning", "Optimize", `The number of points of ${name} was not changed. ${rule}`);
+      return false;
+    }
+    void viewer.change(name, { bins: written });
+    return true;
+  };
+
+  return (
+    <tr className={visible ? undefined : "off"}>
+      <td>
+        <span
+          className="channel-number"
+          style={{
+            background: scene.color,
+            color: inkOn(scene.color, chart.plot, chart.ink),
+          }}
+        >
+          {number}
+        </span>
+      </td>
+      <td>
+        <ColorField name={name} color={rgb === null ? "#000000" : toHex(rgb)} onChoose={chooseColor} />
+      </td>
+      <td>
+        <button
+          type="button"
+          className="button"
+          title="Dataset visibility"
+          aria-label={`Dataset visibility, ${name}`}
+          aria-pressed={visible}
+          onClick={() => void viewer.change(name, { visible: !visible })}
+        >
+          <Icon name={visible ? "shown" : "hidden"} />
+        </button>
+      </td>
+      <td className="name data" title={name}>
+        {name}
+      </td>
+      {series.status === "plotted" ? (
+        <>
+          <td className="number value data">
+            <LiveText text={valueText} subscribe={cursor.subscribe} /> <span className="quiet">{scene.unit}</span>
+          </td>
+          <td className="sample-time data quiet">
+            <LiveText text={timeText} subscribe={cursor.subscribe} />
+          </td>
+          <td>
+            <LiveSeverity read={read} />
+          </td>
+        </>
+      ) : (
+        <LoadState name={name} hasFailed={series.status === "failed"} />
+      )}
+      <td>
+        <Check isChecked={difference} onChange={(isChecked) => void viewer.change(name, { difference: isChecked })}>
+          Diff?
+        </Check>
+      </td>
+      <td>
+        <div className="optimize">
+          <Check isChecked={optimized} onChange={(isChecked) => void viewer.change(name, { optimized: isChecked })}>
+            Optimize?
+          </Check>
+          <DraftField
+            type="number"
+            min="1"
+            max={MOST_BINS}
+            step="1"
+            title="Number of points when optimizing"
+            aria-label={`Number of points when optimizing ${name}`}
+            disabled={!optimized}
+            value={String(bins)}
+            onSubmit={submitBins}
+          />
+        </div>
+      </td>
+      <td>
+        <div className="actions">
+          <button
+            type="button"
+            className="button"
+            title="View Data"
+            aria-label={`View Data, ${name}`}
+            aria-haspopup="dialog"
+            onClick={() => onShowData(name)}
+          >
+            <Icon name="table" />
+            <span className="wide-only">View Data</span>
+          </button>
+          <button
+            type="button"
+            className="button"
+            title="Remove dataset"
+            aria-label={`Remove, ${name}`}
+            onClick={() => void viewer.remove(name)}
+          >
+            <Icon name="remove" />
+            <span className="wide-only">Remove</span>
+          </button>
+        </div>
+      </td>
+    </tr>
+  );
+});
+
+function LoadState({ name, hasFailed }: { readonly name: string; readonly hasFailed: boolean }) {
+  const { viewer } = useServices();
+  return (
+    <>
+      <td className="number quiet">
+        {hasFailed ? (
+          <span className="severity" data-severity="2">
+            Not loaded
+          </span>
+        ) : (
+          "Loading"
+        )}
+      </td>
+      <td className="sample-time" />
+      <td>
+        {hasFailed && (
+          <button
+            type="button"
+            className="button boxed"
+            aria-label={`Retry ${name}`}
+            onClick={() => void viewer.retry(name)}
+          >
+            Retry
+          </button>
+        )}
+      </td>
+    </>
+  );
+}
+
+function LiveSeverity({ read }: { readonly read: () => Reading }) {
+  const { cursor } = useServices();
+  const severity = useStore(cursor, () => read().severity);
+  return severity < 0 ? null : (
+    <span className="severity" data-severity={severity}>
+      {severityName(severity)}
+    </span>
+  );
+}
+
+interface ColorFieldProps {
+  readonly name: string;
+  readonly color: string;
+  readonly onChoose: (color: string) => void;
+}
+
+function ColorField({ name, color, onChoose }: ColorFieldProps) {
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const input = field.current;
+    if (input === null) {
+      return undefined;
+    }
+    input.value = color;
+    const choose = (): void => onChoose(input.value);
+    input.addEventListener("change", choose);
+    return () => input.removeEventListener("change", choose);
+  }, [color, onChoose]);
+  return <input ref={field} type="color" aria-label={`Color of ${name}`} defaultValue={color} />;
+}

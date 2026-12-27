@@ -8,7 +8,7 @@ RUN set -ex; \
 WORKDIR /home/node/app
 RUN chown node:node /home/node/app
 
-COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY --chown=node:node package.json pnpm-lock.yaml ./
 RUN npm install --global "$(node -p "require('./package.json').packageManager")"
 
 USER node
