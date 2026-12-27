@@ -64,7 +64,11 @@ function detailsOf(metadata: VariableMetadata | null): Details {
     : { kind: "unavailable", reason: "Holds more than one value" };
 }
 
-export function createSearch(archiver: Archiver, notify: Notify, windowLength: () => number): Search {
+export function createSearch(
+  archiver: Pick<Archiver, "searchNames" | "metadata">,
+  notify: Notify,
+  windowLength: () => number
+): Search {
   const store = createStore<SearchState>(CLOSED);
   let running = new AbortController();
 

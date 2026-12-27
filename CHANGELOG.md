@@ -53,6 +53,9 @@ Changes since 1.5.2.
 
 - **Auto scroll** no longer stops for every PV when one request has no answer. A request that takes too long is given up and reported, and each PV is updated on its own.
 - **Auto scroll** also goes on after a longer period of a PV loads only in part. A request without an answer stayed open, and a few of them stopped every update until the page was loaded again.
+- Many PVs, or a slow archiver, no longer keep some PVs from being loaded or updated. The viewer sends at most six requests at once, five of them for samples. The time that a request waits for its turn does not count towards giving it up. PVs that answer quickly go first. A request that takes much longer than usual can be cancelled to make room, and is sent again later.
+- A PV is still updated when the archiver has nothing from before it was archived, for a longer period or at Diff Time.
+- The chart no longer says "no data" while **Diff?** waits for the value at Diff Time.
 - Samples that reach the archiver up to a minute late appear during **Auto scroll**. **Now**, a period, a step, new dates and **Diff?** load the last hour again.
 - A failed update no longer empties a PV with **Optimize?**, and no longer carries its last value on to the present.
 - **Diff?** says so when the PV has no number at Diff Time, instead of showing the value itself.

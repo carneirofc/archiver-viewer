@@ -10,6 +10,7 @@ import { parseLink } from "../link/parseLink";
 import { createNotifier, describeError } from "./alerts";
 import type { Clock } from "./clock";
 import { countRequests } from "./countedArchiver";
+import { queueRequests } from "./requestQueue";
 import { createSeriesLoader } from "./seriesLoader";
 import { openingState, seriesOf, type ViewerState, viewOf } from "./state";
 import { createStore, type Store } from "./store";
@@ -52,7 +53,7 @@ type VariableOption = Partial<Pick<Variable, "optimized" | "bins" | "difference"
 
 export interface Viewer {
   readonly state: Pick<Store<ViewerState>, "get" | "subscribe">;
-  readonly archiver: Archiver;
+  readonly archiver: Pick<Archiver, "searchNames" | "metadata">;
   open(): Promise<void>;
   settled(): Promise<void>;
   visitAddress(): Promise<void>;
@@ -93,7 +94,7 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
     openingState(viewOfAddress(address.read(), clock.now()), preferences.isSingleTooltip())
   );
   const notify = createNotifier(store, clock);
-  const counted = countRequests(archiver, (change) =>
+  const counted = countRequests(queueRequests(archiver, clock), (change) =>
     store.set((state) => ({ ...state, pendingRequests: state.pendingRequests + change }))
   );
   let stopScrolling: () => void = () => undefined;

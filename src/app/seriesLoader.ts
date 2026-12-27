@@ -1,4 +1,3 @@
-import type { Archiver } from "../archiver/archiver";
 import { joinSamples, NO_SAMPLES, replaceSamplesFrom, type Samples, samplesWithin } from "../core/samples";
 import { type EpochMs, lengthOf, type TimeWindow } from "../core/timeWindow";
 import { amend } from "../domain/history";
@@ -8,24 +7,36 @@ import { valueClosestTo } from "../domain/variableSamples";
 import { changeVariable, removeVariable, renameVariable, type View } from "../domain/view";
 import { describeError, type Notify } from "./alerts";
 import type { Clock } from "./clock";
-import { type HeldSamples, NEW_SERIES, seriesOf, type ViewerState, viewOf, withSeries } from "./state";
+import type { Limits } from "./replyHistory";
+import type { PatientArchiver } from "./requestQueue";
+import {
+  type HeldSamples,
+  lacksReference,
+  NEW_SERIES,
+  seriesOf,
+  shownSamples,
+  type ViewerState,
+  viewOf,
+  withSeries,
+} from "./state";
 import type { Store } from "./store";
 
 const REFERENCE_MARGIN = 100;
 const MOST_HELD_SAMPLES = 500_000;
 const MOST_WINDOWS_WHILE_SCROLLING = 3;
-const DEADLINES: Readonly<Record<LoadCause, number>> = { move: 120_000, reload: 120_000, follow: 60_000 };
+const LOAD_LIMITS: Limits = { overdueAfter: 20_000, patience: 120_000 };
+const UPDATE_LIMITS: Limits = { overdueAfter: 10_000, patience: 60_000 };
+const LIMITS: Readonly<Record<LoadCause, Limits>> = { move: LOAD_LIMITS, reload: LOAD_LIMITS, follow: UPDATE_LIMITS };
 const LATE_AFTER = 10_000;
 const FIRST_LOAD_TITLE = "Append PV: Fetch data";
 const REFRESH_TITLE = "Archiver data acquisition";
 
 class NoSeriesError extends Error {}
 
-class NoAnswerError extends Error {
-  constructor(milliseconds: number) {
-    super(`The archiver did not answer in ${milliseconds / 1000} seconds`);
-    this.name = "NoAnswerError";
-  }
+interface Attempt {
+  readonly cause: LoadCause;
+  readonly signal: AbortSignal;
+  readonly isLate: () => boolean;
 }
 
 export interface SeriesLoader {
@@ -38,7 +49,7 @@ interface RunningLoad {
   readonly controller: AbortController;
   readonly done: Promise<void>;
   readonly cause: LoadCause;
-  readonly startedAt: EpochMs;
+  readonly isLate: () => boolean;
   request: string;
 }
 
@@ -80,7 +91,7 @@ function freshnessAfter(held: HeldSamples, later: TimeWindow, requestedAt: Epoch
 
 export function createSeriesLoader(
   store: Store<ViewerState>,
-  archiver: Archiver,
+  archiver: PatientArchiver,
   clock: Clock,
   notify: Notify,
   onViewCorrected: () => void
@@ -113,25 +124,45 @@ export function createSeriesLoader(
     name: string,
     window: TimeWindow,
     source: Source,
-    signal: AbortSignal
+    { cause, signal }: Attempt
   ): Promise<Samples> => {
-    const samples = await archiver.samples({ name, window, source }, signal);
+    const samples = await archiver.samples({ name, window, source }, signal, LIMITS[cause]);
     if (samples === null || (source.optimized && samples.length === 0)) {
       throw new NoSeriesError(`The archiver has no samples of ${name}`);
     }
     return samples;
   };
 
+  const requestEarlier = async (
+    name: string,
+    window: TimeWindow,
+    source: Source,
+    attempt: Attempt
+  ): Promise<Samples | null> => {
+    try {
+      return await requestSamples(name, window, source, attempt);
+    } catch (error) {
+      if (error instanceof NoSeriesError) {
+        return null;
+      }
+      throw error;
+    }
+  };
+
   const extend = async (
     name: string,
     held: HeldSamples,
     { earlier, later }: Extract<LoadPlan, { kind: "extend" }>,
-    signal: AbortSignal
-  ): Promise<HeldSamples> => {
+    attempt: Attempt
+  ): Promise<HeldSamples | null> => {
     const requestedAt = clock.now();
-    const requestPart = (part: TimeWindow | null): Promise<Samples> | Samples =>
-      part === null ? NO_SAMPLES : requestSamples(name, part, held.source, signal);
-    const [before, after] = await Promise.all([requestPart(earlier), requestPart(later)]);
+    const [before, after] = await Promise.all([
+      earlier === null ? NO_SAMPLES : requestEarlier(name, earlier, held.source, attempt),
+      later === null ? NO_SAMPLES : requestSamples(name, later, held.source, attempt),
+    ]);
+    if (before === null) {
+      return null;
+    }
     const known = joinSamples(before, held.samples);
     const start = earlier?.start ?? held.coverage.start;
     if (later === null) {
@@ -146,19 +177,21 @@ export function createSeriesLoader(
     name: string,
     window: TimeWindow,
     source: Source,
-    cause: LoadCause,
-    signal: AbortSignal
+    attempt: Attempt
   ): Promise<HeldSamples> => {
     const held = seriesOf(store.get(), name).held;
-    const plan = planLoad(held, window, source, cause);
+    const plan = planLoad(held, window, source, attempt.cause);
     if (held !== null && plan.kind === "keep") {
       return held;
     }
     if (held !== null && plan.kind === "extend") {
-      return extend(name, held, plan, signal);
+      const extended = await extend(name, held, plan, attempt);
+      if (extended !== null) {
+        return extended;
+      }
     }
     const requestedAt = clock.now();
-    const reply = await requestSamples(name, window, source, signal);
+    const reply = await requestSamples(name, window, source, attempt);
     const samples = reply.length === 0 ? knownSamples(held, window) : reply;
     const start = source.optimized || samples.length === 0 ? window.start : Math.min(window.start, samples.times[0]);
     return {
@@ -174,7 +207,7 @@ export function createSeriesLoader(
   const withDifference = async (
     { name, difference }: Variable,
     held: HeldSamples,
-    signal: AbortSignal
+    { cause, signal }: Attempt
   ): Promise<HeldSamples> => {
     if (!difference) {
       return { ...held, reference: null, offset: 0 };
@@ -184,8 +217,9 @@ export function createSeriesLoader(
       return { ...held, reference, offset: valueClosestTo(held.samples, reference) };
     }
     const around = { start: reference - REFERENCE_MARGIN, end: reference + REFERENCE_MARGIN };
-    const raw = await requestSamples(name, around, { optimized: false, bins: 0 }, signal);
-    return { ...held, reference, offset: valueClosestTo(raw, reference) };
+    const request = { name, window: around, source: { optimized: false, bins: 0 } };
+    const raw = await archiver.samples(request, signal, LIMITS[cause]);
+    return { ...held, reference, offset: valueClosestTo(raw ?? NO_SAMPLES, reference) };
   };
 
   const loadMetadata = async (name: string, signal: AbortSignal): Promise<VariableMetadata | null> => {
@@ -212,21 +246,20 @@ export function createSeriesLoader(
   const loadOrFallBack = async (
     variable: Variable,
     isFirstLoad: boolean,
-    cause: LoadCause,
-    signal: AbortSignal
+    attempt: Attempt
   ): Promise<readonly [Variable, HeldSamples]> => {
     const { name } = variable;
     const { window } = viewOf(store.get());
     try {
-      return [variable, await loadWindow(name, window, sourceOf(variable), cause, signal)];
+      return [variable, await loadWindow(name, window, sourceOf(variable), attempt)];
     } catch (error) {
-      const hasNoAverages = error instanceof NoSeriesError && variable.optimized && cause !== "follow";
+      const hasNoAverages = error instanceof NoSeriesError && variable.optimized && attempt.cause !== "follow";
       if (!hasNoAverages) {
         throw error;
       }
       const raw: Variable = { ...variable, optimized: false, difference: variable.difference && !isFirstLoad };
-      const held = await loadWindow(name, window, sourceOf(raw), cause, signal);
-      signal.throwIfAborted();
+      const held = await loadWindow(name, window, sourceOf(raw), attempt);
+      attempt.signal.throwIfAborted();
       correctView(name, (view) => changeVariable(view, name, { optimized: false, difference: raw.difference }));
       if (isFirstLoad) {
         const message = `Failed to retrieve optimized data for ${name} using optimize_${variable.bins} ${describeWindow(window)}`;
@@ -262,7 +295,8 @@ export function createSeriesLoader(
     }
   };
 
-  const run = async (askedName: string, cause: LoadCause, signal: AbortSignal): Promise<void> => {
+  const run = async (askedName: string, attempt: Attempt): Promise<void> => {
+    const { cause, signal, isLate } = attempt;
     const isFirstLoad = seriesOf(store.get(), askedName).status !== "plotted";
     const { window } = viewOf(store.get());
     let name = askedName;
@@ -273,8 +307,8 @@ export function createSeriesLoader(
       if (variable === undefined) {
         return;
       }
-      const [loaded, samples] = await loadOrFallBack(variable, isFirstLoad, cause, signal);
-      const held = await withDifference(loaded, samples, signal);
+      const [loaded, samples] = await loadOrFallBack(variable, isFirstLoad, attempt);
+      const held = await withDifference(loaded, samples, attempt);
       signal.throwIfAborted();
       if (metadata === null) {
         throw new NoSeriesError(`The archiver has no metadata of ${askedName}`);
@@ -282,12 +316,13 @@ export function createSeriesLoader(
       name = metadata.pvName ?? askedName;
       if (adoptReportedName(askedName, name)) {
         const kept = withoutDistantSamples(held, window, mostHeldSamples(held, window, cause));
-        setSeries(name, { metadata, status: "plotted", updates: "current", held: kept });
+        const reachesEnd = held.coverage.end >= viewOf(store.get()).window.end;
+        const updates = cause === "follow" && isLate() && !reachesEnd ? "late" : "current";
+        setSeries(name, { metadata, status: "plotted", updates, held: kept });
         noticeMissingReference(name, kept, cause);
       }
     } catch (error) {
-      const isCancelled = signal.aborted && !(signal.reason instanceof NoAnswerError);
-      if (isCancelled) {
+      if (signal.aborted) {
         return;
       }
       if (isFirstLoad) {
@@ -303,22 +338,31 @@ export function createSeriesLoader(
     }
   };
 
+  const showsAll = (name: string, variable: Variable, cause: LoadCause): boolean => {
+    const series = seriesOf(store.get(), name);
+    const { window, reference } = viewOf(store.get());
+    const isReferenceKnown =
+      shownSamples(series, variable, reference) !== null || lacksReference(series, variable, reference);
+    return isReferenceKnown && planLoad(series.held, window, sourceOf(variable), cause).kind === "keep";
+  };
+
   const markAsLoading = (name: string, cause: LoadCause): void => {
-    const { status, held } = seriesOf(store.get(), name);
+    const { status } = seriesOf(store.get(), name);
     const variable = variableNamed(name);
     if (status === "failed") {
       setSeries(name, NEW_SERIES);
-    } else if (status === "plotted" && cause !== "follow" && variable !== undefined) {
-      const plan = planLoad(held, viewOf(store.get()).window, sourceOf(variable), cause);
-      if (plan.kind !== "keep") {
-        setSeries(name, { updates: "loading" });
-      }
+    } else if (
+      status === "plotted" &&
+      cause !== "follow" &&
+      variable !== undefined &&
+      !showsAll(name, variable, cause)
+    ) {
+      setSeries(name, { updates: "loading" });
     }
   };
 
-  const markIfLate = (name: string, { startedAt }: RunningLoad): void => {
-    const isLate = clock.now() - startedAt >= LATE_AFTER;
-    if (isLate && seriesOf(store.get(), name).updates === "current") {
+  const markIfLate = (name: string, { isLate }: RunningLoad): void => {
+    if (isLate() && seriesOf(store.get(), name).updates === "current") {
       setSeries(name, { updates: "late" });
     }
   };
@@ -336,13 +380,19 @@ export function createSeriesLoader(
     current?.controller.abort();
     markAsLoading(name, cause);
     const controller = new AbortController();
-    const deadline = DEADLINES[cause];
-    const stopDeadline = clock.after(deadline, () => controller.abort(new NoAnswerError(deadline)));
-    const done = run(name, cause, controller.signal).finally(() => {
-      stopDeadline();
+    let isOverdue = false;
+    const isLate = (): boolean => isOverdue;
+    const stopWatching = clock.after(LATE_AFTER, () => {
+      isOverdue = true;
+      if (cause === "follow") {
+        markIfLate(name, load);
+      }
+    });
+    const done = run(name, { cause, signal: controller.signal, isLate }).finally(() => {
+      stopWatching();
       controller.abort();
     });
-    const load: RunningLoad = { controller, request, done, cause, startedAt: clock.now() };
+    const load: RunningLoad = { controller, request, done, cause, isLate };
     running.set(name, load);
     await done;
     if (running.get(name) === load) {

@@ -12,31 +12,66 @@ import type { TimeWindow } from "../../core/timeWindow";
 import { FakeAddress, FakePreferences, NOW } from "./fakes";
 
 export const SECOND = 1000;
+const BROWSER_CONNECTIONS = 6;
 
-type Answer = "answers" | "hangs" | "refuses" | number;
+type Answer = "answers" | "hangs" | "refuses" | "nothing" | number;
 
-const periodOf = ({ searchParams }: URL): TimeWindow => ({
+const requestedPeriod = ({ searchParams }: URL): TimeWindow => ({
   start: Date.parse(searchParams.get("from") ?? ""),
   end: Date.parse(searchParams.get("to") ?? ""),
 });
 
 class LiveArchive {
   period = SECOND;
+  periodOf: (name: string) => number = () => this.period;
+  rateOf: (name: string) => number = (name) => SECOND / this.periodOf(name);
   clockError = 0;
   lateness: (time: number) => number = () => 0;
   value: (time: number) => number = (time) => time / SECOND;
   stoppedAt = Infinity;
+  stopOf: (name: string) => number = () => this.stoppedAt;
   samplesAnswer: (name: string, period: TimeWindow) => Answer = () => "answers";
   metadataAnswer: (name: string) => Answer = () => "answers";
-  delay: (name: string) => number = () => 0;
+  delay: (name: string, isMetadata: boolean) => number = () => 0;
   body: ((name: string, isAveraged: boolean) => unknown) | null = null;
   readonly asked: { readonly at: number; readonly url: string }[] = [];
   openRequests = 0;
+  mostOpenRequests = 0;
+  private freeConnections = BROWSER_CONNECTIONS;
+  private readonly waitingForConnection = new Set<() => void>();
 
   readonly request: typeof fetch = (input, init) => {
     this.openRequests++;
-    return this.respond(input, init).finally(() => this.openRequests--);
+    this.mostOpenRequests = Math.max(this.mostOpenRequests, this.openRequests);
+    return this.connect(init?.signal)
+      .then(() => this.respond(input, init).finally(() => this.disconnect()))
+      .finally(() => this.openRequests--);
   };
+
+  private connect(signal?: AbortSignal | null): Promise<void> {
+    if (this.freeConnections > 0) {
+      this.freeConnections--;
+      return Promise.resolve();
+    }
+    return new Promise((resolve, reject) => {
+      this.waitingForConnection.add(resolve);
+      signal?.addEventListener("abort", () => {
+        if (this.waitingForConnection.delete(resolve)) {
+          reject(new Error("cancelled"));
+        }
+      });
+    });
+  }
+
+  private disconnect(): void {
+    const [next] = this.waitingForConnection;
+    if (next === undefined) {
+      this.freeConnections++;
+    } else {
+      this.waitingForConnection.delete(next);
+      next();
+    }
+  }
 
   private readonly respond: typeof fetch = (input, init) =>
     new Promise((resolve, reject) => {
@@ -49,13 +84,15 @@ class LiveArchive {
       const averaged = /^optimized_(\d+)\((.*)\)$/.exec(asked);
       const name = averaged?.[2] ?? asked;
       const isMetadata = url.pathname.endsWith("getMetadata");
-      const answer = isMetadata ? this.metadataAnswer(name) : this.samplesAnswer(name, periodOf(url));
+      const answer = isMetadata ? this.metadataAnswer(name) : this.samplesAnswer(name, requestedPeriod(url));
       if (answer === "hangs") {
         return;
       }
       const reply = (): void => {
         if (answer === "refuses") {
           reject(new TypeError("Failed to fetch"));
+        } else if (answer === "nothing") {
+          resolve(new Response("[]"));
         } else if (answer === "answers") {
           const body = isMetadata ? this.metadata(name) : this.samples(url, name, Number(averaged?.[1] ?? 0));
           resolve(new Response(JSON.stringify(body)));
@@ -63,7 +100,7 @@ class LiveArchive {
           resolve(new Response("error", { status: answer }));
         }
       };
-      const wait = this.delay(name);
+      const wait = this.delay(name, isMetadata);
       if (wait === 0) {
         reply();
       } else {
@@ -75,10 +112,10 @@ class LiveArchive {
     return this.asked.filter(({ at, url }) => at > since && url.includes(name) && url.includes("getData"));
   }
 
-  readableTimes(start: number, end: number, step = this.period): readonly number[] {
+  readableTimes(start: number, end: number, step = this.period, stop = this.stoppedAt): readonly number[] {
     const now = Date.now() + this.clockError;
-    const first = Math.floor(Math.min(start, this.stoppedAt) / step) * step;
-    const last = Math.min(end, now, this.stoppedAt);
+    const first = Math.floor(Math.min(start, stop) / step) * step;
+    const last = Math.min(end, now, stop);
     const times = Array.from(
       { length: Math.max(0, Math.floor((last - first) / step) + 1) },
       (_, i) => first + i * step
@@ -94,7 +131,7 @@ class LiveArchive {
       PREC: "3",
       EGU: "mA",
       scalar: "true",
-      computedEventRate: String(SECOND / this.period),
+      computedEventRate: String(this.rateOf(name)),
     };
   }
 
@@ -102,9 +139,10 @@ class LiveArchive {
     if (this.body !== null) {
       return this.body(name, bins > 0);
     }
-    const { start, end } = periodOf(url);
-    const step = bins > 0 ? Math.max(this.period, Math.round((end - start) / bins)) : this.period;
-    const data = this.readableTimes(start, end, step).map((time) => ({
+    const { start, end } = requestedPeriod(url);
+    const period = this.periodOf(name);
+    const step = bins > 0 ? Math.max(period, Math.round((end - start) / bins)) : period;
+    const data = this.readableTimes(start, end, step, this.stopOf(name)).map((time) => ({
       secs: Math.floor(time / SECOND),
       nanos: (time % SECOND) * 1e6,
       val: this.value(time),
@@ -198,6 +236,7 @@ export async function openLive(names: readonly string[], { prepare, minutes = 10
     series: (name: string) => seriesOf(state(), name),
     secondsBehind: () => (Date.now() - window().end) / SECOND,
     ageOf: (name: string) => (Date.now() - (held(name)?.samples.times.at(-1) ?? 0)) / SECOND,
+    secondsSinceAnswer: (name: string) => (Date.now() - (held(name)?.coverage.end ?? 0)) / SECOND,
     alerts: () => state().alerts.map(({ title, message }) => `${title}: ${message}`),
     missing: (name: string) => {
       const known = new Set(held(name)?.samples.times);

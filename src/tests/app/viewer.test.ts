@@ -316,6 +316,22 @@ describe("differences", () => {
     expect(app.archiver.takeRequests()).toEqual([`A ${-100 / MINUTE}..${100 / MINUTE}`]);
     expect(app.held("A")?.offset).toBe(0);
   });
+
+  test("a variable is loading until the value at the reference is known", async () => {
+    const app = await open(`?pv=A&${HOUR_BEFORE}`);
+    await app.viewer.setReference(NOW);
+    let answer: () => void = () => undefined;
+    app.archiver.answerSamples = (request) =>
+      new Promise((resolve) => {
+        answer = () => resolve(everyMinute(request));
+      });
+    const change = app.viewer.change("A", { difference: true });
+    await settled();
+    expect(seriesOf(app.state(), "A").updates).toBe("loading");
+    answer();
+    await change;
+    expect(seriesOf(app.state(), "A").updates).toBe("current");
+  });
 });
 
 describe("undo and redo", () => {
