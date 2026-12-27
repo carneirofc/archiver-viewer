@@ -1,0 +1,123 @@
+import { describe, expect, test } from "vitest";
+import { makeSamples, type Samples } from "../../core/samples";
+import {
+  extendHeld,
+  type HeldSamples,
+  replaceHeld,
+  withDifference,
+  withoutDistantSamples,
+} from "../../domain/heldSamples";
+import { samplesOf } from "../core/columns";
+
+const HOUR = 3_600_000;
+const LONG_AFTER = 1000 * HOUR;
+const RAW = { optimized: false, bins: 800 };
+const AVERAGES = { optimized: true, bins: 800 };
+
+const at = (...times: number[]): Samples => samplesOf(...times.map((time) => [time, time] as const));
+const timesOf = ({ samples }: HeldSamples): number[] => [...samples.times];
+const hold = (samples: Samples, start: number, end: number, source = RAW): HeldSamples =>
+  replaceHeld(null, { window: { start, end }, source, samples, requestedAt: LONG_AFTER });
+
+describe("a reply for a whole window", () => {
+  test("covers the window from the sample before it", () => {
+    expect(hold(at(90, 150), 100, 200).coverage).toEqual({ start: 90, end: 200 });
+    expect(hold(at(120), 100, 200).coverage).toEqual({ start: 100, end: 200 });
+  });
+
+  test("covers only the window when it has averages", () => {
+    expect(hold(at(90, 150), 100, 200, AVERAGES).coverage).toEqual({ start: 100, end: 200 });
+  });
+
+  test("does not cover the time after the request", () => {
+    const reply = { window: { start: 100, end: 200 }, source: RAW, samples: at(110), requestedAt: 160 };
+    expect(replaceHeld(null, reply).coverage).toEqual({ start: 100, end: 160 });
+  });
+
+  test("keeps the samples that are known when it is empty", () => {
+    const window = { start: 150, end: 300 };
+    const empty = { window, source: RAW, samples: at(), requestedAt: LONG_AFTER };
+    expect(timesOf(replaceHeld(hold(at(100, 140, 180), 100, 200), empty))).toEqual([140, 180]);
+    expect(timesOf(replaceHeld(hold(at(100, 120), 100, 140), empty))).toEqual([]);
+    expect(timesOf(replaceHeld(hold(at(100, 180), 100, 200, AVERAGES), empty))).toEqual([]);
+  });
+
+  test("forgets the difference", () => {
+    const held = withDifference(hold(at(100), 100, 200), 100, at(100));
+    const reply = { window: { start: 100, end: 200 }, source: RAW, samples: at(100), requestedAt: LONG_AFTER };
+    expect(replaceHeld(held, reply)).toMatchObject({ reference: null, offset: 0 });
+  });
+});
+
+describe("a reply for the missing parts", () => {
+  const held = hold(at(100, 150, 200), 100, 200);
+
+  test("is joined on both sides", () => {
+    const parts = { earlier: { start: 50, end: 100 }, later: { start: 150, end: 300 } };
+    const extended = extendHeld(
+      held,
+      { kind: "extend", ...parts },
+      { before: at(60, 100), after: at(150, 210, 250), requestedAt: LONG_AFTER }
+    );
+    expect(extended.coverage).toEqual({ start: 50, end: 300 });
+    expect(timesOf(extended)).toEqual([60, 100, 150, 210, 250]);
+  });
+
+  test("leaves the end as it is when only earlier samples were missing", () => {
+    const plan = { kind: "extend", earlier: { start: 50, end: 100 }, later: null } as const;
+    const extended = extendHeld(held, plan, { before: at(60), after: at(), requestedAt: LONG_AFTER });
+    expect(extended).toMatchObject({ coverage: { start: 50, end: 200 }, mayGrowFrom: held.mayGrowFrom });
+  });
+
+  test("does not cover the time after the request", () => {
+    const plan = { kind: "extend", earlier: null, later: { start: 150, end: 300 } } as const;
+    const extended = extendHeld(held, plan, { before: at(), after: at(210), requestedAt: 260 });
+    expect(extended.coverage).toEqual({ start: 100, end: 260 });
+  });
+
+  test("leaves older samples open to a reload until they are asked for again", () => {
+    const requestedAt = 100 * HOUR;
+    const recent = { ...held, wasRecentFrom: 99 * HOUR, coverage: { start: 100, end: 99.8 * HOUR } };
+    const extendFrom = (start: number): number => {
+      const plan = { kind: "extend", earlier: null, later: { start, end: 102 * HOUR } } as const;
+      const after = at(101 * HOUR);
+      return extendHeld(recent, plan, { before: at(), after, requestedAt: requestedAt + 2 * HOUR }).wasRecentFrom;
+    };
+    expect(extendFrom(99.5 * HOUR)).toBe(99 * HOUR);
+    expect(extendFrom(99 * HOUR)).toBe(101 * HOUR);
+  });
+});
+
+test("the difference is taken from the closest sample, and unknown without one", () => {
+  const held = hold(at(100), 100, 200);
+  expect(withDifference(held, 160, at(100, 150))).toMatchObject({ reference: 160, offset: 150 });
+  expect(withDifference(held, 160, at())).toMatchObject({ reference: 160, offset: null });
+});
+
+describe("samples far from the window", () => {
+  const window = { start: 500, end: 600 };
+  const held = hold(at(100, 350, 450, 550, 650, 900), 100, 1000);
+
+  test("are forgotten while the window follows the present", () => {
+    const kept = withoutDistantSamples(held, window, "follow");
+    expect(kept.coverage).toEqual({ start: 400, end: 700 });
+    expect(timesOf(kept)).toEqual([350, 450, 550, 650]);
+    expect(kept.mayGrowFrom).toBeLessThanOrEqual(700);
+    expect(kept.wasRecentFrom).toBeLessThanOrEqual(700);
+  });
+
+  test("are kept otherwise, and while they cover at most three windows", () => {
+    expect(withoutDistantSamples(held, window, "move")).toBe(held);
+    expect(withoutDistantSamples(held, { start: 500, end: 800 }, "follow")).toBe(held);
+  });
+
+  test.each([
+    [500_000, { start: 0, end: 1_000_000 }],
+    [500_001, { start: 400, end: 700 }],
+  ])("of %i held samples in all, the window and as much around it keep %o", (count, coverage) => {
+    const columns = { severities: new Int32Array(count), statuses: new Int32Array(count), specials: new Map() };
+    const times = Float64Array.from({ length: count }, (_, index) => index);
+    const many = hold(makeSamples({ times, values: times, ...columns }), 0, 1_000_000);
+    expect(withoutDistantSamples(many, window, "move").coverage).toEqual(coverage);
+  });
+});
