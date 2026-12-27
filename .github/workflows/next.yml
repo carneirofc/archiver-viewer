@@ -18,26 +18,24 @@ concurrency:
   group: next-preview
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: .node-version
-          cache: pnpm
+          persist-credentials: false
 
-      - name: Install
-        run: pnpm install --frozen-lockfile
+      - name: Set up the project
+        uses: $/.github/actions/setup
 
       - name: Check formatting
         run: pnpm run format:check
@@ -52,6 +50,7 @@ jobs:
         run: |
           pnpm run typecheck
           pnpm run e2e:typecheck
+          pnpm run bench:typecheck
 
       - name: Test
         run: pnpm test --coverage --reporter=default --reporter=json --outputFile.json=coverage/results.json
@@ -108,18 +107,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: .node-version
-          cache: pnpm
+          persist-credentials: false
 
-      - name: Install
-        run: pnpm install --frozen-lockfile
+      - name: Set up the project
+        uses: $/.github/actions/setup
 
       - name: Install browser
         run: pnpm exec playwright install --with-deps chromium
@@ -164,6 +156,7 @@ jobs:
   image:
     needs: [build, evidence]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       packages: write
@@ -173,6 +166,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Download site
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -214,14 +209,16 @@ jobs:
   release:
     needs: [build, evidence, image]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     env:
-      GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.build.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Download packages
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -236,10 +233,12 @@ jobs:
           path: evidence
 
       - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mv evidence/*.zip evidence/*.png dist/
           (cd dist && sha256sum -- *.zip *.tar.gz > SHA256SUMS)
-          envsubst '${GITHUB_REPOSITORY} ${GITHUB_SHA} ${VERSION}' < .github/next/release-notes.md > notes.md
+          envsubst "\${GITHUB_REPOSITORY} \${GITHUB_SHA} \${VERSION}" < .github/next/release-notes.md > notes.md
           sed 's/^## /### /' evidence/summary.md >> notes.md
           gh release create "v${VERSION}" dist/* \
             --prerelease \
