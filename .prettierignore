@@ -10,3 +10,4 @@ eslint-suppressions.json
 pnpm-lock.yaml
 .github/workflows/publish.yml
 docker-compose.yml
+docs
