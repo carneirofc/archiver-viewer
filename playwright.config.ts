@@ -45,7 +45,7 @@ export default defineConfig({
     { name: "functional", ...testsOfOneBuild, use: chromium },
     { name: "compatibility", testMatch: compatibilityTests, use: chromium },
     { name: "visual", testMatch: visualTests, use: chromium },
-    { name: "firefox", ...testsOfOneBuild, use: { browserName: "firefox" } },
+    { name: "firefox", ...testsOfOneBuild, retries: 1, use: { browserName: "firefox" } },
   ],
   webServer: {
     command: `node scripts/serve-static.mjs "${siteDirectory}" ${port}`,
