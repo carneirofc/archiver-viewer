@@ -1,0 +1,65 @@
+---
+title: Write documentation
+description: How this site is built, which rules its pages follow, and how it is published.
+---
+
+The site is in the `docs` folder. It has its own packages, settings and checks: the viewer uses nothing from it, and it uses nothing from the viewer.
+
+## Preview a change
+
+You need Node.js 24 and [pnpm](https://pnpm.io/installation).
+
+```bash
+cd docs
+pnpm install
+pnpm dev
+```
+
+Open [127.0.0.1:43180/archiver-viewer](http://127.0.0.1:43180/archiver-viewer/). Pages reload when you save them.
+
+## Add a page
+
+1. Create an `.mdx` file in `docs/content`, in the folder of its reader: `use`, `install` or `develop`.
+2. Start it with a `title` and a `description`. The build fails without them.
+3. Add its name to `meta.json` in the same folder. This sets its place in the menu.
+
+Link to other pages with a relative file path, such as `../install/archiver.mdx`. The site turns it into the right address.
+
+## Writing rules
+
+- Describe what is on the `next` branch, not what is planned.
+- Keep each fact on one page, and link to it from the others.
+- Use fake PV names, such as `FAKE:Demo-Beam:Current`, and no internal host names or addresses.
+- Give every picture an alt text and every recording an `aria-label`.
+- Write in British English, in short sentences.
+
+## Checks
+
+| Command                 | What it finds                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| `pnpm run format:check` | Files that need `pnpm run format`                                              |
+| `pnpm run lint`         | Problems in the code and in the pages, such as headings that skip a level      |
+| `pnpm run spelling`     | Misspelt words. Add correct ones to `cspell.json`                              |
+| `pnpm run unused`       | Files, exports and packages that nothing uses                                  |
+| `pnpm run typecheck`    | Type errors                                                                    |
+| `pnpm test`             | Mistakes in the scripts of the site                                            |
+| `pnpm run build`        | Errors that stop the site from being built, into `docs/out`                    |
+| `pnpm run check:site`   | Broken links and missing descriptions in `docs/out`. It also reads `README.md` |
+
+The `Documentation` workflow runs all of them when a pull request changes `docs` or `README.md`.
+
+## Publishing
+
+A push to `next` that changes `docs` builds the site and publishes it with GitHub Pages. While Pages is off in the settings of the repository, the workflow builds the site but does not publish it.
+
+## Why Fumadocs
+
+The site uses [Next.js](https://nextjs.org/) with [Fumadocs](https://www.fumadocs.dev/), and its pages are MDX files.
+
+| Option       | Result                                                                                                                              |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `@next/mdx`  | Only turns MDX into pages. Menu, search, table of contents and front matter would be our own code to maintain                       |
+| Nextra       | Has all of these, but its last npm release was a year old when this was decided, in December 2026                                   |
+| **Fumadocs** | Has all of these, supports the current Next.js and static export, and is released often. Search runs in the browser, with no server |
+
+Fumadocs changes quickly, so `pnpm-lock.yaml` fixes the versions and `pnpm-workspace.yaml` refuses packages published in the last three days.

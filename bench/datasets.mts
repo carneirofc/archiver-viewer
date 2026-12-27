@@ -26,6 +26,6 @@ export const UNITS = ["mA", "mBar", "C", "um"];
 export const variableName = (dataset: Dataset, index: number): string =>
   `FAKE:Bench-${dataset.id}:Value-${String(index).padStart(3, "0")}`;
 
-export const variableColor = (index: number): string => `#${(0x1040a0 + index * 0x030507).toString(16)}`;
+export const variableColor = (index: number): string => `#${(0xd05050 + index * 0x000102).toString(16)}`;
 
 export const sampleSpacing = (dataset: Dataset): number => WINDOW_MILLISECONDS / dataset.samples;
