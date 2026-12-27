@@ -533,7 +533,7 @@ td {
 }
 .channels table {
   table-layout: fixed;
-  min-width: 876px;
+  min-width: 1076px;
 }
 .channels td {
   padding: 0 6px;
@@ -554,7 +554,7 @@ td {
   width: 168px;
 }
 .column-time {
-  width: 160px;
+  width: 200px;
 }
 .column-alarm {
   width: 104px;
@@ -596,6 +596,9 @@ td {
 }
 .value {
   font-size: 14px;
+}
+.stale {
+  color: var(--ink-2);
 }
 .optimize {
   display: flex;
@@ -673,6 +676,13 @@ input[type="color"] {
   min-height: 32px;
   padding: 0 var(--space-3);
   border-top: 1px solid var(--line);
+}
+.picture-age,
+.picture-warning {
+  white-space: nowrap;
+}
+.picture-warning:empty {
+  display: none;
 }
 .alert-line {
   flex: 1;
@@ -787,10 +797,6 @@ dialog::backdrop {
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
-  }
-  .column-time,
-  .sample-time {
-    display: none;
   }
 }
 @media (max-width: 999px) {

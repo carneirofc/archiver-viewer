@@ -18,7 +18,8 @@ function formatDate(time: EpochMs): string {
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
 
-export const isSameDay = (one: EpochMs, other: EpochMs): boolean => formatDate(one) === formatDate(other);
+export const formatRecent = (time: EpochMs, now: EpochMs): string =>
+  formatDate(time) === formatDate(now) ? formatClock(time) : formatDate(time);
 
 export const formatStamp = (time: EpochMs): string => `${formatDate(time)} ${formatClock(time)}`;
 

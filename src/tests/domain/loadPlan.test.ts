@@ -93,6 +93,13 @@ describe("samples that may still arrive", () => {
     });
   });
 
+  test("a window that ended ten minutes ago is complete, but a reload asks again for it", () => {
+    expect(freshnessOf(NOW - 10 * MINUTE, NOW + 110, NOW - 10 * MINUTE)).toEqual({
+      mayGrowFrom: NOW - 10 * MINUTE,
+      wasRecentFrom: NOW - HOUR,
+    });
+  });
+
   test("a minute before the newest sample is the latest that counts as complete", () => {
     expect(freshnessOf(NOW, NOW, NOW - 1000).mayGrowFrom).toBe(NOW - 1000 - MINUTE);
     expect(freshnessOf(NOW, NOW, NOW - 2 * HOUR)).toEqual({

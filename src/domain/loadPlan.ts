@@ -1,8 +1,10 @@
 import { contains, type EpochMs, overlaps, type TimeWindow } from "../core/timeWindow";
 import { UNIT_MILLISECONDS } from "./periods";
 
-const LONGEST_USUAL_DELAY = UNIT_MILLISECONDS.minute;
-const LONGEST_DELAY = UNIT_MILLISECONDS.hour;
+const { minute: MINUTE, hour: HOUR } = UNIT_MILLISECONDS;
+const LONGEST_USUAL_DELAY = MINUTE;
+const LONGEST_CLOCK_ERROR = 10 * MINUTE;
+const LONGEST_DELAY = HOUR;
 
 export interface Source {
   readonly optimized: boolean;
@@ -30,15 +32,15 @@ export type LoadPlan =
       readonly later: TimeWindow | null;
     };
 
+const wholeMinute = (time: EpochMs): EpochMs => Math.floor(time / MINUTE) * MINUTE;
+
 export function freshnessOf(end: EpochMs, requestedAt: EpochMs, newestSample: EpochMs): Freshness {
-  const answeredUntil = Math.min(end, requestedAt);
-  const isOver = end <= requestedAt - LONGEST_DELAY;
-  return isOver
-    ? { mayGrowFrom: end, wasRecentFrom: end }
-    : {
-        mayGrowFrom: Math.min(answeredUntil, newestSample) - LONGEST_USUAL_DELAY,
-        wasRecentFrom: Math.min(requestedAt - LONGEST_DELAY, newestSample),
-      };
+  const mayGrow = end > requestedAt - LONGEST_CLOCK_ERROR;
+  const wasRecent = end > requestedAt - LONGEST_DELAY;
+  return {
+    mayGrowFrom: mayGrow ? Math.min(end, requestedAt, newestSample) - LONGEST_USUAL_DELAY : end,
+    wasRecentFrom: wasRecent ? Math.min(wholeMinute(requestedAt - LONGEST_DELAY), newestSample) : end,
+  };
 }
 
 export function planLoad(holding: Holding | null, wanted: TimeWindow, source: Source, cause: LoadCause): LoadPlan {

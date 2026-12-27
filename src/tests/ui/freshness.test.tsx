@@ -1,4 +1,4 @@
-import { act, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import { buildScene, readingAt } from "../../app/scene";
 import { ArchiverError } from "../../archiver/errors";
@@ -11,6 +11,7 @@ import { open, rowOf } from "./openApp";
 
 const A = "FAKE:A";
 const B = "FAKE:B";
+const SOON = { timeout: 3000 };
 const DAY = 24 * 60 * MINUTE;
 
 const steady = ({ window }: SampleRequest): Samples => samplesOf([Math.min(window.start, NOW - 9 * MINUTE), 7]);
@@ -105,6 +106,16 @@ describe("another period", () => {
     await moved(offline);
     expect(rowOf(A)).not.toHaveTextContent("no data");
     expect(rowOf(A)).toHaveTextContent("Not updated");
+  });
+});
+
+describe("the status line", () => {
+  test("it says how old the picture is and how many variables are not updated", async () => {
+    const app = await followed(`?pv=${A}&pv=${B}`, (request) => (request.name === A ? offline() : steady(request)));
+    await app.passTicks(24);
+    const status = within(screen.getByRole("contentinfo"));
+    expect(await status.findByText(/^Data until 10\/03\/2024 \d\d:00:00, 2 min ago$/, {}, SOON)).toBeVisible();
+    expect(status.getByText("1 of 2 PVs not updated")).toBeVisible();
   });
 });
 

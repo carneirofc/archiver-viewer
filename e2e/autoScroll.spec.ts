@@ -21,14 +21,17 @@ test("auto scroll follows the present every five seconds and stops when disabled
   expect(archiver.dataRequests()).toEqual([{ pv: CURRENT.name, from: utc("14:51:00"), to: utc("15:01:00") }]);
   await expect(viewer.button("Auto scroll")).toHaveAttribute("aria-pressed", "true");
 
-  for (const second of ["05", "10", "15"]) {
+  for (const [second, minuteBeforeNewestSample] of [
+    ["05", "15:00:00"],
+    ["10", "15:00:10"],
+    ["15", "15:00:10"],
+  ]) {
     archiver.forgetRequests();
     await page.clock.runFor(5 * SECOND);
     await viewer.settled();
-    const previous = String(Number(second) - 5).padStart(2, "0");
     await viewer.expectConfig({ from: utc(`14:51:${second}`), to: utc(`15:01:${second}`) });
     expect(archiver.dataRequests()).toEqual([
-      { pv: CURRENT.name, from: utc(`15:01:${previous}`), to: utc(`15:01:${second}`) },
+      { pv: CURRENT.name, from: utc(minuteBeforeNewestSample), to: utc(`15:01:${second}`) },
     ]);
   }
   await viewer.capture("auto-scroll");
@@ -113,4 +116,44 @@ test("choosing one hour stops auto scroll", async ({ page, viewer, archiver }) =
   await viewer.settled();
 
   expect(archiver.dataRequests()).toEqual([]);
+});
+
+test("a variable without an answer is marked, and the others go on", async ({ page, viewer, archiver }) => {
+  await viewer.open(compressedLink(inTestWindow(CURRENT.name, FAST.name)));
+  await page.clock.pauseAt(PAUSED_AT);
+  await viewer.press("Auto scroll");
+  await viewer.settled();
+  archiver.silent.add(FAST.name);
+  archiver.forgetRequests();
+
+  for (let second = 0; second < 90; second += 5) {
+    await page.clock.runFor(5 * SECOND);
+    await page.waitForTimeout(50);
+  }
+
+  await expect(viewer.channel(FAST.name)).toContainText("Not updated since 12:01:00");
+  await expect(viewer.channel(CURRENT.name)).not.toContainText("Not updated");
+  await expect(page.getByText("1 of 2 PVs not updated")).toBeVisible();
+  await expect(viewer.latestAlert).toContainText(`Failed to fetch ${FAST.name} data`);
+  expect(archiver.dataRequests().filter(({ pv }) => pv === CURRENT.name)).toHaveLength(18);
+  await expect(page.getByText(/^Data until 10\/03\/2024 12:01:00, 1 min ago$/)).toBeVisible();
+
+  archiver.silent.clear();
+  await viewer.button(`Retry ${FAST.name}`).click();
+  await expect(viewer.channel(FAST.name)).not.toContainText("Not updated");
+});
+
+test("a window that is seen again is updated at once", async ({ page, viewer, archiver }) => {
+  await viewer.open(compressedLink(inTestWindow(CURRENT.name)));
+  await page.clock.pauseAt(PAUSED_AT);
+  await viewer.press("Auto scroll");
+  await viewer.settled();
+  archiver.forgetRequests();
+
+  await page.clock.setSystemTime(plus(PAUSED_AT, 3 * MINUTE));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await viewer.settled();
+
+  await viewer.expectRange("10/03/2024, 11:54:00", "10/03/2024, 12:04:00");
+  expect(archiver.dataRequests()).toHaveLength(1);
 });

@@ -61,7 +61,7 @@ test("shift, D and a click toggle the difference of the closest variable", async
   await viewer.expectConfig({
     pvs: [`${CURRENT.name}_diff__${CURRENT_COLOR}`, `${INJECTION.name}__${INJECTION_COLOR}`],
   });
-  expect(archiver.dataRequests()).toEqual([]);
+  expect(archiver.dataRequests()).toEqual([{ pv: CURRENT.name, ...WINDOW }]);
   expect((await viewer.samples(CURRENT))[0]).toMatchObject({ time: "10/03/2024, 11:00:00", value: 0 });
 
   await viewer.toggle(CURRENT, "Diff?");

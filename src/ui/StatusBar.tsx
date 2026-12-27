@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { describePicture } from "../app/pictureAge";
 import type { Alert, AlertLevel } from "../app/state";
 import { formatStamp } from "../domain/timestamp";
 import { Dialog } from "./Dialog";
@@ -18,6 +19,31 @@ function AlertText({ alert: { level, title, message } }: { readonly alert: Alert
 const describePending = (count: number): string =>
   count === 0 ? "No requests pending" : `${count} ${count === 1 ? "request" : "requests"} pending`;
 
+const AGE_PERIOD = 1000;
+
+function PictureAge() {
+  const { now } = useServices();
+  const state = useViewerState((current) => current);
+  const [time, setTime] = useState(now);
+  useEffect(() => {
+    const timer = setInterval(() => setTime(now()), AGE_PERIOD);
+    return () => clearInterval(timer);
+  }, [now]);
+  const picture = describePicture(state, time);
+  return (
+    <>
+      {picture !== null && picture.text !== "" && <p className="picture-age">{picture.text}</p>}
+      <p role="status" className="picture-warning">
+        {typeof picture?.warning === "string" && (
+          <span className="severity" data-severity="2">
+            {picture.warning}
+          </span>
+        )}
+      </p>
+    </>
+  );
+}
+
 export function StatusBar() {
   const { version } = useServices();
   const alerts = useViewerState((state) => state.alerts);
@@ -26,6 +52,7 @@ export function StatusBar() {
   const latest = alerts.at(0);
   return (
     <footer className="status">
+      <PictureAge />
       <p className="alert-line" role="alert">
         {latest === undefined ? <span className="quiet">No alerts</span> : <AlertText alert={latest} />}
       </p>

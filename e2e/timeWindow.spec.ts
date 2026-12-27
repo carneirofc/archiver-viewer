@@ -77,8 +77,8 @@ test("a longer window optimises only variables with many samples", async ({ view
     { name: MODE.name, optimised: false },
     { name: FAST.name, optimised: true, bins: "800" },
   ]);
-  expect(inAnyOrder(archiver.dataRequests().map(({ pv }) => pv))).toEqual(
-    inAnyOrder([CURRENT.name, MODE.name, `optimized_800(${FAST.name})`])
+  expect(new Set(archiver.dataRequests().map(({ pv }) => pv))).toEqual(
+    new Set([CURRENT.name, MODE.name, `optimized_800(${FAST.name})`])
   );
   await expect(viewer.latestAlert).toContainText("Data is being optimized");
 });
@@ -110,7 +110,12 @@ test("a custom interval is applied with Enter", async ({ viewer, archiver }) => 
 
   await viewer.expectRange("10/03/2024, 10:45:00", "10/03/2024, 11:10:00");
   await viewer.expectConfig({ from: utc("13:45:00"), to: utc("14:10:00") });
-  expect(archiver.dataRequests()).toEqual([{ pv: CURRENT.name, from: utc("13:45:00"), to: utc("14:00:00") }]);
+  expect(inAnyOrder(archiver.dataRequests())).toEqual(
+    inAnyOrder([
+      { pv: CURRENT.name, from: utc("13:45:00"), to: utc("14:00:00") },
+      { pv: CURRENT.name, from: utc("14:00:00"), to: utc("14:10:00") },
+    ])
+  );
   await expect(viewer.button("10m")).toHaveAttribute("aria-pressed", "false");
 });
 
@@ -143,7 +148,10 @@ test("backward and forward move by one window without changing the options", asy
   await viewer.expectRange("10/03/2024, 11:00:00", "10/03/2024, 11:10:00");
   await viewer.expectConfig({ from: utc("14:00:00"), to: utc("14:10:00") });
 
-  expect(archiver.dataRequests()).toEqual([{ pv: CURRENT.name, from: utc("13:50:00"), to: utc("14:00:00") }]);
+  expect(archiver.dataRequests()).toEqual([
+    { pv: CURRENT.name, from: utc("13:50:00"), to: utc("14:00:00") },
+    { pv: CURRENT.name, from: utc("14:00:00"), to: utc("14:10:00") },
+  ]);
   await viewer.expectEntries([{ name: CURRENT.name, optimised: false }]);
 });
 
@@ -156,7 +164,7 @@ test("forward stops at the present", async ({ page, viewer, archiver }) => {
   await viewer.settled();
 
   await viewer.expectConfig({ from: utc("14:04:00"), to: utc("14:14:00") });
-  expect(archiver.dataRequests()).toEqual([{ pv: CURRENT.name, from: utc("14:10:00"), to: utc("14:14:00") }]);
+  expect(archiver.dataRequests()).toEqual([{ pv: CURRENT.name, from: utc("14:04:00"), to: utc("14:14:00") }]);
 });
 
 test("now moves the end of the window to the present", async ({ page, viewer, archiver }) => {
