@@ -1,15 +1,18 @@
-import { heldIndexAt } from "../core/samples";
+import type { Samples } from "../core/samples";
 import { type EpochMs, lengthOf } from "../core/timeWindow";
 import { UNIT_MILLISECONDS } from "../domain/periods";
 import { formatRecent, formatStamp } from "../domain/timestamp";
-import type { Variable } from "../domain/variable";
 import { type Series, seriesOf, type ViewerState, viewOf } from "./state";
 import { isBehind } from "./updates";
 
 const { second: SECOND, minute: MINUTE, hour: HOUR, day: DAY } = UNIT_MILLISECONDS;
 const RECENT = 10 * SECOND;
-const USUAL_GAPS = 20;
-const AVERAGES = 3;
+const FEW = 3;
+const MANY = 20;
+const LONGEST_ALLOWANCE = 5 * MINUTE;
+const LONGEST_SEEN_ALLOWANCE = HOUR;
+const LAST_SAMPLES = 4;
+const STILL_NOW = 2 * MINUTE;
 
 export interface Picture {
   readonly text: string;
@@ -19,7 +22,9 @@ export interface Picture {
 interface Answer {
   readonly until: EpochMs;
   readonly newestSample: EpochMs;
-  readonly longestGap: number | null;
+  readonly usualGap: number | null;
+  readonly longestSeenGap: number;
+  readonly averageLength: number;
 }
 
 function formatAge(milliseconds: number): string {
@@ -36,42 +41,62 @@ function formatAge(milliseconds: number): string {
   return `${Math.floor(age / length)} ${name} ago`;
 }
 
-function longestGapOf({ optimized, bins }: Variable, { metadata }: Series, period: number): number | null {
+function usualGapOf({ metadata }: Series): number | null {
   const rate = metadata?.computedEventRate ?? 0;
-  const averaged = optimized ? (AVERAGES * period) / bins : 0;
-  return rate > 0 ? Math.max(MINUTE, (USUAL_GAPS * SECOND) / rate, averaged) : null;
+  return rate > 0 ? SECOND / rate : null;
+}
+
+function longestSeenGapOf({ times, length }: Samples): number {
+  const last = times.slice(Math.max(0, length - LAST_SAMPLES), length);
+  return Math.max(0, ...Array.from(last.subarray(1), (time, index) => time - last[index]));
 }
 
 function answersOf(state: ViewerState): readonly Answer[] {
   const { variables, window } = viewOf(state);
-  return variables.flatMap((variable) => {
-    const series = seriesOf(state, variable.name);
+  return variables.flatMap(({ name, optimized, bins }) => {
+    const series = seriesOf(state, name);
     const { held } = series;
     if (held === null) {
       return [];
     }
-    const until = Math.min(window.end, held.coverage.end);
-    const newest = heldIndexAt(held.samples, until);
+    const { times, length } = held.samples;
     return [
       {
-        until,
-        newestSample: newest < 0 ? -Infinity : held.samples.times[newest],
-        longestGap: longestGapOf(variable, series, lengthOf(window)),
+        until: Math.min(window.end, held.coverage.end),
+        newestSample: length === 0 ? -Infinity : times[length - 1],
+        usualGap: usualGapOf(series),
+        longestSeenGap: longestSeenGapOf(held.samples),
+        averageLength: optimized ? lengthOf(window) / bins : 0,
       },
     ];
   });
 }
 
-function describeSilence(answers: readonly Answer[], now: EpochMs): string | null {
-  const watched = answers.filter(({ longestGap }) => longestGap !== null);
-  const isSilent = ({ until, newestSample, longestGap }: Answer): boolean =>
-    until - newestSample > (longestGap ?? MINUTE);
-  const isRecent = answers.some(({ until }) => now - until < HOUR);
-  if (!isRecent || watched.length === 0 || !answers.every(isSilent)) {
-    return null;
-  }
+const usuallyNextBy = ({ newestSample, usualGap, averageLength }: Answer): EpochMs =>
+  newestSample + Math.max(Math.min(FEW * (usualGap ?? 0), LONGEST_ALLOWANCE), FEW * averageLength);
+
+const nextBySeenGaps = ({ newestSample, longestSeenGap }: Answer): EpochMs =>
+  newestSample + Math.min(2 * longestSeenGap, LONGEST_SEEN_ALLOWANCE);
+
+const silenceOf = (usualGap: number): number => Math.max(MINUTE, MANY * usualGap);
+
+const mayHaveMissedSamples = ({ until }: Answer, lastAnswer: EpochMs): boolean => lastAnswer - until > MINUTE;
+
+function describeSilence(answers: readonly Answer[], now: EpochMs): readonly string[] {
+  const lastAnswer = Math.max(...answers.map(({ until }) => until));
   const newest = Math.max(...answers.map(({ newestSample }) => newestSample));
-  return Number.isFinite(newest) ? `No PV has a new sample since ${formatRecent(newest, now)}` : null;
+  const isKnown = Number.isFinite(newest) && now - lastAnswer < STILL_NOW;
+  if (!isKnown || answers.some((answer) => mayHaveMissedSamples(answer, lastAnswer))) {
+    return [];
+  }
+  const knownUntil = Math.min(...answers.map(({ until }) => until));
+  const expectedBy = Math.max(...answers.map(usuallyNextBy));
+  const isSilent = answers.some((answer) => {
+    const { newestSample, usualGap } = answer;
+    const wasActive = usualGap !== null && newest - newestSample <= silenceOf(usualGap);
+    return wasActive && knownUntil - Math.max(expectedBy, nextBySeenGaps(answer)) > silenceOf(usualGap);
+  });
+  return isSilent ? [`No new sample since ${formatRecent(newest, now)}`] : [];
 }
 
 export function describePicture(state: ViewerState, now: EpochMs): Picture | null {
@@ -84,11 +109,16 @@ export function describePicture(state: ViewerState, now: EpochMs): Picture | nul
     const count = all.filter(isCounted).length;
     return count === 0 ? [] : [`${count} of ${all.length} PVs ${text}`];
   };
-  const problems = [...countOf(({ status }) => status === "failed", "not loaded"), ...countOf(isBehind, "not updated")];
+  const problems = [
+    ...countOf(({ status }) => status === "failed", "not loaded"),
+    ...countOf((series) => series.status === "plotted" && isBehind(series), "not updated"),
+  ];
   const answers = answersOf(state);
+  const isLoading = all.some(({ status, updates }) => status === "loading" || updates === "loading");
+  const silence = isLoading ? [] : describeSilence(answers, now);
   const until = Math.min(...answers.map((answer) => answer.until));
   return {
     text: answers.length === 0 ? "" : `Data until ${formatStamp(until)}, ${formatAge(now - until)}`,
-    warning: problems.length > 0 ? problems.join(", ") : describeSilence(answers, now),
+    warning: [...problems, ...silence].join(". ") || null,
   };
 }

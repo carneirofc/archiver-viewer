@@ -26,7 +26,7 @@ class LiveArchive {
   periodOf: (name: string) => number = () => this.period;
   rateOf: (name: string) => number = (name) => SECOND / this.periodOf(name);
   clockError = 0;
-  lateness: (time: number) => number = () => 0;
+  lateness: (time: number, name: string) => number = () => 0;
   value: (time: number) => number = (time) => time / SECOND;
   stoppedAt = Infinity;
   stopOf: (name: string) => number = () => this.stoppedAt;
@@ -112,7 +112,8 @@ class LiveArchive {
     return this.asked.filter(({ at, url }) => at > since && url.includes(name) && url.includes("getData"));
   }
 
-  readableTimes(start: number, end: number, step = this.period, stop = this.stoppedAt): readonly number[] {
+  readableTimes(name: string, start: number, end: number, step = this.periodOf(name)): readonly number[] {
+    const stop = this.stopOf(name);
     const now = Date.now() + this.clockError;
     const first = Math.floor(Math.min(start, stop) / step) * step;
     const last = Math.min(end, now, stop);
@@ -120,7 +121,7 @@ class LiveArchive {
       { length: Math.max(0, Math.floor((last - first) / step) + 1) },
       (_, i) => first + i * step
     );
-    return times.filter((time) => time + this.lateness(time) <= now);
+    return times.filter((time) => time + this.lateness(time, name) <= now);
   }
 
   private metadata(name: string): unknown {
@@ -142,7 +143,7 @@ class LiveArchive {
     const { start, end } = requestedPeriod(url);
     const period = this.periodOf(name);
     const step = bins > 0 ? Math.max(period, Math.round((end - start) / bins)) : period;
-    const data = this.readableTimes(start, end, step, this.stopOf(name)).map((time) => ({
+    const data = this.readableTimes(name, start, end, step).map((time) => ({
       secs: Math.floor(time / SECOND),
       nanos: (time % SECOND) * 1e6,
       val: this.value(time),
@@ -241,7 +242,7 @@ export async function openLive(names: readonly string[], { prepare, minutes = 10
     missing: (name: string) => {
       const known = new Set(held(name)?.samples.times);
       const { start, end } = window();
-      return archive.readableTimes(start, end).filter((time) => time >= start && !known.has(time));
+      return archive.readableTimes(name, start, end).filter((time) => time >= start && !known.has(time));
     },
   };
 }

@@ -1,7 +1,9 @@
 import type { EpochMs } from "../core/timeWindow";
+import { UNIT_MILLISECONDS } from "./periods";
 
 const STAMP = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})[ ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
 const CENTURY = 2000;
+const DAY = UNIT_MILLISECONDS.day;
 
 const pad = (part: number, width = 2): string => String(part).padStart(width, "0");
 
@@ -18,10 +20,14 @@ function formatDate(time: EpochMs): string {
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
 
-export const formatRecent = (time: EpochMs, now: EpochMs): string =>
-  formatDate(time) === formatDate(now) ? formatClock(time) : formatDate(time);
-
 export const formatStamp = (time: EpochMs): string => `${formatDate(time)} ${formatClock(time)}`;
+
+export function formatRecent(time: EpochMs, now: EpochMs): string {
+  if (formatDate(time) === formatDate(now)) {
+    return formatClock(time);
+  }
+  return now - time < DAY ? formatStamp(time) : formatDate(time);
+}
 
 export const formatPreciseStamp = (time: EpochMs): string => `${formatDate(time)} ${formatPreciseClock(time)}`;
 

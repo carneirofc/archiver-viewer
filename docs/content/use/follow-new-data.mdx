@@ -18,11 +18,11 @@ The line at the bottom says until when the chart has data, and how old that is. 
 
 Next to it, a warning appears when something is wrong:
 
-| Warning                          | Meaning                                                                                                                       |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| "1 of 3 PVs not loaded"          | The first load of a PV failed                                                                                                 |
-| "1 of 3 PVs not updated"         | A PV was loaded, but its latest update failed or is late                                                                      |
-| "No PV has a new sample since …" | The archiver answers, but has no new samples. This is noticed only for PVs whose usual rate the archiver knows, after a while |
+| Warning                  | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| "1 of 3 PVs not loaded"  | The first load of a PV failed                                                                                                                                                                                                                                                                                                                                                                                            |
+| "1 of 3 PVs not updated" | A PV was loaded, but its latest update failed or is late                                                                                                                                                                                                                                                                                                                                                                 |
+| "No new sample since …"  | The archiver answers, but has no newer sample of any PV in the list. This is noticed after one to six minutes with PVs that change every few seconds, and later with averages over long periods. The archiver has to know the usual rate of a PV that had samples until then. It is not said while a PV loads, or is so far behind that it may have newer samples, nor for a period that ended more than two minutes ago |
 
 ## When a PV is not up to date
 
