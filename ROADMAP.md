@@ -1,6 +1,6 @@
 # Roadmap
 
-This fork modernises the Archiver Viewer in small, tested steps without breaking what people use today. Finished steps are proposed to the original project, `lnls-sirius/archiver-viewer`.
+`archiver-viewer-next` is the upstream project of Archiver Viewer. It continues `lnls-sirius/archiver-viewer`, and modernises the viewer in small, tested steps without breaking what people use today.
 
 Progress is tracked in the [roadmap issue](https://github.com/carneirofc/archiver-viewer-next/issues/33) and the [milestones](https://github.com/carneirofc/archiver-viewer-next/milestones). This file describes the direction and changes only when the plan does.
 
@@ -31,7 +31,7 @@ Among the known bugs, those that lose or misrepresent data come first: [#34](htt
 
 ## Versions
 
-Versions follow [Semantic Versioning](https://semver.org/). The last original release is 1.5.2.
+Versions follow [Semantic Versioning](https://semver.org/). Version 1.5.2 is the last one released from `lnls-sirius/archiver-viewer`. Later versions are released here.
 
 | Version           | Content                                                                                                                                                                  |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -45,5 +45,4 @@ No breaking release is planned.
 ## Branches
 
 - `next` is the default branch and collects finished work.
-- `master` mirrors the original project.
-- A change meant for the original project starts from `master` and holds one topic. Fork-only files stay out of it: this file, `next.yml`, `.github/next` and the version in `package.json`.
+- `master` keeps the code of 1.5.2, as released from `lnls-sirius/archiver-viewer`. No work starts from it.

@@ -7,15 +7,27 @@ description: Find PVs by name, plot them, and change how each one is shown.
 2. Select PVs in the list. **Optimize** and **Diff** can be set here or later. [Averages and differences](./averages-and-differences.mdx) explains them.
 3. Press **Ok**.
 
+<Recording
+  name="search-and-add"
+  label="A search for *Pressure* opens a list with one PV. After selecting it and pressing Ok, it gets a strip of its own below the first one."
+/>
+
 A search asks for at most 500 names. The names appear first, and their unit, precision, type, sampling method, rate and appliance follow. You can already select a PV while its details load.
 
 Paused PVs, and PVs that hold more than one value, such as waveforms, are listed but cannot be selected.
+
+<Picture
+  name="search"
+  alt="The search results: a numbered list with check boxes and the details of each PV. Two of six are selected."
+/>
 
 ## Strips and axes
 
 PVs with the same unit share a vertical axis. A PV without a unit gets an axis with its own name.
 
 Each axis has its own strip. Turn off **Separate axes** to draw them all in one plot. When the strips would be too low to read, the viewer uses one plot until there is room again.
+
+<Picture name="shared-axes" alt="Four PVs in one plot, with the three axes side by side on the left." />
 
 Each axis has two controls:
 
@@ -42,11 +54,16 @@ A colour that is hard to see on the background is drawn lighter or darker. Links
 
 On a narrow window, some buttons show only their icon, and the table scrolls sideways. Point at a button to see its name.
 
+<Picture
+  name="narrow-window"
+  alt="The viewer in a narrow window: the search field has its own row, and the time fields are above each other."
+/>
+
 ## Undo a change
 
 **Undo** and **Redo** step through the changes of the time range, the PVs and the axes, up to 100 of them.
 
-Changes that are part of [the address](./shared-links.mdx) also have an entry in the history of the browser. After using its Back button, reload the page to open that address.
+Changes that are part of [the address](./shared-links.mdx) also have an entry in the history of the browser. Its Back and Forward buttons open the earlier and later addresses.
 
 ## Light and dark
 

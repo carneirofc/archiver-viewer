@@ -11,7 +11,7 @@ Changes since 1.5.2.
 ### Added
 
 - Every change to the viewer publishes a preview, as a container image and as an archive of the built site.
-- A documentation site in `docs`. It is not published yet.
+- A [documentation site](https://carneirofc.github.io/archiver-viewer-next/), built from `docs`, with pages for people who use, install or develop the viewer. The README is now a short start page.
 - The full text of the licence. The project already declared GPLv3, but without a licence file.
 - A new interface: each unit has its own strip in the chart, and **Separate axes** draws all of them in one plot instead.
 - A table below the chart with the value of every PV at the crosshair, or at the end of the window.
@@ -28,6 +28,7 @@ Changes since 1.5.2.
 
 - The project is built with pnpm and Node.js 24 instead of npm and Node.js 16. Packages are installed from a lockfile, so every build uses the same versions.
 - The site is built with Vite instead of webpack. Its code is now minified, and the container images compress it.
+- `archiver-viewer-next` is now the upstream project of Archiver Viewer. It continues `lnls-sirius/archiver-viewer`, which released versions up to 1.5.2.
 - The repository is now called `archiver-viewer-next`. Preview containers move from `ghcr.io/carneirofc/archiver-viewer`, which ends at `1.6.0-next.16`, to `ghcr.io/carneirofc/archiver-viewer-next`.
 - The viewer is much faster with much data and hardly changes with little. Compared with 1.5.2 on a laptop, one pointer move keeps the page busy for 8 ms instead of 370 ms with 100,000 samples, and for 7 ms instead of 16.6 s with a million. Loading 50 PVs with 2,000 samples each takes 0.4 s instead of 6.8 s, and 20 PVs with 50,000 samples each 0.9 s instead of 32 s. The first page is a 163 KB download instead of 1,026 KB. All results are in `bench/results`.
 - Two things are slower: the Excel file of 100,000 samples takes 1.3 s instead of 1.1 s, although the page no longer freezes meanwhile, and with one PV of 800 samples some actions take 2 to 18 ms longer.
@@ -57,9 +58,15 @@ Changes since 1.5.2.
 - **Show all in tooltip** shows every PV.
 - Zoom shows exactly the selected period, one second at least.
 - Undo and redo work for every step, also after a pan.
+- The Back and Forward buttons of the browser show the address they go to, without reloading the page. This ends **Auto scroll** with a message, and **Undo** takes it back.
 - A PV that fails to load stays in the list and in the address.
 - A link with only a start or only an end opens.
+- The window of a link keeps its length when it is moved. Before, a link to 90 minutes became one hour with **Backward**, **Now**, **Forward**, new dates or **Auto scroll**.
 - An export that cannot be written shows an alert that says why.
+- One PV with a name that Excel does not accept, or two PVs that would share a sheet name, no longer stop the whole export. Such a PV gets its position in the list as the sheet name, and **Sheet Info** says which PV it is.
+- An export that is started while data loads also waits for the period chosen in the meantime.
+- An error in one part of the page no longer blanks the rest. The part says that it could not be shown and offers to try again. A chart that cannot be drawn is cleared instead of keeping the lines of an earlier period.
+- Data also loads when the browser refuses to change the address.
 - Alerts are no longer dropped when there are many.
 - An empty text value leaves a gap in the chart instead of a zero.
 - A PV whose name contains `__`, `_diff`, `optimized_`, `&` or `=` opens again from its own link. Links to all other PVs are written as before.

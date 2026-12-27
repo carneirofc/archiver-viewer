@@ -21,6 +21,8 @@ export interface ChartEvents {
   readonly onPanned: (milliseconds: number) => void;
   readonly onSelected: (window: TimeWindow) => void;
   readonly onClicked: (point: ChartPoint, event: PointerEvent) => void;
+  readonly onFailed: (error: unknown) => void;
+  readonly onRecovered: () => void;
 }
 
 export interface Chart {
@@ -105,6 +107,7 @@ export function createChart(host: HTMLElement, events: ChartEvents, options: Cha
   let cursor: Cursor | null = null;
   let frame = 0;
   let isStale = false;
+  let hasFailed = false;
   let panLayerOffset: number | null = null;
 
   const lengthOfPixels = ({ scene: { window }, layout }: Drawing, pixels: number): number =>
@@ -217,8 +220,7 @@ export function createChart(host: HTMLElement, events: ChartEvents, options: Cha
     events.onCursor({ time, x, y, nearest: nearestSeries(drawn.axes, scales, layout, drawn.window, time, y) });
   };
 
-  const paint = (): void => {
-    frame = 0;
+  const drawFrame = (): void => {
     if (scene === null) {
       return;
     }
@@ -233,6 +235,35 @@ export function createChart(host: HTMLElement, events: ChartEvents, options: Cha
       drawPan(drawing);
     }
     drawCursor(drawing);
+    if (hasFailed) {
+      hasFailed = false;
+      events.onRecovered();
+    }
+  };
+
+  const discardDrawing = (): void => {
+    drawing = null;
+    activePointer = null;
+    panLayerOffset = null;
+    [axesLayer, traceLayer, cursorLayer].forEach((layer) => (layer.width = 0));
+    if (gesture.kind === "panning") {
+      events.onPanning(0);
+    }
+    gesture = IDLE;
+    events.onCursor(null);
+  };
+
+  const paint = (): void => {
+    frame = 0;
+    try {
+      drawFrame();
+    } catch (error) {
+      discardDrawing();
+      if (!hasFailed) {
+        hasFailed = true;
+        events.onFailed(error);
+      }
+    }
   };
 
   const schedule = (): void => {

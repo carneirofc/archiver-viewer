@@ -94,6 +94,21 @@ describe("sheets", () => {
     expect(open(exported(longest, []), exported(`${longest}A`, [])).SheetNames).toEqual([longest, "2", "Sheet Info"]);
   });
 
+  test.each([
+    ["characters that Excel refuses", ["A", "B[0]/C"], ["A", "2"]],
+    ["an apostrophe at an edge", ["'A", "B'"], ["1", "2"]],
+    ["a name that is taken", ["A:B", "A_B"], ["A_B", "2"]],
+    ["a name that differs only in capitals", ["a", "A"], ["a", "2"]],
+    ["the name of the information", ["sheet info"], ["1"]],
+    ["the name that Excel keeps for itself", ["History"], ["1"]],
+    ["a position that is the name of a variable", ["2", "A?", "2_1"], ["2", "2_2", "2_1"]],
+  ])("%s", (_description, names, expected) => {
+    const book = open(...names.map((name) => exported(name, [])));
+    expect(book.SheetNames).toEqual([...expected, "Sheet Info"]);
+    const listed = table(book, "Sheet Info").slice(1);
+    expect(listed.map(([sheet, name]) => [sheet, name])).toEqual(names.map((name, index) => [expected[index], name]));
+  });
+
   test("the information keeps its columns in order", () => {
     expect(table(open(exported("FAKE:Demo", [])), "Sheet Info")).toEqual([
       [

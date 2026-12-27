@@ -1,6 +1,6 @@
-import type { EpochMs, TimeWindow } from "../core/timeWindow";
+import { type EpochMs, lengthOf, type TimeWindow } from "../core/timeWindow";
 import { isGivenColor, nextColor } from "./colors";
-import { DEFAULT_INTERVAL, longestPresetWithin, SHORTEST_INTERVAL } from "./periods";
+import { DEFAULT_INTERVAL, SHORTEST_INTERVAL } from "./periods";
 import { positiveBins, type Variable } from "./variable";
 
 export type Anchor = "start" | "end";
@@ -43,9 +43,23 @@ export const openingView = (now: EpochMs): View => ({
 export const linkedView = (window: TimeWindow, reference: EpochMs, now: EpochMs): View => ({
   ...openingView(now),
   window,
-  interval: longestPresetWithin(window.end - window.start),
+  interval: Math.max(SHORTEST_INTERVAL, lengthOf(window)),
   reference,
 });
+
+export function revisit(present: View, { window, reference, variables }: View): View {
+  const known = new Map(present.variables.map((variable) => [variable.name, variable]));
+  return {
+    ...present,
+    window,
+    interval: Math.max(SHORTEST_INTERVAL, window.end - window.start),
+    reference,
+    variables: variables.map((variable) => {
+      const { visible, bins } = known.get(variable.name) ?? variable;
+      return { ...variable, visible, bins: variable.optimized ? variable.bins : bins };
+    }),
+  };
+}
 
 export function addVariables(view: View, added: readonly NewVariable[]): View {
   const names = new Set(view.variables.map(({ name }) => name));

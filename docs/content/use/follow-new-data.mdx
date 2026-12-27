@@ -5,7 +5,12 @@ description: Keep the chart at the present, and see whether what it shows is up 
 
 **Auto scroll** moves the window to the present every 5 seconds and loads the new samples of each PV.
 
-It turns off, with a message, when you leave the present: by dragging the chart into the past, with a zoom, a new date, **Backward**, **Forward**, **Undo** or **Redo**. A preset of `1h` or longer also turns it off, and so does an interval shorter than 30 seconds.
+<Recording
+  name="auto-scroll"
+  label="With Auto scroll on, the chart moves to the present twice and new samples appear on the right."
+/>
+
+It turns off, with a message, when you leave the present: by dragging the chart into the past, with a zoom, a new date, **Backward**, **Forward**, **Undo**, **Redo** or the Back button of the browser. A preset of `1h` or longer also turns it off, and so does an interval shorter than 30 seconds.
 
 ## Age of the data
 
@@ -27,6 +32,11 @@ An update without an answer is marked after 10 seconds and given up after 60. An
 - **Not loaded:** the chart has nothing of this PV, and **Auto scroll** does not try again. Press **Retry**. The PV stays in the list and in [the address](./shared-links.mdx).
 
 **Alerts**, at the bottom, lists the messages of this session. A failing PV is reported once, until it is updated again.
+
+<Picture
+  name="failed-pv"
+  alt="The second PV says Not loaded and has a Retry button. The line at the bottom says that 1 of 2 PVs is not loaded."
+/>
 
 ## Samples that arrive late
 
