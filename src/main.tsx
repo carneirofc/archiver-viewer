@@ -70,4 +70,5 @@ document.addEventListener("visibilitychange", () => {
     viewer.catchUp();
   }
 });
+window.addEventListener("popstate", () => void viewer.visitAddress());
 void viewer.open();

@@ -471,6 +471,103 @@ test("the tooltip choice is remembered", () => {
   expect([app.state().isSingleTooltip, app.preferences.isSingle]).toEqual([false, false]);
 });
 
+describe("the Back button of the browser", () => {
+  const goBack = (app: Awaited<ReturnType<typeof open>>) => {
+    app.address.entries.pop();
+    return app.viewer.visitAddress();
+  };
+
+  test("it shows the earlier address without writing a new one", async () => {
+    const app = await open(`?pv=A&${HOUR_BEFORE}`);
+    const before = app.address.read();
+    await app.viewer.step(-1);
+    await app.viewer.plot([{ name: "B", optimized: false, difference: false }]);
+    app.archiver.takeRequests();
+    app.address.entries.pop();
+    await goBack(app);
+    expect(app.minutes()).toEqual([-120, -60]);
+    expect(app.names()).toEqual(["A"]);
+    expect(app.address.entries).toEqual([before]);
+  });
+
+  test("it is one step of undo", async () => {
+    const app = await open(`?pv=A&${HOUR_BEFORE}`);
+    await app.viewer.step(-1);
+    await goBack(app);
+    await app.viewer.undo();
+    expect(app.minutes()).toEqual([-180, -120]);
+  });
+
+  test("it keeps what an address does not tell", async () => {
+    const app = await open(`?pv=A&pv=B&${HOUR_BEFORE}`);
+    app.viewer.setAnchor("start");
+    app.viewer.changeAxis("mA", { logarithmic: true });
+    await app.viewer.change("A", { visible: false });
+    await app.viewer.change("B", { bins: 50 });
+    await app.viewer.step(-1);
+    await goBack(app);
+    expect(app.view()).toMatchObject({
+      anchor: "start",
+      interval: 60 * MINUTE,
+      axes: { mA: { logarithmic: true } },
+      variables: [
+        { name: "A", visible: false },
+        { name: "B", visible: true, bins: 50 },
+      ],
+    });
+  });
+
+  test("it switches auto scroll off", async () => {
+    const app = await open(`?pv=A&${HOUR_BEFORE}`);
+    await app.viewer.chooseInterval(30 * MINUTE);
+    app.viewer.toggleAutoScroll();
+    await settled();
+    await goBack(app);
+    await app.clock.pass(5000);
+    expect(app.state().isAutoScrolling).toBe(false);
+    expect(app.minutes()).toEqual([-120, -60]);
+    expect(app.alerts()[0]).toBe("Auto scroll: It was switched off. The plot no longer follows the present.");
+  });
+
+  test("a round that is still running writes nothing into the view it restores", async () => {
+    const app = await open(`?pv=A&${HOUR_BEFORE}`);
+    await app.viewer.chooseInterval(30 * MINUTE);
+    const replies: (() => void)[] = [];
+    app.archiver.answerSamples = (request) =>
+      new Promise((resolve) => replies.push(() => resolve(everyMinute(request))));
+    app.viewer.toggleAutoScroll();
+    await settled();
+    expect(replies).toHaveLength(1);
+    await goBack(app);
+    const { history, series } = app.state();
+    const address = app.address.read();
+    replies.forEach((reply) => reply());
+    await settled();
+    expect(app.state().history).toBe(history);
+    expect(app.state().series).toBe(series);
+    expect(app.address.read()).toBe(address);
+    expect(app.held("A")?.coverage.end).toBe(app.view().window.end);
+    expect(app.state().pendingRequests).toBe(0);
+  });
+
+  test("the first address without a link empties the viewer", async () => {
+    const app = await open("");
+    await app.viewer.plot([{ name: "A", optimized: false, difference: false }]);
+    await goBack(app);
+    expect([app.names(), app.minutes(), app.address.entries]).toEqual([[], [-10, 0], [""]]);
+  });
+
+  test("an address that is already shown changes nothing", async () => {
+    const app = await open(`?pv=A&${HOUR_BEFORE}`);
+    app.viewer.toggleAutoScroll();
+    await settled();
+    await app.viewer.visitAddress();
+    expect(app.state().isAutoScrolling).toBe(true);
+    expect(app.state().history.past).toEqual([]);
+    app.viewer.toggleAutoScroll();
+  });
+});
+
 test("an address that the browser refuses to change does not stop a load", async () => {
   const app = await open(`?pv=A&${HOUR_BEFORE}`);
   const refuse = (): never => {
