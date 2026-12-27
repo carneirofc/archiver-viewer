@@ -1,4 +1,4 @@
-import styles from "../../ui/instrument.css?raw";
+import styles from "../../ui/styles/tokens.css?raw";
 import { describe, expect, test } from "vitest";
 import { contrast, parseColor } from "../../chart/color";
 

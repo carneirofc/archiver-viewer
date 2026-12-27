@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { contrast, parseColor } from "../../chart/color";
-import css from "../../ui/instrument.css?raw";
+import css from "../../ui/styles/tokens.css?raw";
 
 function tokensOf(theme: string): Record<string, string> {
   const block = new RegExp(`:root\\[data-theme="${theme}"\\] \\{([^}]*)\\}`).exec(css)?.[1] ?? "";
