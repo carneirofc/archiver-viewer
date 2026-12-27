@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 import type { Search } from "../app/search";
 import type { Viewer } from "../app/viewer";
-import type { ChartPoint } from "../chart/chart";
+import type { ChartPoint } from "../chart/drawing";
 import type { ChartLayout } from "../chart/layout";
 import type { Scale } from "../chart/scale";
 import { createStore, type Store } from "../app/store";

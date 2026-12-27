@@ -3,12 +3,14 @@ import { describeError } from "../app/alerts";
 import { readingAt } from "../app/scene";
 import { viewOf } from "../app/state";
 import type { Viewer } from "../app/viewer";
-import { type Chart, type ChartPoint, createChart } from "../chart/chart";
+import { type Chart, createChart } from "../chart/chart";
+import type { ChartPoint } from "../chart/drawing";
 import type { ChartScene } from "../chart/scene";
 import type { EpochMs, TimeWindow } from "../core/timeWindow";
 import { leavesPresent } from "../domain/view";
 import { formatClock, formatStamp } from "../domain/timestamp";
 import { AxisHeads } from "./AxisHeads";
+import { plotShortcutOf } from "./plotShortcuts";
 import { Readout } from "./Readout";
 import { useServices } from "./services";
 import { useCombinedChanges } from "./useCombinedChanges";
@@ -24,27 +26,11 @@ const SPEECH_DELAY = 400;
 const formatCursor = (time: EpochMs, { start, end }: TimeWindow): string =>
   end - start >= DAY ? formatStamp(time) : formatClock(time);
 
-type NamedAction = (viewer: Viewer, name: string) => void;
-
-const KEY_ACTIONS: Readonly<Record<string, NamedAction>> = {
-  r: (viewer, name) => void viewer.remove(name),
-  v: (viewer, name) => void viewer.change(name, { visible: false }),
-  f: (viewer, name) => toggleOption(viewer, name, "optimized"),
-  d: (viewer, name) => toggleOption(viewer, name, "difference"),
-};
-
-function toggleOption(viewer: Viewer, name: string, option: "optimized" | "difference"): void {
-  const variable = viewOf(viewer.state.get()).variables.find((one) => one.name === name);
-  if (variable !== undefined) {
-    void viewer.change(name, { [option]: !variable[option] });
-  }
-}
-
 function clickPlot(viewer: Viewer, { time, nearest }: ChartPoint, event: PointerEvent, heldKey: string): void {
   if (event.ctrlKey || event.metaKey) {
     void viewer.setReference(Math.round(time));
   } else if (event.shiftKey && nearest !== null) {
-    KEY_ACTIONS[heldKey]?.(viewer, nearest.name);
+    plotShortcutOf(heldKey)?.run(viewer, nearest.name);
   }
 }
 

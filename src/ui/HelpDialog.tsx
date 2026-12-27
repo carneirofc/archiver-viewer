@@ -1,13 +1,11 @@
 import { Dialog } from "./Dialog";
+import { PLOT_SHORTCUTS } from "./plotShortcuts";
 
 const SHORTCUTS: readonly (readonly [keys: readonly string[], meaning: string])[] = [
   [["/"], "Search for a PV"],
   [["Drag"], "Pan, or select a period when Zoom is on"],
   [["Control", "Click"], "Set Difference Reference Date"],
-  [["Shift", "R", "Click"], "Remove PV from Chart"],
-  [["Shift", "V", "Click"], "Hide PV from Chart"],
-  [["Shift", "F", "Click"], "Set/Unset Optimization function to the PV"],
-  [["Shift", "D", "Click"], "Set/Unset Difference function to the PV"],
+  ...PLOT_SHORTCUTS.map(({ key, meaning }) => [["Shift", key, "Click"], meaning] as const),
   [["Left", "Right"], "Move the crosshair, when the plot has focus"],
   [["Shift", "Left / Right"], "Move the window, when the plot has focus"],
   [["Esc"], "Leave Zoom, or close a list"],
