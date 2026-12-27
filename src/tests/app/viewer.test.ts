@@ -510,6 +510,28 @@ describe("the Back button of the browser", () => {
     await app.clock.pass(5000);
     expect(app.state().isAutoScrolling).toBe(false);
     expect(app.minutes()).toEqual([-120, -60]);
+    expect(app.alerts()[0]).toBe("Auto scroll: It was switched off. The plot no longer follows the present.");
+  });
+
+  test("a round that is still running writes nothing into the view it restores", async () => {
+    const app = await open(`?pv=A&${HOUR_BEFORE}`);
+    await app.viewer.chooseInterval(30 * MINUTE);
+    const replies: (() => void)[] = [];
+    app.archiver.answerSamples = (request) =>
+      new Promise((resolve) => replies.push(() => resolve(everyMinute(request))));
+    app.viewer.toggleAutoScroll();
+    await settled();
+    expect(replies).toHaveLength(1);
+    await goBack(app);
+    const { history, series } = app.state();
+    const address = app.address.read();
+    replies.forEach((reply) => reply());
+    await settled();
+    expect(app.state().history).toBe(history);
+    expect(app.state().series).toBe(series);
+    expect(app.address.read()).toBe(address);
+    expect(app.held("A")?.coverage.end).toBe(app.view().window.end);
+    expect(app.state().pendingRequests).toBe(0);
   });
 
   test("the first address without a link empties the viewer", async () => {
