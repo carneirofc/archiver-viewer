@@ -27,5 +27,10 @@ export const HelpDialog = ({ onClose }: { readonly onClose: () => void }) => (
         </div>
       ))}
     </dl>
+    <p className="dialog-note">
+      <a href="licences.txt" target="_blank" rel="noreferrer">
+        Licences and source code
+      </a>
+    </p>
   </Dialog>
 );

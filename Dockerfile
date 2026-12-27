@@ -18,6 +18,8 @@ COPY --chown=node:node .git                        .git
 COPY --chown=node:node tsconfig.json               tsconfig.json
 COPY --chown=node:node src                         src
 COPY --chown=node:node vite.config.mjs             vite.config.mjs
+COPY --chown=node:node scripts/licences.mjs        scripts/licences.mjs
+COPY --chown=node:node LICENSE                     LICENSE
 
 RUN pnpm run build
 

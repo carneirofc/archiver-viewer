@@ -809,3 +809,12 @@ dialog::backdrop {
 .failed .button {
   height: 24px;
 }
+
+.dialog-note {
+  margin: 0;
+  padding: 12px;
+}
+
+.dialog-note a {
+  color: inherit;
+}

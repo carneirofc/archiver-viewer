@@ -131,3 +131,22 @@ test("the information button lists the shortcuts", async ({ page, viewer }) => {
   await expect(dialog).toBeHidden();
   await expect(viewer.button("Shortcuts information")).toBeFocused();
 });
+
+test("the licences of everything in the site are one click away", async ({ page, viewer }) => {
+  await viewer.press("Shortcuts information");
+  const address = await page.getByRole("link", { name: "Licences and source code" }).getAttribute("href");
+
+  const licences = await page.request.get(new URL(address ?? "", page.url()).href);
+  const text = await licences.text();
+
+  for (const expected of [
+    "Archiver Viewer (GPL-3.0-only)",
+    "Source code: https://github.com/",
+    "GNU GENERAL PUBLIC LICENSE",
+    "lz-string ",
+    "react-dom ",
+    "xlsx ",
+  ]) {
+    expect(text).toContain(expected);
+  }
+});
