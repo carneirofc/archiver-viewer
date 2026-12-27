@@ -10,10 +10,11 @@ import type { EpochMs, TimeWindow } from "../../core/timeWindow";
 import { leavesPresent } from "../../domain/view";
 import { formatClock, formatStamp } from "../../domain/timestamp";
 import { AxisHeads } from "./AxisHeads";
+import { delayOfDrawing } from "./drawingPace";
 import { plotShortcutOf } from "./plotShortcuts";
 import { Readout } from "./Readout";
 import { useServices } from "../services";
-import { useCombinedChanges } from "./useCombinedChanges";
+import { type Pending, useCombinedChanges } from "./useCombinedChanges";
 import { useHeldKey } from "./useHeldKey";
 import { useStore, useViewerState } from "../useStore";
 import styles from "./plot.module.css";
@@ -23,6 +24,7 @@ const PIXELS_PER_KEY = 2;
 const PAN_SHARE = 0.1;
 const KEYS_OF_PANNING: ReadonlySet<string> = new Set(["Shift", "ArrowLeft", "ArrowRight"]);
 const SPEECH_DELAY = 400;
+const MOST_SPOKEN = 10;
 
 const formatCursor = (time: EpochMs, { start, end }: TimeWindow): string =>
   end - start >= DAY ? formatStamp(time) : formatClock(time);
@@ -36,10 +38,12 @@ function clickPlot(viewer: Viewer, { time, nearest }: ChartPoint, event: Pointer
 }
 
 function describeCursor({ axes, window }: ChartScene, time: EpochMs): string {
-  const values = axes
-    .flatMap(({ series }) => series)
+  const all = axes.flatMap(({ series }) => series);
+  const values = all
+    .slice(0, MOST_SPOKEN)
     .map((series) => `${series.name} ${readingAt(series, time, window).text} ${series.unit}`);
-  return [formatStamp(time), ...values].join(". ");
+  const rest = all.length > MOST_SPOKEN ? [`${all.length - MOST_SPOKEN} more in the table`] : [];
+  return [formatStamp(time), ...values, ...rest].join(". ");
 }
 
 export function Plot({ scene }: { readonly scene: ChartScene }) {
@@ -96,12 +100,12 @@ export function Plot({ scene }: { readonly scene: ChartScene }) {
     };
   }, [viewer, cursor, panned, plotLayout, now, heldKey]);
 
-  const belongsToRound = useCallback(
-    (next: ChartScene, drawn: ChartScene | null) => isFollowing && (isLoading || next.window !== drawn?.window),
+  const delayOf = useCallback(
+    (next: ChartScene, pending: Pending<ChartScene>) => delayOfDrawing(next, pending, { isFollowing, isLoading }),
     [isFollowing, isLoading]
   );
   const draw = useCallback((next: ChartScene): void => chart.current?.update(next), []);
-  useCombinedChanges(scene, belongsToRound, draw);
+  useCombinedChanges(scene, delayOf, draw);
   useEffect(() => chart.current?.setMode(isZooming ? "select" : "pan"), [isZooming]);
   useEffect(() => () => clearTimeout(speechTimer.current), []);
   useEffect(() => {

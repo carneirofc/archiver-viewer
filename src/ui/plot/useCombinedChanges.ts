@@ -1,31 +1,40 @@
 import { useEffect, useRef } from "react";
 
-const LONGEST_WAIT = 200;
+export interface Pending<Value> {
+  readonly applied: Value | null;
+  readonly waited: number;
+  readonly sinceApplied: number;
+}
 
-export type MayWait<Value> = (value: Value, applied: Value | null) => boolean;
+export type DelayOf<Value> = (value: Value, pending: Pending<Value>) => number;
 
 export function useCombinedChanges<Value extends object>(
   value: Value,
-  mayWait: MayWait<Value>,
+  delayOf: DelayOf<Value>,
   apply: (value: Value) => void
 ): void {
   const applied = useRef<Value | null>(null);
+  const appliedAt = useRef(-Infinity);
   const waitingSince = useRef<number | null>(null);
   useEffect(() => {
     const applyNow = (): void => {
       waitingSince.current = null;
       applied.current = value;
+      appliedAt.current = performance.now();
       apply(value);
     };
     if (value === applied.current) {
       return undefined;
     }
-    if (!mayWait(value, applied.current)) {
+    const now = performance.now();
+    const waited = now - (waitingSince.current ?? now);
+    const delay = delayOf(value, { applied: applied.current, waited, sinceApplied: now - appliedAt.current });
+    if (delay <= 0) {
       applyNow();
       return undefined;
     }
-    waitingSince.current ??= performance.now();
-    const timer = setTimeout(applyNow, waitingSince.current + LONGEST_WAIT - performance.now());
+    waitingSince.current ??= now;
+    const timer = setTimeout(applyNow, delay);
     return () => clearTimeout(timer);
-  }, [value, mayWait, apply]);
+  }, [value, delayOf, apply]);
 }

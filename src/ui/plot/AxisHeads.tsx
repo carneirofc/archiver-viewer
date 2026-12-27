@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { roundedLimits, type Scale } from "../../chart/scale";
 import type { AxisScene, ChartScene } from "../../chart/scene";
 import type { AxisSettings } from "../../domain/view";
@@ -37,8 +38,9 @@ interface AxisHeadProps {
 
 function AxisHead({ axis: { id, settings, series }, top, scale }: AxisHeadProps) {
   const { viewer } = useServices();
+  const names = useMemo(() => new Set(series.map(({ name }) => name)), [series]);
   const hasDifference = useViewerState((state) =>
-    viewOf(state).variables.some(({ name, difference }) => difference && series.some((one) => one.name === name))
+    viewOf(state).variables.some(({ name, difference }) => difference && names.has(name))
   );
   const { logarithmic, manual, low, high } = settings;
 

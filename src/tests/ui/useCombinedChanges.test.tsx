@@ -1,21 +1,21 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { type MayWait, useCombinedChanges } from "../../ui/plot/useCombinedChanges";
+import { type DelayOf, useCombinedChanges } from "../../ui/plot/useCombinedChanges";
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
-const waits = () => true;
-const doesNotWait = () => false;
+const waits: DelayOf<object> = (_value, { waited }) => 200 - waited;
+const doesNotWait = () => 0;
 
-function start(mayWait: MayWait<{ id: number }>) {
+function start(delayOf: DelayOf<{ id: number }>) {
   const values = Array.from({ length: 11 }, (_, id) => ({ id }));
   const applied: number[] = [];
   const apply = ({ id }: { id: number }): void => void applied.push(id);
   const hook = renderHook(({ id, wait }) => useCombinedChanges(values[id], wait, apply), {
-    initialProps: { id: 1, wait: mayWait },
+    initialProps: { id: 1, wait: delayOf },
   });
-  const change = (id: number, wait = mayWait): void => hook.rerender({ id, wait });
+  const change = (id: number, wait = delayOf): void => hook.rerender({ id, wait });
   return { change, applied, unmount: hook.unmount };
 }
 
@@ -47,13 +47,15 @@ test("a change that may not wait takes the waiting ones along", () => {
 test("the same value is applied once", () => {
   const { change, applied } = start(doesNotWait);
   change(1, waits);
-  change(1, () => false);
+  change(1, () => 0);
   vi.advanceTimersByTime(1000);
   expect(applied).toEqual([1]);
 });
 
 test("the last applied value decides as well", () => {
-  const { change, applied } = start((next, last) => next.id > (last?.id ?? 0) + 1);
+  const { change, applied } = start((next, { applied: last, waited }) =>
+    next.id > (last?.id ?? 0) + 1 ? 200 - waited : 0
+  );
   change(2);
   change(4);
   expect(applied).toEqual([1, 2]);

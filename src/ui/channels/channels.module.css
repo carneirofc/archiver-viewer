@@ -59,6 +59,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.filter :global(.field) {
+  flex: 0 1 240px;
+  min-width: 0;
+  height: var(--control-small);
+  color: var(--ink);
+}
 .channels :global(.button)[aria-pressed="true"] {
   background: transparent;
   color: var(--ink);

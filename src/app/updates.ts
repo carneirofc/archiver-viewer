@@ -4,6 +4,8 @@ import type { Series } from "./state";
 
 export const isBehind = ({ updates }: Series): boolean => updates === "late" || updates === "failed";
 
+export const needsRetry = (series: Series): boolean => series.status === "failed" || isBehind(series);
+
 export function describeUpdates(series: Series, now: EpochMs): string {
   const { updates, held } = series;
   if (updates === "loading") {
