@@ -1,16 +1,18 @@
 {
   "scenario": "huge",
-  "runs": 1,
+  "runs": 3,
   "processor": "11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
-  "loadAverageBefore": 28.2,
-  "loadAverageAfter": 38.1,
+  "loadAverageBefore": 8.4,
+  "loadAverageAfter": 5.6,
   "measures": {
-    "load.settled": 75507.6,
-    "load.longestFreeze": 56700,
-    "load.replyToDrawn": 14432.7,
-    "load.replyToSettled": 71651.8,
-    "load.cpu": 5477.69,
-    "load.heapMB": 403.73,
-    "unfinished after 120 s": "tooltip"
+    "load.settled": 27563.3,
+    "load.longestFreeze": 23897,
+    "load.replyToDrawn": 2462.2,
+    "load.replyToSettled": 26265.5,
+    "load.cpu": 2749.56,
+    "load.heapMB": 403.74,
+    "tooltip.cpu": 26084.13,
+    "tooltip.wall": 26835.99,
+    "unfinished after 120 s": "hide"
   }
 }

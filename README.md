@@ -283,12 +283,12 @@ pnpm run bench --label my-change --only small,large
 pnpm run bench:report baseline my-change
 ```
 
-- `.cpu` is the processor time of the main thread, for one pointer move or one action. While it runs, the page cannot react. On a busy computer it can be twice as high, so measure both builds one after the other. Each result file records the load average.
+- `.cpu` is the processor time of the main thread, for one pointer move or one action. While it runs, the page cannot react. On a busy computer it can be several times as high, so close other programs and measure both builds one after the other. Each result file records the load average.
 - `.wall` is the time until the page has finished, including waiting. It is only comparable on a quiet computer.
 - An action counts as finished when the archiver has answered, nothing is drawn any more and no element has `aria-busy="true"`. The page must set that while a worker still prepares data.
 - `--site` measures another folder, such as a released version. `--repeat` sets how many runs the median is taken from, 3 by default. A run that passes `--deadline`, 60 seconds by default, is reported as unfinished.
 
-`bench/results/baseline` holds the numbers from before the rewrite, recorded on a busy computer. The large data sets need several minutes there.
+`bench/results/baseline` holds the numbers from before the rewrite. The large data sets need several minutes there, and the two largest do not finish within two minutes.
 
 ### Formatting
 

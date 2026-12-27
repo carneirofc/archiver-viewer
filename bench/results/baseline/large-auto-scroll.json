@@ -1,10 +1,10 @@
 {
   "scenario": "large/auto-scroll",
-  "runs": 1,
+  "runs": 3,
   "processor": "11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
-  "loadAverageBefore": 83.8,
-  "loadAverageAfter": 71.9,
+  "loadAverageBefore": 5.6,
+  "loadAverageAfter": 4.1,
   "measures": {
-    "autoScroll.cpu": 460.41
+    "autoScroll.cpu": 185.13
   }
 }
