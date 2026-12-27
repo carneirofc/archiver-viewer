@@ -19,7 +19,7 @@ import { ErrorBoundary } from "./ui/ErrorBoundary";
 import { plotStores } from "./ui/services";
 import "@fontsource-variable/geist/wght.css";
 import "@fontsource-variable/geist-mono/wght.css";
-import "./ui/instrument.css";
+import "./ui/styles/index.css";
 
 const MOST_WORKERS = 4;
 const workerCount = Math.min(MOST_WORKERS, Math.max(1, (navigator.hardwareConcurrency || 2) - 1));

@@ -1,0 +1,122 @@
+.channels {
+  max-height: 212px;
+  border-top: 1px solid var(--line);
+}
+.channels > table {
+  table-layout: fixed;
+  min-width: 1076px;
+}
+.channels td {
+  padding: 0 6px;
+}
+.channels th {
+  padding: 0 6px;
+}
+.column-number {
+  width: 46px;
+}
+.column-color {
+  width: 30px;
+}
+.column-eye {
+  width: 38px;
+}
+.column-value {
+  width: 168px;
+}
+.column-time {
+  width: 200px;
+}
+.column-alarm {
+  width: 104px;
+}
+.column-diff {
+  width: 72px;
+}
+.column-optimize {
+  width: 176px;
+}
+.column-actions {
+  width: 76px;
+}
+.channel-number {
+  display: inline-grid;
+  place-content: center;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--radius-small);
+  font: 600 11px/1 var(--font-data);
+}
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.channels .button[aria-pressed="true"] {
+  background: transparent;
+  color: var(--ink);
+}
+.channels .button[aria-pressed="false"] {
+  color: var(--ink-2);
+}
+.channels .button:hover {
+  background: var(--pressed);
+}
+.channels .button {
+  height: 26px;
+  min-width: 26px;
+}
+.off .name,
+.off .value {
+  color: var(--ink-2);
+  text-decoration: line-through;
+}
+.value {
+  font-size: 14px;
+}
+.stale {
+  color: var(--ink-2);
+}
+.optimize {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.optimize .field {
+  width: 72px;
+  height: var(--control-small);
+}
+input[type="color"] {
+  appearance: none;
+  display: block;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow:
+    0 0 0 2px var(--chrome),
+    0 0 0 3px var(--edge);
+  cursor: pointer;
+}
+input[type="color"]:hover {
+  box-shadow:
+    0 0 0 2px var(--chrome),
+    0 0 0 4px var(--ink-2);
+}
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+input[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+input[type="color"]::-moz-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}

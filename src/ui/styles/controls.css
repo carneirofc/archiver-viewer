@@ -1,0 +1,200 @@
+.icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--control);
+  min-width: var(--control);
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.button.boxed {
+  border-color: var(--edge);
+  padding: 0 var(--space-3);
+}
+.button:hover {
+  background: var(--raised);
+}
+.button:active {
+  background: var(--pressed);
+}
+.button[aria-pressed="true"],
+.button.primary {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.button[aria-pressed="true"]:hover,
+.button.primary:hover {
+  background: var(--accent-softer);
+}
+.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.button.primary:hover {
+  background: var(--accent-ink);
+  border-color: var(--accent-ink);
+}
+.button:disabled,
+.button[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  background: transparent;
+  color: var(--ink-2);
+  border-color: transparent;
+}
+.button.boxed:disabled {
+  border-color: var(--line);
+}
+.tip::after {
+  content: attr(aria-label);
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  padding: 6px var(--space-2);
+  background: var(--ink);
+  color: var(--plot);
+  border-radius: var(--radius);
+  font-size: var(--text-small);
+  pointer-events: none;
+  visibility: hidden;
+}
+.tip-above::after {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.tip:hover::after {
+  visibility: visible;
+  transition: visibility 0s 0.8s;
+}
+.tip:focus-visible::after {
+  visibility: visible;
+  transition: none;
+}
+
+.field {
+  height: var(--control);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--plot);
+}
+.field:hover {
+  border-color: var(--ink-2);
+}
+.field:focus-visible {
+  border-color: var(--accent);
+  outline-offset: 0;
+}
+.field::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+.field[aria-invalid="true"] {
+  border-color: var(--major);
+  box-shadow: inset 0 0 0 1px var(--major);
+}
+.field:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+input[type="checkbox"],
+input[type="radio"] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-small);
+  background: var(--plot);
+  vertical-align: middle;
+  cursor: pointer;
+}
+input[type="radio"] {
+  border-radius: 50%;
+}
+input[type="checkbox"]::before,
+input[type="radio"]::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--on-accent);
+  visibility: hidden;
+}
+input[type="checkbox"]::before {
+  clip-path: polygon(14% 47%, 2% 60%, 39% 92%, 98% 24%, 85% 12%, 38% 67%);
+}
+input[type="radio"]::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+input[type="checkbox"]:hover,
+input[type="radio"]:hover {
+  border-color: var(--ink-2);
+}
+input[type="checkbox"]:checked,
+input[type="radio"]:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+input[type="checkbox"]:checked::before,
+input[type="radio"]:checked::before {
+  visibility: visible;
+}
+input[type="checkbox"]:disabled,
+input[type="radio"]:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.explanation {
+  position: fixed;
+  z-index: 30;
+  padding: var(--space-1) var(--space-2);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-panel);
+  font-size: var(--text-small);
+  pointer-events: none;
+  visibility: hidden;
+}
+.check:hover > .explanation {
+  visibility: visible;
+  transition: visibility 0s 0.8s;
+}
+.check > :focus-visible ~ .explanation {
+  visibility: visible;
+  transition: none;
+}
