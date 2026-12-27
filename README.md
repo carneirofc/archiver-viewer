@@ -2,7 +2,7 @@
 
 A web page to search, plot and export data stored in an [EPICS Archiver Appliance](https://epicsarchiver.readthedocs.io/en/latest/). It was made at CNPEM/LNLS for the Sirius accelerator, where it is in daily use.
 
-![Three PVs plotted over ten minutes, with the toolbar above the chart and the list of PVs below it](https://github.com/carneirofc/archiver-viewer/releases/download/v1.6.0-next.4/tooltip-cursor-preview.png)
+![Three PVs plotted over ten minutes, with the toolbar above the chart and the list of PVs below it](https://github.com/carneirofc/archiver-viewer-next/releases/download/v1.6.0-next.4/tooltip-cursor-preview.png)
 
 _PV names and values in this picture are fake._
 
@@ -31,11 +31,11 @@ docker run --rm -p 8080:8080 ghcr.io/carneirofc/archiver-viewer:next
 
 Open <http://127.0.0.1:8080>. The image is built for `linux/amd64`.
 
-The `next` tag follows the latest preview. To stay on one version, replace `next` with a version from the [releases page](https://github.com/carneirofc/archiver-viewer/releases). Preview versions are named `1.6.0-next.N`, and their Git tags start with `v`, but the image tags do not.
+The `next` tag follows the latest preview. To stay on one version, replace `next` with a version from the [releases page](https://github.com/carneirofc/archiver-viewer-next/releases). Preview versions are named `1.6.0-next.N`, and their Git tags start with `v`, but the image tags do not.
 
 ### Preview archive
 
-Every preview on the [releases page](https://github.com/carneirofc/archiver-viewer/releases) also has the built site as `.zip` and `.tar.gz`. Download one of them and `SHA256SUMS`, then check, extract and serve it. Replace `N` with the number of the preview:
+Every preview on the [releases page](https://github.com/carneirofc/archiver-viewer-next/releases) also has the built site as `.zip` and `.tar.gz`. Download one of them and `SHA256SUMS`, then check, extract and serve it. Replace `N` with the number of the preview:
 
 ```bash
 sha256sum --check --ignore-missing SHA256SUMS
@@ -50,7 +50,7 @@ Any web server that serves static files works. Opening `index.html` directly fro
 This needs Git and Docker, but not Node.js. The image serves HTTPS and needs a certificate. For a local test, create a self-signed one:
 
 ```bash
-git clone https://github.com/carneirofc/archiver-viewer.git
+git clone https://github.com/carneirofc/archiver-viewer-next.git
 cd archiver-viewer
 docker build -t archiver-viewer .
 
@@ -80,13 +80,13 @@ A search asks for at most 500 names. Paused PVs and PVs that are not scalar, suc
 
 PVs with the same unit share a vertical axis. Below the chart, each PV has these controls:
 
-| Control       | Effect                                                                                                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Coloured eye  | Hides or shows the PV. Hiding and then removing PVs that share an axis can fail ([#37](https://github.com/carneirofc/archiver-viewer/issues/37)) |
-| **Diff?**     | Shows the difference from a reference value                                                                                                      |
-| **Optimize?** | Asks the archiver for averaged data                                                                                                              |
-| **Remove**    | Removes the PV                                                                                                                                   |
-| List icon     | Opens a table with the time, value, severity and status of each sample.                                                                          |
+| Control       | Effect                                                                                                                                                |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Coloured eye  | Hides or shows the PV. Hiding and then removing PVs that share an axis can fail ([#37](https://github.com/carneirofc/archiver-viewer-next/issues/37)) |
+| **Diff?**     | Shows the difference from a reference value                                                                                                           |
+| **Optimize?** | Asks the archiver for averaged data                                                                                                                   |
+| **Remove**    | Removes the PV                                                                                                                                        |
+| List icon     | Opens a table with the time, value, severity and status of each sample.                                                                               |
 
 Each axis also has **Log** for a logarithmic scale and **Manual Y Limit** for fixed limits. Type a limit and press Enter.
 
@@ -101,14 +101,14 @@ The viewer opens with the last 10 minutes.
 
 Times are shown in the time zone of the browser, with the day before the month.
 
-Changing the window length turns on **Optimize?** for every PV, even when it is not needed ([#16](https://github.com/carneirofc/archiver-viewer/issues/16)). Clear it on a PV to get raw data.
+Changing the window length turns on **Optimize?** for every PV, even when it is not needed ([#16](https://github.com/carneirofc/archiver-viewer-next/issues/16)). Clear it on a PV to get raw data.
 
 ### Zoom and pan
 
 - **Pan:** drag the chart sideways. The window cannot go past the present.
 - **Zoom:** press **Zoom**, then drag across the period you want. Zoom turns off after each use.
 
-The result of a zoom is often shorter than the selection, because the viewer uses the longest preset that fits in it. With **End** selected, dragging from 11:03 to 11:05 shows 11:04 to 11:05 ([#47](https://github.com/carneirofc/archiver-viewer/issues/47)). Use the date field and **Interval** for an exact range.
+The result of a zoom is often shorter than the selection, because the viewer uses the longest preset that fits in it. With **End** selected, dragging from 11:03 to 11:05 shows 11:04 to 11:05 ([#47](https://github.com/carneirofc/archiver-viewer-next/issues/47)). Use the date field and **Interval** for an exact range.
 
 ### Optimised and difference data
 
@@ -118,11 +118,11 @@ The result of a zoom is often shorter than the selection, because the viewer use
 
 ### Tooltip
 
-Point at a sample to see its time and value. **Show all in tooltip** adds a vertical line at the pointer, but it still lists only one PV ([#48](https://github.com/carneirofc/archiver-viewer/issues/48)). The browser remembers this choice for one day.
+Point at a sample to see its time and value. **Show all in tooltip** adds a vertical line at the pointer, but it still lists only one PV ([#48](https://github.com/carneirofc/archiver-viewer-next/issues/48)). The browser remembers this choice for one day.
 
 ### Undo and redo
 
-Undo works for one simple step, such as a new preset, a zoom or a removed PV. Longer sequences, and undo after a pan, do not return to the earlier view ([#39](https://github.com/carneirofc/archiver-viewer/issues/39)). Use the Back button of the browser and reload the page to open an earlier address.
+Undo works for one simple step, such as a new preset, a zoom or a removed PV. Longer sequences, and undo after a pan, do not return to the earlier view ([#39](https://github.com/carneirofc/archiver-viewer-next/issues/39)). Use the Back button of the browser and reload the page to open an earlier address.
 
 ### Auto scroll
 
@@ -132,11 +132,11 @@ Undo works for one simple step, such as a new preset, a zoom or a removed PV. Lo
 
 **Export as xlsx** saves `export.xlsx`, with one sheet for each PV and a **Sheet Info** sheet with their details. It contains the data on the chart, so an optimised PV exports averages and a difference PV exports differences.
 
-Sheets are named after the PV, with `_` in place of `:`. Names longer than 31 characters are replaced by a number, which **Sheet Info** explains. Some PV names, such as those with `/`, stop the export without a message ([#38](https://github.com/carneirofc/archiver-viewer/issues/38)).
+Sheets are named after the PV, with `_` in place of `:`. Names longer than 31 characters are replaced by a number, which **Sheet Info** explains. Some PV names, such as those with `/`, stop the export without a message ([#38](https://github.com/carneirofc/archiver-viewer-next/issues/38)).
 
 ### Keyboard and mouse shortcuts
 
-For the shortcuts with a letter, press Shift first, then the letter, then click near the line of the PV. Release the letter before Shift, or the viewer behaves as if it were still pressed ([#45](https://github.com/carneirofc/archiver-viewer/issues/45)).
+For the shortcuts with a letter, press Shift first, then the letter, then click near the line of the PV. Release the letter before Shift, or the viewer behaves as if it were still pressed ([#45](https://github.com/carneirofc/archiver-viewer-next/issues/45)).
 
 | Shortcut              | Effect                                            |
 | --------------------- | ------------------------------------------------- |
@@ -152,7 +152,7 @@ The **i** button shows the click shortcuts in the viewer.
 
 ## Shared links
 
-The address of the page describes the view: PVs, options, colours and times. Copy it to share or save the view. A PV that fails to load is removed from the address, so keep the original link if that happens ([#34](https://github.com/carneirofc/archiver-viewer/issues/34)).
+The address of the page describes the view: PVs, options, colours and times. Copy it to share or save the view. A PV that fails to load is removed from the address, so keep the original link if that happens ([#34](https://github.com/carneirofc/archiver-viewer-next/issues/34)).
 
 ### Readable form
 
@@ -172,9 +172,9 @@ http://127.0.0.1:8080/?pv=FAKE:Demo-Beam:Current&pv=optimized_800(FAKE:Toy-Vacuu
 | `from`, `to`                       | Start and end of the window. Without both, the link opens the last 10 minutes                      |
 | `ref`                              | Reference time for difference data. When `to` is in the past, the default is the end of the window |
 
-Write dates as `2024-03-10T14:00:00Z`, in UTC. A date and time without a time zone is read in the time zone of the browser. Always give both `from` and `to`: a link with only `from` does not open ([#40](https://github.com/carneirofc/archiver-viewer/issues/40)).
+Write dates as `2024-03-10T14:00:00Z`, in UTC. A date and time without a time zone is read in the time zone of the browser. Always give both `from` and `to`: a link with only `from` does not open ([#40](https://github.com/carneirofc/archiver-viewer-next/issues/40)).
 
-Names that contain `&`, `__`, `_diff` or `optimized_` do not work in links ([#17](https://github.com/carneirofc/archiver-viewer/issues/17)).
+Names that contain `&`, `__`, `_diff` or `optimized_` do not work in links ([#17](https://github.com/carneirofc/archiver-viewer-next/issues/17)).
 
 ### Compressed form
 
@@ -195,7 +195,7 @@ When a link has `pvConfig`, its other parameters are ignored.
 
 ## Configuration and limits
 
-There are no settings yet. The archiver address, `ais-eng-srv-ca.cnpem.br`, is fixed in [src/data-access/impl.ts](./src/data-access/impl.ts). To use another archiver, change it there and build again. Issue [#28](https://github.com/carneirofc/archiver-viewer/issues/28) will make it configurable.
+There are no settings yet. The archiver address, `ais-eng-srv-ca.cnpem.br`, is fixed in [src/data-access/impl.ts](./src/data-access/impl.ts). To use another archiver, change it there and build again. Issue [#28](https://github.com/carneirofc/archiver-viewer-next/issues/28) will make it configurable.
 
 - The browser contacts the archiver, not the server of the page. The computer that opens the page needs access to it.
 - The archiver is contacted with the protocol of the page: HTTP from an HTTP page, HTTPS from an HTTPS page.
@@ -204,20 +204,20 @@ There are no settings yet. The archiver address, `ais-eng-srv-ca.cnpem.br`, is f
 
 ## Troubleshooting
 
-| Problem                                                           | Cause and solution                                                                                                                                                                 |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The page opens, but a search shows a **Query PV** error           | The browser cannot get an answer from the archiver. Check the network, and see [Configuration and limits](#configuration-and-limits)                                               |
-| A PV is missing from the search results                           | It may be paused, not scalar, or after the first 500 names. Search for a more exact name                                                                                           |
-| Nothing loads when `index.html` is opened from disk               | The viewer uses the protocol of the page to contact the archiver, and `file:` does not work. Use a web server                                                                      |
-| `localhost` resets the connection when the preview runs in Podman | The container listens only on IPv4. Use `127.0.0.1` instead                                                                                                                        |
-| The image built from source stops with `cannot load certificate`  | Mount `nginx.crt` and `nginx.key`, as shown in [Build from source with Docker](#build-from-source-with-docker)                                                                     |
-| The browser warns about the certificate of `pnpm start`           | The development server uses a self-signed certificate. Accept it for local work                                                                                                    |
-| `src/components/Footer/index.tsx` changes by itself               | `pnpm start` and `pnpm run build` write the version there. Undo it with `git restore src/components/Footer/index.tsx`                                                              |
-| The browser tests stop with `index.html not found`                | They test the files in `build`. Run `pnpm run build` first                                                                                                                         |
-| The browser tests cannot use port 43170                           | Choose another one, for example `E2E_PORT=43171 pnpm run e2e`                                                                                                                      |
-| One unit test fails, but passes when run again                    | Some tests depend on timing and can fail on a busy computer. Run the file alone, for example `pnpm test Controls` ([#49](https://github.com/carneirofc/archiver-viewer/issues/49)) |
+| Problem                                                           | Cause and solution                                                                                                                                                                      |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The page opens, but a search shows a **Query PV** error           | The browser cannot get an answer from the archiver. Check the network, and see [Configuration and limits](#configuration-and-limits)                                                    |
+| A PV is missing from the search results                           | It may be paused, not scalar, or after the first 500 names. Search for a more exact name                                                                                                |
+| Nothing loads when `index.html` is opened from disk               | The viewer uses the protocol of the page to contact the archiver, and `file:` does not work. Use a web server                                                                           |
+| `localhost` resets the connection when the preview runs in Podman | The container listens only on IPv4. Use `127.0.0.1` instead                                                                                                                             |
+| The image built from source stops with `cannot load certificate`  | Mount `nginx.crt` and `nginx.key`, as shown in [Build from source with Docker](#build-from-source-with-docker)                                                                          |
+| The browser warns about the certificate of `pnpm start`           | The development server uses a self-signed certificate. Accept it for local work                                                                                                         |
+| `src/components/Footer/index.tsx` changes by itself               | `pnpm start` and `pnpm run build` write the version there. Undo it with `git restore src/components/Footer/index.tsx`                                                                   |
+| The browser tests stop with `index.html not found`                | They test the files in `build`. Run `pnpm run build` first                                                                                                                              |
+| The browser tests cannot use port 43170                           | Choose another one, for example `E2E_PORT=43171 pnpm run e2e`                                                                                                                           |
+| One unit test fails, but passes when run again                    | Some tests depend on timing and can fail on a busy computer. Run the file alone, for example `pnpm test Controls` ([#49](https://github.com/carneirofc/archiver-viewer-next/issues/49)) |
 
-Other known bugs are in the [Known bugs milestone](https://github.com/carneirofc/archiver-viewer/milestone/5).
+Other known bugs are in the [Known bugs milestone](https://github.com/carneirofc/archiver-viewer-next/milestone/5).
 
 ## Development
 
@@ -226,7 +226,7 @@ Other known bugs are in the [Known bugs milestone](https://github.com/carneirofc
 You need Git, Node.js 24, as set in [.node-version](./.node-version), and [pnpm](https://pnpm.io/installation). The pnpm version is set in [package.json](./package.json).
 
 ```bash
-git clone https://github.com/carneirofc/archiver-viewer.git
+git clone https://github.com/carneirofc/archiver-viewer-next.git
 cd archiver-viewer
 pnpm install
 pnpm start
@@ -348,7 +348,7 @@ A preview is published only if its tests and the comparison with v1.5.2 pass. Ea
 
 Tests whose group title starts with `known bug` record what the viewer does today, even though it is wrong. They pass while the bug exists. To fix a bug, first change its test to expect the correct result and see it fail, then change the code and remove `known bug` from the title.
 
-Report problems in the [issues](https://github.com/carneirofc/archiver-viewer/issues). Use fake PV names, such as `FAKE:Demo-Beam:Current`, in issues, tests and screenshots.
+Report problems in the [issues](https://github.com/carneirofc/archiver-viewer-next/issues). Use fake PV names, such as `FAKE:Demo-Beam:Current`, in issues, tests and screenshots.
 
 ## Licence
 
