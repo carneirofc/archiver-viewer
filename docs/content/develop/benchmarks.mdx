@@ -12,14 +12,14 @@ pnpm run bench --label my-change --only small,large
 pnpm run bench:report baseline my-change
 ```
 
-The results go to `bench/results/my-change`. [bench/results](https://github.com/carneirofc/archiver-viewer-next/tree/next/bench/results) also has the recorded ones: `baseline` is v1.5.2, and `instrument` is the new interface. Its README says how they were measured.
+The results go to `bench/results/my-change`. [bench/results](https://github.com/carneirofc/archiver-viewer-next/tree/next/bench/results) also has the recorded ones: `baseline` is v1.5.2, and `instrument` is the new interface. Its README says how they were measured. The [changelog](https://github.com/carneirofc/archiver-viewer-next/blob/next/CHANGELOG.md) sums up the difference.
 
 ## Read the numbers
 
 - **`.cpu`** is the processor time of the main thread, for one pointer move or one action. While it runs, the page cannot react.
 - **`.wall`** is the time until the page has finished, including waiting.
 
-Both grow on a busy computer. Close other programs, and measure both builds one after the other. Each result file records the load average.
+Both grow on a busy computer. Close other programs, and measure both builds one after the other. Each result file records the load average. Repeat a scenario before trusting a single result that stands out.
 
 An action counts as finished when the archiver has answered, nothing is drawn any more and no element has `aria-busy="true"`. The page must set that while a worker still prepares data.
 
