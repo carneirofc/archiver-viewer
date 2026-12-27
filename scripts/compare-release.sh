@@ -32,6 +32,15 @@ run "functional suite on ${version}" \
 run "functional suite on ${candidate}" \
   E2E_SITE_DIR="$candidate" E2E_BUILD_NAME=current "$playwright" test --project=functional "${functional_filters[@]}"
 
+rm -rf "evidence/v${version}/compatibility" evidence/current/compatibility
+run "recorded behaviour of ${version}" \
+  E2E_SITE_DIR="$release" E2E_BUILD_NAME="v${version}" "$playwright" test --project=compatibility
+run "recorded behaviour of ${candidate}" \
+  E2E_SITE_DIR="$candidate" E2E_BUILD_NAME=current "$playwright" test --project=compatibility
+run "behaviour of ${candidate} compared with ${version}" \
+  pnpm run --silent e2e:compare-behaviour \
+  "evidence/v${version}/compatibility" evidence/current/compatibility e2e/agreed-differences.json
+
 rm -rf "$E2E_VISUAL_BASELINE"
 run "visual baseline from ${version}" \
   E2E_SITE_DIR="$release" E2E_BUILD_NAME="v${version}-visual" "$playwright" test --project=visual --update-snapshots
