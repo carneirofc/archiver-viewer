@@ -4,6 +4,7 @@ import { ChannelTable } from "./ChannelTable";
 import { CommandBar } from "./CommandBar";
 import { PeriodBar } from "./PeriodBar";
 import { Plot } from "./Plot";
+import { Region } from "./Region";
 import { type Services, ServicesContext } from "./services";
 import { StatusBar } from "./StatusBar";
 import { lookOf, onFontsLoaded, savedTheme, ThemeContext, useTheme } from "./theme";
@@ -18,12 +19,24 @@ export function App({ services }: { readonly services: Services }) {
   return (
     <ServicesContext value={services}>
       <ThemeContext value={theme}>
-        <CommandBar />
-        <PlotOfViewer />
-        <TimeRail />
-        <PeriodBar />
-        <ChannelTable />
-        <StatusBar />
+        <Region name="toolbar">
+          <CommandBar />
+        </Region>
+        <Region name="chart">
+          <PlotOfViewer />
+        </Region>
+        <Region name="time range">
+          <TimeRail />
+        </Region>
+        <Region name="row of periods">
+          <PeriodBar />
+        </Region>
+        <Region name="table of PVs">
+          <ChannelTable />
+        </Region>
+        <Region name="status line">
+          <StatusBar />
+        </Region>
       </ThemeContext>
     </ServicesContext>
   );

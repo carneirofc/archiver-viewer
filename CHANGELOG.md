@@ -60,6 +60,8 @@ Changes since 1.5.2.
 - A PV that fails to load stays in the list and in the address.
 - A link with only a start or only an end opens.
 - An export that cannot be written shows an alert that says why.
+- An error in one part of the page no longer blanks the rest. The part says that it could not be shown and offers to try again. A chart that cannot be drawn is cleared instead of keeping the lines of an earlier period.
+- Data also loads when the browser refuses to change the address.
 - Alerts are no longer dropped when there are many.
 - An empty text value leaves a gap in the chart instead of a zero.
 
