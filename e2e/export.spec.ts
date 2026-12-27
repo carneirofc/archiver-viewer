@@ -24,7 +24,7 @@ test("the exported workbook has the plotted samples and the metadata", async ({ 
 
   const current = sheetOf("FAKE_Demo-Beam_Stored-Current");
   expect(current).toHaveLength(61);
-  expect(current[1]).toEqual({ x: "10/03/2024, 11:00:10.0", y: 101.04, status: 0, severity: 0 });
+  expect(current[1]).toEqual({ x: "10/03/2024, 11:00:10.000", y: 101.04, status: 0, severity: 0 });
   expect(sheetOf("3").map(({ y }) => y)).toEqual(
     Array.from({ length: 61 }, (_, index) => MODE.valueAt(Date.UTC(2024, 2, 10, 14) / 1000 + index * 10))
   );

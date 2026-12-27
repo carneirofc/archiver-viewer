@@ -20,7 +20,7 @@ function exported(name: string, rows: readonly Row[], offset = 0, answeredUntil 
 
 const text = (time: number): string => {
   const date = new Date(time);
-  return `${date.toLocaleString("br-BR")}.${date.getMilliseconds()}`;
+  return `${date.toLocaleString("br-BR")}.${date.toISOString().slice(-4, -1)}`;
 };
 
 const open = (...variables: ExportedVariable[]) => read(buildWorkbook(variables, window), { type: "array" });
@@ -41,6 +41,16 @@ test("a sheet lists the samples and the points added at the edges", () => {
     [text(START + 150_000), -2e-9, 4, 1],
     [text(START + 600_000), -2e-9, 4, 1],
   ]);
+});
+
+test.each([
+  [0, "000"],
+  [5, "005"],
+  [50, "050"],
+  [500, "500"],
+])("%i milliseconds are written as .%s", (milliseconds, written) => {
+  const book = open(exported("A", [[START + milliseconds, 7]]));
+  expect(table(book, "A")[milliseconds === 0 ? 1 : 2][0]).toMatch(new RegExp(`:\\d\\d\\.${written}$`));
 });
 
 test("the last value is not carried past the time that was answered", () => {
