@@ -25,7 +25,7 @@ test("a plain link plots its variables over its time range", async ({ page, view
     ])
   );
   await expect.poll(() => viewer.timeLabels()).toEqual(MINUTES);
-  await viewer.expectPlottedColors(["#3cb44b", "#5e5fa9"]);
+  await viewer.expectPlottedColors(["#3cb44b", "#5d5eac"]);
   await viewer.capture("plain-link");
 });
 
@@ -86,7 +86,7 @@ test("a compressed link restores colours, optimisation and difference", async ({
       { pv: INJECTION.name, from: utc("14:00:00"), to: utc("14:10:00") },
     ])
   );
-  await viewer.expectPlottedColors(["#c86432", "#eceee6"]);
+  await viewer.expectPlottedColors(["#c86432", "#e9ebee"]);
   await viewer.expectConfig({
     pvs: [`optimized_200(${CURRENT.name})__rgba(1, 2, 3, 1.0)`, `${INJECTION.name}_diff__rgba(200, 100, 50, 1.0)`],
   });

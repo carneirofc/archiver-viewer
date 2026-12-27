@@ -1,0 +1,45 @@
+---
+title: Share and write links
+description: Save a view as a link, or write a link that opens the PVs and the period you want.
+---
+
+The address of the page describes the view: PVs, options, colours and times. Copy it to share or save the view. It leaves out which PVs are hidden, the settings of the axes and the theme. A PV that fails to load stays in it.
+
+## Readable form
+
+Use this form to write a link by hand or in a script. This example has three PVs over one hour:
+
+```text
+http://127.0.0.1:8080/?pv=FAKE:Demo-Beam:Current&pv=optimized_800(FAKE:Toy-Vacuum:Pressure)&pv=FAKE:Demo-Beam:Position_diff__red&from=2024-03-10T14:00:00Z&to=2024-03-10T15:00:00Z&ref=2024-03-10T14:30:00Z
+```
+
+| Part                               | Meaning                                                                                            |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `pv=NAME`                          | A PV to plot. Repeat it for more PVs. A name that comes twice counts once                          |
+| `pv=optimized_N(NAME)`             | The same PV with optimised data in `N` bins                                                        |
+| `pv=NAME_diff`                     | The same PV with difference data                                                                   |
+| `pv=NAME__COLOR`                   | The colour of the line, such as `red`. Write `#` as `%23`, for example `NAME__%23ff0000`           |
+| `pv=optimized_N(NAME)_diff__COLOR` | All options together, in this order                                                                |
+| `from`, `to`                       | Start and end of the window. Without both, the link opens the last 10 minutes                      |
+| `ref`                              | Reference time for difference data. When `to` is in the past, the default is the end of the window |
+
+Write dates as `2024-03-10T14:00:00Z`, in UTC. A date and time without a time zone is read in the time zone of the browser. With only one of `from` and `to`, the window is one hour long. If they are in the wrong order, the viewer swaps them.
+
+Every PV name works in the links that the viewer writes. In a link written by hand, `&` always separates parameters, and a name that ends in `_diff` or in `__` and a colour is read as a name with that option.
+
+## Compressed form
+
+After loading a PV, the viewer replaces the address with a compressed one. It holds the same information, with the colour of every PV, compressed with [lz-string](https://github.com/pieroxy/lz-string) in the `pvConfig` parameter. This link opens the same view as the example above:
+
+```text
+http://127.0.0.1:8080/?pvConfig=A4NwvAYggg0gogLgCIFMC2B7AtAIRQQzQQGEBXAJ3JQDsAXAMlDA2FoEs02AvFAEwH0AHAAZhACmjwEAFQwBPLADV8AY1KkiABSoBnHRRQBKRuEmJUmXAS0Ydbdhmr9ebAGav+-Kr3qvyGNDAAJmEggBYsYQBmLABGYWlYsIRRFOEALXpaDGDQiOi4hNiAVjS0zKpXXPDImPjE5KjhcqA
+```
+
+To compress a query yourself, run this in the project folder after `pnpm install`:
+
+```bash
+node -e 'console.log(require("lz-string").compressToEncodedURIComponent(process.argv[1]))' \
+  'pv=FAKE:Demo-Beam:Current&from=2024-03-10T14:00:00Z&to=2024-03-10T15:00:00Z'
+```
+
+When a link has `pvConfig`, its other parameters are ignored.

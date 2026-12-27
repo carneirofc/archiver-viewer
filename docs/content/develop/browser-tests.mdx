@@ -1,0 +1,53 @@
+---
+title: Browser tests
+description: Test the built viewer in a browser with a fake archiver, and compare it with a release.
+---
+
+The browser tests use [Playwright](https://playwright.dev/) with a fake archiver and fake PVs. They never contact the real archiver. They test the files in `build`:
+
+```bash
+pnpm exec playwright install chromium
+pnpm run build
+pnpm run e2e
+```
+
+The report is `playwright-report/current/index.html`, and the screenshots are in `evidence/current`.
+
+They run in Chromium. CI also runs them in Firefox:
+
+```bash
+pnpm exec playwright install firefox
+pnpm exec playwright test --project=firefox
+```
+
+## Compare with a released version
+
+```bash
+pnpm run e2e:compare-release 1.5.2
+```
+
+This needs Docker or Podman to extract the site from the released image. Run `pnpm run build` first. It does three things:
+
+1. It runs the browser tests on `build`.
+2. It compares the behaviour of `build` with the release.
+3. It compares the look of `build` with the approved pictures.
+
+## Agree to a change in behaviour
+
+[compatibility.spec.ts](https://github.com/carneirofc/archiver-viewer-next/blob/next/e2e/compatibility.spec.ts) uses the release and `build` in the same way. After each step it records the requests to the archiver, the address, the time range, the plotted PVs, the alerts and the errors.
+
+A difference fails the comparison, unless [agreed-differences.json](https://github.com/carneirofc/archiver-viewer-next/blob/next/e2e/agreed-differences.json) lists it under a reason:
+
+```json
+{ "reason": "why it changed", "differences": [{ "where": "scenario / step / field", "was": 1, "now": 2 }] }
+```
+
+The output of a failed comparison has these differences ready to copy. One that no longer applies also fails, so remove it.
+
+## Approve a new look
+
+The approved pictures are in `e2e/approved`. Text looks different on each system, so they come from CI, and this comparison can fail on your computer.
+
+1. Download `browser-reports` from the failed run on GitHub.
+2. Look at the files in `test-results` that end in `-actual.png`.
+3. If they are right, copy them to `e2e/approved` without `-actual` in the name.

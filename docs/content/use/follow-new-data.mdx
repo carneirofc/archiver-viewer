@@ -1,0 +1,35 @@
+---
+title: Follow new data
+description: Keep the chart at the present, and see whether what it shows is up to date.
+---
+
+**Auto scroll** moves the window to the present every 5 seconds and loads the new samples of each PV.
+
+It turns off, with a message, when you leave the present: by dragging the chart into the past, with a zoom, a new date, **Backward**, **Forward**, **Undo** or **Redo**. A preset of `1h` or longer also turns it off, and so does an interval shorter than 30 seconds.
+
+## Age of the data
+
+The line at the bottom says until when the chart has data, and how old that is. With several PVs, it is the time of the one that is furthest behind.
+
+Next to it, a warning appears when something is wrong:
+
+| Warning                          | Meaning                                                                                                                       |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| "1 of 3 PVs not loaded"          | The first load of a PV failed                                                                                                 |
+| "1 of 3 PVs not updated"         | A PV was loaded, but its latest update failed or is late                                                                      |
+| "No PV has a new sample since …" | The archiver answers, but has no new samples. This is noticed only for PVs whose usual rate the archiver knows, after a while |
+
+## When a PV is not up to date
+
+An update without an answer is marked after 10 seconds and given up after 60. Any other load is given up after 2 minutes. The other PVs continue meanwhile.
+
+- **Not updated since:** the value is grey, and the line ends at that time. **Auto scroll** keeps trying. **Retry** loads the PV at once.
+- **Not loaded:** the chart has nothing of this PV, and **Auto scroll** does not try again. Press **Retry**. The PV stays in the list and in [the address](./shared-links.mdx).
+
+**Alerts**, at the bottom, lists the messages of this session. A failing PV is reported once, until it is updated again.
+
+## Samples that arrive late
+
+**Auto scroll** asks again for the last minute before the newest sample, so a sample that reaches the archiver up to a minute late still appears.
+
+To get samples that came later than that, press **Now**. A preset, a new date, **Diff?** and **Retry** also load the last hour again.

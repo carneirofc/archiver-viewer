@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { buildScene } from "../app/scene";
 import { ChannelTable } from "./ChannelTable";
 import { CommandBar } from "./CommandBar";
@@ -6,14 +6,14 @@ import { PeriodBar } from "./PeriodBar";
 import { Plot } from "./Plot";
 import { type Services, ServicesContext } from "./services";
 import { StatusBar } from "./StatusBar";
-import { applyTheme, savedTheme, ThemeContext, useTheme } from "./theme";
+import { lookOf, onFontsLoaded, savedTheme, ThemeContext, useTheme } from "./theme";
 import { TimeRail } from "./TimeRail";
 import { useViewerState } from "./useStore";
 
 export function App({ services }: { readonly services: Services }) {
-  const [name, setName] = useState(savedTheme);
-  const chart = useMemo(() => applyTheme(name), [name]);
-  const toggle = useCallback(() => setName((current) => (current === "dark" ? "light" : "dark")), []);
+  const [{ name, chart }, setLook] = useState(() => lookOf(savedTheme()));
+  const toggle = useCallback(() => setLook((look) => lookOf(look.name === "dark" ? "light" : "dark")), []);
+  useEffect(() => onFontsLoaded(() => setLook((look) => lookOf(look.name))), []);
   const theme = useMemo(() => ({ name, chart, toggle }), [name, chart, toggle]);
   return (
     <ServicesContext value={services}>

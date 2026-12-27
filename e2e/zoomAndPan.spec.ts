@@ -168,7 +168,7 @@ test("undo and redo of a removal bring the variable back and remove it again", a
   await viewer.press("Undo action");
   await viewer.settled();
   await viewer.expectEntries([{ name: CURRENT.name }, { name: INJECTION.name }]);
-  await viewer.expectPlottedColors(["#3cb44b", "#5e5fa9"]);
+  await viewer.expectPlottedColors(["#3cb44b", "#5d5eac"]);
 
   await viewer.press("Redo action");
   await viewer.settled();

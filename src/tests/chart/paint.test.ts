@@ -87,7 +87,7 @@ describe("axes", () => {
     const { scene, layout, scales } = sceneOf([series]);
     const { context, named } = recordingContext();
     paintAxes(context, scene, layout, scales);
-    const heights = named("fillRect")
+    const heights = named("roundRect")
       .filter(({ parameters }) => parameters[2] === 20)
       .map(({ parameters }) => Number(parameters[1]))
       .sort((one, other) => one - other);
@@ -188,7 +188,8 @@ test("the cursor marks every line that has a value there", () => {
   ]);
   const { context, named, texts } = recordingContext();
   paintCursor(context, scene, layout, scales, 30_000, "11:00:30");
-  expect(named("fill").map(({ fillStyle }) => fillStyle)).toEqual(["#111111"]);
+  expect(named("arc")).toHaveLength(1);
+  expect(named("fill")[0].fillStyle).toBe("#111111");
   expect(texts()).toEqual(["11:00:30"]);
 });
 
