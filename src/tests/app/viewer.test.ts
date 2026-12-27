@@ -218,6 +218,22 @@ describe("requests that overlap", () => {
     expect(isSettled).toBe(true);
   });
 
+  test("an export also waits for the loads that replace the ones it waited for", async () => {
+    const app = await open(`?pv=A&${HOUR_BEFORE}`);
+    const releaseFirst = blocked(app);
+    const first = app.viewer.step(-1);
+    await settled();
+    const waiting = app.viewer.settled().then(() => app.held("A")?.coverage.start);
+    const releaseSecond = blocked(app);
+    const second = app.viewer.step(-1);
+    await settled();
+    releaseFirst();
+    await settled();
+    releaseSecond();
+    await Promise.all([first, second]);
+    expect(await waiting).toBe(app.view().window.start);
+  });
+
   test("a variable that failed is not asked again when another one is removed", async () => {
     const app = await open(`?pv=A&pv=B&${HOUR_BEFORE}`, (archiver) => {
       archiver.answerSamples = (request) => (request.name === "A" ? null : everyMinute(request));

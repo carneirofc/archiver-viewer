@@ -4,6 +4,7 @@ import type { ExportReply, ExportRequest } from "../../export/protocol";
 import { metadataOf } from "../archiver/metadata";
 import { samplesOf } from "../core/columns";
 
+const LONGEST_CELL = 32_767;
 const window = { start: 0, end: 1000 };
 let scope: EventTarget;
 let replies: ExportReply[];
@@ -18,13 +19,12 @@ beforeEach(async () => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-function requestOf(...names: string[]): ExportRequest {
-  const variables = names.flatMap((name) => {
-    const reply = metadataOf(name);
-    return reply.kind === "found"
-      ? [{ name, metadata: reply.metadata, samples: samplesOf([1, 5]), offset: 0, answeredUntil: window.end }]
+function requestOf(name: string, value: number | string = 5): ExportRequest {
+  const reply = metadataOf(name);
+  const variables =
+    reply.kind === "found"
+      ? [{ name, metadata: reply.metadata, samples: samplesOf([1, value]), offset: 0, answeredUntil: window.end }]
       : [];
-  });
   return { variables, window };
 }
 
@@ -38,6 +38,6 @@ test("the workbook is sent back", () => {
 });
 
 test("a workbook that cannot be built is reported", () => {
-  send(requestOf("FAKE:A", "FAKE:A"));
-  expect(replies).toEqual([{ kind: "failed", message: expect.stringContaining("already exists") as string }]);
+  send(requestOf("FAKE:A", "A".repeat(LONGEST_CELL + 1)));
+  expect(replies).toEqual([{ kind: "failed", message: expect.stringContaining("Text length") as string }]);
 });
