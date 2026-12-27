@@ -3,11 +3,11 @@ title: Connect to an archiver
 description: Which archiver the viewer uses, what it requests, and what the network must allow.
 ---
 
-There are no settings yet. The address of the archiver is the constant `defaultHost` in [src/data-access/impl.ts](https://github.com/carneirofc/archiver-viewer-next/blob/next/src/data-access/impl.ts). To use another archiver, change it there and build again. [Issue 28](https://github.com/carneirofc/archiver-viewer-next/issues/28) will make it configurable.
+There are no settings yet. The address of the archiver is the constant `ARCHIVER_HOST` in [src/archiver/addresses.ts](https://github.com/carneirofc/archiver-viewer-next/blob/next/src/archiver/addresses.ts). To use another archiver, change it there and build again. [Issue 85](https://github.com/carneirofc/archiver-viewer-next/issues/85) will make it configurable.
 
 ## Network access
 
-- **Who connects:** the browser contacts the archiver, not the server of the page. The computer that opens the page needs access to the archiver.
+- **Who connects:** the browser contacts the archiver, not the server of the page. The computer that opens the page needs access to the archiver. The viewer contacts no other server, not even for its typefaces.
 - **Protocol:** the viewer uses the protocol of the page: HTTP from an HTTP page, HTTPS from an HTTPS page. The archiver must answer on the same one.
 - **CORS:** the page and the archiver usually have different addresses. The archiver, or a proxy in front of it, must then allow requests from the page with the `Access-Control-Allow-Origin` header.
 
@@ -24,4 +24,6 @@ The viewer only reads. It sends `GET` requests to these paths of the archiver:
 
 Search and data use only the main archiver. A PV that exists only under `/archiver-beamlines` therefore has details, but neither search results nor data.
 
-A search asks for the details of every name it finds, one request for each, so a broad search can send several hundred requests.
+A search asks for the details of every name it finds, one request for each and 24 at a time, so a broad search can send several hundred requests. Closing the list stops them.
+
+With [Auto scroll](../use/follow-new-data.mdx) on, each open viewer sends one request for samples of each PV every 5 seconds.
