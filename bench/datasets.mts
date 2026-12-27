@@ -12,6 +12,7 @@ const SMALL: Dataset = { id: "small", description: "1 PV, 800 samples", variable
 export const LARGE: Dataset = { id: "large", description: "1 PV, 100,000 samples", variables: 1, samples: 100_000 };
 const HUGE: Dataset = { id: "huge", description: "1 PV, 1,000,000 samples", variables: 1, samples: 1_000_000 };
 const MANY: Dataset = { id: "many", description: "50 PVs, 2,000 samples each", variables: 50, samples: 2_000 };
+const CROWD: Dataset = { id: "crowd", description: "300 PVs, 2,000 samples each", variables: 300, samples: 2_000 };
 const MANY_LARGE: Dataset = {
   id: "many-large",
   description: "20 PVs, 50,000 samples each",
@@ -19,7 +20,7 @@ const MANY_LARGE: Dataset = {
   samples: 50_000,
 };
 
-export const PLOTTED_DATASETS = [SMALL, LARGE, MANY, MANY_LARGE, HUGE];
+export const PLOTTED_DATASETS = [SMALL, LARGE, MANY, CROWD, MANY_LARGE, HUGE];
 
 export const UNITS = ["mA", "mBar", "C", "um"];
 
