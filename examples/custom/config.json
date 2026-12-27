@@ -1,0 +1,6 @@
+{
+  "title": "My Lab Archiver",
+  "icon": "icon.svg",
+  "logos": [{ "image": "my-lab.svg", "darkImage": "my-lab-dark.svg", "name": "My Lab" }],
+  "archiver": "archiver.example.org"
+}

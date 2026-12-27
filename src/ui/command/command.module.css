@@ -24,6 +24,9 @@
   background: #fff;
   forced-color-adjust: none;
 }
+.darkLogos {
+  background: transparent;
+}
 .logos img {
   display: block;
   height: 100%;

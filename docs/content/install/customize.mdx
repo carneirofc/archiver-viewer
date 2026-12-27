@@ -1,0 +1,52 @@
+---
+title: Customize an installation
+description: Set the title, icon, logos and archiver of your installation without building the viewer again.
+---
+
+Put a folder named `custom` next to `index.html` of the viewer. It holds your pictures and a file named `config.json`:
+
+```json title="custom/config.json"
+{
+  "title": "My Lab Archiver",
+  "icon": "icon.svg",
+  "logos": [{ "image": "my-lab.svg", "darkImage": "my-lab-dark.svg", "name": "My Lab" }],
+  "archiver": "archiver.example.org"
+}
+```
+
+The repository has this example with its pictures in [examples/custom](https://github.com/carneirofc/archiver-viewer-next/tree/next/examples/custom).
+
+## Settings
+
+Every setting is optional. The viewer uses its own value for the ones you leave out.
+
+| Setting    | Meaning                                                                                |
+| ---------- | -------------------------------------------------------------------------------------- |
+| `title`    | The name in the header and in the browser tab                                          |
+| `icon`     | The picture in the browser tab                                                         |
+| `logos`    | The logos in the header, from left to right. An empty list, `[]`, shows none           |
+| `archiver` | The host of the archiver, with a port or path if it needs one, or its complete address |
+
+Each logo has an `image` and a `name`, which screen readers say. `darkImage` is an optional version for the dark theme. The viewer uses the dark versions only when every logo has one. Otherwise it shows all logos on a white background.
+
+A picture is the name of a file in the folder, or a complete address that starts with `https://` or `http://`.
+
+The archiver must allow requests from the page: see [Connect to an archiver](./archiver.mdx).
+
+## With a container
+
+Mount the folder into the preview container:
+
+```bash
+docker run --rm -p 8080:8080 \
+  -v "$PWD/custom:/usr/share/nginx/html/custom:ro" \
+  ghcr.io/carneirofc/archiver-viewer-next:next
+```
+
+Changes to the folder apply when the page is loaded again. The files must be readable for all users.
+
+## When something is wrong
+
+With a mistake in `config.json`, the viewer still starts. It uses its own value for that setting and says what is wrong in the line at the bottom and under **Alerts**.
+
+When the folder is missing, the viewer uses its own values and shows no warning. The browser console then lists `config.json` as not found, which is harmless.

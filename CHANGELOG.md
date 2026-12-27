@@ -23,6 +23,7 @@ Changes since 1.5.2.
 - A PV that is not updated is marked in the table, with the time of its last update and a **Retry** button. Its line in the chart ends at that time.
 - The time of a sample has its date, so an old value is seen as old.
 - The licences of everything in the site, in `licences.txt` and behind the shortcuts button.
+- Each installation can set its title, icon, logos and archiver address in `custom/config.json`, without building the viewer again.
 
 ### Changed
 

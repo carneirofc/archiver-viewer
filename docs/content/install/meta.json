@@ -1,5 +1,5 @@
 {
   "title": "Install and configure",
   "defaultOpen": true,
-  "pages": ["run", "archiver", "troubleshooting"]
+  "pages": ["run", "customize", "archiver", "troubleshooting"]
 }
