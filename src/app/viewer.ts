@@ -97,18 +97,18 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
   let stopScrolling: () => void = () => undefined;
   let catchUp: () => void = () => undefined;
 
-  const correctAddress = (): void => {
-    const query = formatLink(viewOf(store.get()));
-    if (query !== address.read()) {
-      address.replace(query);
+  const updateAddress = (write: (query: string) => void): void => {
+    try {
+      const query = formatLink(viewOf(store.get()));
+      if (query !== address.read()) {
+        write(query);
+      }
+    } catch (error) {
+      notify("warning", "Address", `The link in the address bar is out of date, error ${describeError(error)}`);
     }
   };
-  const recordAddress = (): void => {
-    const query = formatLink(viewOf(store.get()));
-    if (query !== address.read()) {
-      address.push(query);
-    }
-  };
+  const correctAddress = (): void => updateAddress((query) => address.replace(query));
+  const recordAddress = (): void => updateAddress((query) => address.push(query));
   const loader = createSeriesLoader(store, counted, clock, notify, correctAddress);
 
   const noticeReducedData = (): void => {
@@ -165,14 +165,6 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
     }
   };
 
-  const updateAddress = (): void => {
-    try {
-      correctAddress();
-    } catch (error) {
-      notify("warning", "Address", `The link in the address bar is out of date, error ${describeError(error)}`);
-    }
-  };
-
   const startAutoScroll = (): void => {
     let stopTimer: () => void = () => undefined;
     const scroll = (cause: LoadCause): void => {
@@ -182,7 +174,7 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
         ...state,
         history: amend(state.history, views.goToPresent(viewOf(state), clock.now())),
       }));
-      updateAddress();
+      correctAddress();
       void loader.load(allNames(), cause);
     };
     stopScrolling = () => stopTimer();
