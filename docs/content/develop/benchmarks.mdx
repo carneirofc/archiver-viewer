@@ -1,0 +1,34 @@
+---
+title: Benchmarks
+description: Measure the speed of a build, and compare it with another one.
+---
+
+`bench` opens a built site in Chromium, with an archiver that answers at once with fake data. It measures the download, loading, tooltip, hiding, pan, zoom, auto scroll, search, the data table and the Excel export. The data sets go from 1 PV with 800 samples to 1 PV with a million, and up to 50 PVs.
+
+```bash
+pnpm exec playwright install chromium
+pnpm run build
+pnpm run bench --label my-change --only small,large
+pnpm run bench:report baseline my-change
+```
+
+The results go to `bench/results/my-change`. [bench/results](https://github.com/carneirofc/archiver-viewer-next/tree/next/bench/results) also has the recorded ones: `baseline` is v1.5.2, and `instrument` is the new interface. Its README says how they were measured. The [changelog](https://github.com/carneirofc/archiver-viewer-next/blob/next/CHANGELOG.md) sums up the difference.
+
+## Read the numbers
+
+- **`.cpu`** is the processor time of the main thread, for one pointer move or one action. While it runs, the page cannot react.
+- **`.wall`** is the time until the page has finished, including waiting.
+
+Both grow on a busy computer. Close other programs, and measure both builds one after the other. Each result file records the load average. Repeat a scenario before trusting a single result that stands out.
+
+An action counts as finished when the archiver has answered, nothing is drawn any more and no element has `aria-busy="true"`. The page must set that while a worker still prepares data.
+
+## Options
+
+| Option       | Effect                                                                                                                |
+| ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `--label`    | Name of the folder for the results                                                                                    |
+| `--only`     | Scenarios to run, separated by commas. Without it, all of them run                                                    |
+| `--site`     | Folder to measure instead of `build`, such as a released version                                                      |
+| `--repeat`   | Number of runs the median is taken from, 3 by default                                                                 |
+| `--deadline` | Seconds after which a run is reported as unfinished, 60 by default. Use 120 for v1.5.2 with the two largest data sets |

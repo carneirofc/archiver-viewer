@@ -1,0 +1,47 @@
+---
+title: Checks and unit tests
+description: The commands that check the code of the viewer, and how to handle recorded problems.
+---
+
+| Command                    | What it does                                                                                              |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `pnpm run format`          | Formats the files of the viewer with Prettier. `pnpm run format:check` only reports the ones that need it |
+| `pnpm run lint`            | Finds code problems. Existing ones are recorded, so only new ones fail                                    |
+| `pnpm run unused`          | Finds import cycles, and files, exports and packages that nothing uses                                    |
+| `pnpm run typecheck`       | Checks the types of the application and its unit tests                                                    |
+| `pnpm run e2e:typecheck`   | Checks the types of the browser tests                                                                     |
+| `pnpm run bench:typecheck` | Checks the types of the [benchmarks](./benchmarks.mdx)                                                    |
+| `pnpm test`                | Runs the unit and integration tests                                                                       |
+| `pnpm test --coverage`     | Also writes a coverage report to `coverage`                                                               |
+
+[Browser tests](./browser-tests.mdx) have their own page. The `docs` folder has [its own checks](./documentation.mdx#checks).
+
+## Formatting
+
+Run `pnpm run format` before you commit. Pull requests with unformatted files fail.
+
+All files were reformatted in one commit. GitHub leaves it out of the blame view. To do the same locally:
+
+```bash
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
+## Linting
+
+The problems that existed when linting started are counted in `eslint-suppressions.json`, by file and rule. A new problem fails, and so does a count that is too high, so lower it after fixing one:
+
+```bash
+pnpm exec eslint . --prune-suppressions
+```
+
+[pre-commit](https://pre-commit.com/) can format and lint the changed files before each commit. Turn it on with `pre-commit install`.
+
+## Import cycles and unused code
+
+[Knip](https://knip.dev) finds both, and any finding fails. If it reports a package that is needed in a way it cannot see, add it to `ignoreDependencies` in `knip.json`.
+
+## Unit and integration tests
+
+They use [Vitest](https://vitest.dev/), and none of them contacts the real archiver. Files that end in `.test.tsx` run in a simulated page. Add part of a file name to run fewer of them, for example `pnpm test workbook`.
+
+CI fails if coverage falls below the limits in `vitest.config.mjs`. Check it with `pnpm test --coverage`. When coverage grows, raise the limits.
