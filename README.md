@@ -11,7 +11,7 @@ This repository is a fork of [lnls-sirius/archiver-viewer](https://github.com/ln
 ## Run it
 
 ```bash
-docker run --rm -p 8080:8080 ghcr.io/carneirofc/archiver-viewer:next
+docker run --rm -p 8080:8080 ghcr.io/carneirofc/archiver-viewer-next:next
 ```
 
 Open <http://127.0.0.1:8080>. Searching and plotting need network access to the CNPEM archiver.
