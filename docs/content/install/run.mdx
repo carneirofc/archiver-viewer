@@ -13,11 +13,11 @@ docker run --rm -p 8080:8080 ghcr.io/carneirofc/archiver-viewer:next
 
 Open [127.0.0.1:8080](http://127.0.0.1:8080). The image is built for `linux/amd64`.
 
-The `next` tag follows the latest preview. To stay on one version, replace `next` with a version from the [releases page](https://github.com/carneirofc/archiver-viewer/releases). Preview versions are named `1.6.0-next.N`, and their Git tags start with `v`, but the image tags do not.
+The `next` tag follows the latest preview. To stay on one version, replace `next` with a version from the [releases page](https://github.com/carneirofc/archiver-viewer-next/releases). Preview versions are named `1.6.0-next.N`, and their Git tags start with `v`, but the image tags do not.
 
 ## Preview archive
 
-Every preview on the [releases page](https://github.com/carneirofc/archiver-viewer/releases) also has the built site as `.zip` and `.tar.gz`. Download one of them and `SHA256SUMS`, then check, extract and serve it. Replace `N` with the number of the preview:
+Every preview on the [releases page](https://github.com/carneirofc/archiver-viewer-next/releases) also has the built site as `.zip` and `.tar.gz`. Download one of them and `SHA256SUMS`, then check, extract and serve it. Replace `N` with the number of the preview:
 
 ```bash
 sha256sum --check --ignore-missing SHA256SUMS
@@ -32,8 +32,8 @@ Any web server that serves static files works. Opening `index.html` directly fro
 This needs Git and Docker, but not Node.js. The image serves HTTPS and needs a certificate. For a local test, create a self-signed one:
 
 ```bash
-git clone https://github.com/carneirofc/archiver-viewer.git
-cd archiver-viewer
+git clone https://github.com/carneirofc/archiver-viewer-next.git
+cd archiver-viewer-next
 docker build -t archiver-viewer .
 
 mkdir -p ../archiver-viewer-certs

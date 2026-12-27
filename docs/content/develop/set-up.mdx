@@ -3,11 +3,11 @@ title: Set up the project
 description: Install the tools, start the development server, and find your way in the code.
 ---
 
-You need Git, Node.js 24, as set in [.node-version](https://github.com/carneirofc/archiver-viewer/blob/next/.node-version), and [pnpm](https://pnpm.io/installation). The pnpm version is set in [package.json](https://github.com/carneirofc/archiver-viewer/blob/next/package.json).
+You need Git, Node.js 24, as set in [.node-version](https://github.com/carneirofc/archiver-viewer-next/blob/next/.node-version), and [pnpm](https://pnpm.io/installation). The pnpm version is set in [package.json](https://github.com/carneirofc/archiver-viewer-next/blob/next/package.json).
 
 ```bash
-git clone https://github.com/carneirofc/archiver-viewer.git
-cd archiver-viewer
+git clone https://github.com/carneirofc/archiver-viewer-next.git
+cd archiver-viewer-next
 pnpm install
 pnpm start
 ```
@@ -38,8 +38,8 @@ Open [127.0.0.1:8080](https://127.0.0.1:8080) with `https` and accept the self-s
 
 ## Problems
 
-| Problem                                            | Cause and solution                                                                                                                                                                      |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The browser tests stop with `index.html not found` | They test the files in `build`. Run `pnpm run build` first                                                                                                                              |
-| The browser tests cannot use port 43170            | Choose another one, for example `E2E_PORT=43171 pnpm run e2e`                                                                                                                           |
-| One unit test fails, but passes when run again     | Some tests depend on timing and can fail on a busy computer. Run the file alone, for example `pnpm test Controls` ([issue 49](https://github.com/carneirofc/archiver-viewer/issues/49)) |
+| Problem                                            | Cause and solution                                                                                                                                                                           |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The browser tests stop with `index.html not found` | They test the files in `build`. Run `pnpm run build` first                                                                                                                                   |
+| The browser tests cannot use port 43170            | Choose another one, for example `E2E_PORT=43171 pnpm run e2e`                                                                                                                                |
+| One unit test fails, but passes when run again     | Some tests depend on timing and can fail on a busy computer. Run the file alone, for example `pnpm test Controls` ([issue 49](https://github.com/carneirofc/archiver-viewer-next/issues/49)) |

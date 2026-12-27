@@ -2,7 +2,7 @@
 
 A web page to search, plot and export data stored in an [EPICS Archiver Appliance](https://epicsarchiver.readthedocs.io/en/latest/). It was made at CNPEM/LNLS for the Sirius accelerator, where it is in daily use.
 
-![Three PVs plotted over ten minutes, with the toolbar above the chart and the list of PVs below it](https://github.com/carneirofc/archiver-viewer/releases/download/v1.6.0-next.4/tooltip-cursor-preview.png)
+![Three PVs plotted over ten minutes, with the toolbar above the chart and the list of PVs below it](https://github.com/carneirofc/archiver-viewer-next/releases/download/v1.6.0-next.4/tooltip-cursor-preview.png)
 
 _PV names and values in this picture are fake._
 
@@ -18,9 +18,9 @@ Open <http://127.0.0.1:8080>. Searching and plotting need network access to the 
 
 ## Documentation
 
-- [Use the viewer](https://carneirofc.github.io/archiver-viewer/use/search-and-plot/): search, time range, export, shared links and shortcuts.
-- [Install and configure](https://carneirofc.github.io/archiver-viewer/install/run/): other ways to run it, the archiver it uses, and troubleshooting.
-- [Develop](https://carneirofc.github.io/archiver-viewer/develop/set-up/): set up the project, its checks and tests, and how to propose a change.
+- [Use the viewer](https://carneirofc.github.io/archiver-viewer-next/use/search-and-plot/): search, time range, export, shared links and shortcuts.
+- [Install and configure](https://carneirofc.github.io/archiver-viewer-next/install/run/): other ways to run it, the archiver it uses, and troubleshooting.
+- [Develop](https://carneirofc.github.io/archiver-viewer-next/develop/set-up/): set up the project, its checks and tests, and how to propose a change.
 
 The pages are written in [docs/content](./docs/content).
 
