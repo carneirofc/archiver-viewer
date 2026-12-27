@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef } from "react";
-import { readingAt } from "../app/scene";
-import { dashOf } from "../chart/paint";
-import type { ChartScene } from "../chart/scene";
-import { useServices } from "./services";
-import { useStore, useViewerState } from "./useStore";
+import { readingAt } from "../../app/scene";
+import { dashOf } from "../../chart/paint";
+import type { ChartScene } from "../../chart/scene";
+import { useServices } from "../services";
+import { useStore, useViewerState } from "../useStore";
 
 const ROW_HEIGHT = 22;
 const DISTANCE = 16;

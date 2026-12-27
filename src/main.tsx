@@ -15,7 +15,7 @@ import { createExporter } from "./export/exporter";
 import cnpemLogo from "./img/labLogo1.png";
 import siriusLogo from "./img/labLogo2.png";
 import { App } from "./ui/App";
-import { ErrorBoundary } from "./ui/ErrorBoundary";
+import { ErrorBoundary } from "./ui/controls/ErrorBoundary";
 import { plotStores } from "./ui/services";
 import "@fontsource-variable/geist/wght.css";
 import "@fontsource-variable/geist-mono/wght.css";

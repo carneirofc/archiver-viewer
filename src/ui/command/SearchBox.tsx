@@ -1,9 +1,9 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { Icon } from "./Icon";
-import { Region } from "./Region";
+import { Icon } from "../controls/Icon";
+import { Region } from "../controls/Region";
 import { SearchResults } from "./SearchResults";
-import { useServices } from "./services";
-import { useStore } from "./useStore";
+import { useServices } from "../services";
+import { useStore } from "../useStore";
 
 const TYPING = "input:not([type=checkbox]):not([type=radio]), select, textarea";
 

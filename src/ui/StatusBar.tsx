@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { describePicture } from "../app/pictureAge";
 import type { Alert, AlertLevel } from "../app/state";
 import { formatStamp } from "../domain/timestamp";
-import { Dialog } from "./Dialog";
+import { Dialog } from "./controls/Dialog";
 import { useServices } from "./services";
 import { useViewerState } from "./useStore";
 

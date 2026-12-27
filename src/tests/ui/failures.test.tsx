@@ -1,15 +1,15 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import * as scenes from "../../app/scene";
-import * as dialogs from "../../ui/DataDialog";
-import { ErrorBoundary } from "../../ui/ErrorBoundary";
-import * as rails from "../../ui/TimeRail";
+import * as dialogs from "../../ui/channels/DataDialog";
+import { ErrorBoundary } from "../../ui/controls/ErrorBoundary";
+import * as rails from "../../ui/time/TimeRail";
 import { recordingContext } from "../chart/recordingContext";
 import { open, rowOf } from "./openApp";
 
 vi.mock("../../app/scene", { spy: true });
-vi.mock("../../ui/TimeRail", { spy: true });
-vi.mock("../../ui/DataDialog", { spy: true });
+vi.mock("../../ui/time/TimeRail", { spy: true });
+vi.mock("../../ui/channels/DataDialog", { spy: true });
 
 const broken = (): never => {
   throw new Error("Broken");

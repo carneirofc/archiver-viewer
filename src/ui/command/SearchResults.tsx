@@ -1,8 +1,8 @@
 import { type KeyboardEvent, memo, useCallback, useRef } from "react";
-import { canBePlotted, type Search, type SearchResult, type SearchState } from "../app/search";
-import { useServices } from "./services";
-import { useStore } from "./useStore";
-import { useVirtualRows } from "./useVirtualRows";
+import { canBePlotted, type Search, type SearchResult, type SearchState } from "../../app/search";
+import { useServices } from "../services";
+import { useStore } from "../useStore";
+import { useVirtualRows } from "../controls/useVirtualRows";
 
 const ROW_HEIGHT = 30;
 const COLUMN_COUNT = 11;

@@ -1,5 +1,5 @@
-import { viewOf } from "../app/state";
-import type { Viewer } from "../app/viewer";
+import { viewOf } from "../../app/state";
+import type { Viewer } from "../../app/viewer";
 
 interface PlotShortcut {
   readonly key: string;
