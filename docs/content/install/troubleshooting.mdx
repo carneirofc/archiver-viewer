@@ -9,7 +9,7 @@ The browser cannot get an answer from the archiver. Check the network and the po
 
 ## A PV is missing from the search results
 
-It may be after the first 500 names. Search for a more exact name.
+It may be after the first 500 names, and the list then says so. Search for a more exact name.
 
 ## A PV in the search results cannot be selected
 
@@ -18,6 +18,10 @@ It is paused, or it holds more than one value, such as a waveform. The row says 
 ## A PV shows "Not loaded" or "Not updated"
 
 The archiver did not answer, or its answer had no samples. Open **Alerts** at the bottom to see which PV failed, then press **Retry**. [Follow new data](../use/follow-new-data.mdx#when-a-pv-is-not-up-to-date) explains both states.
+
+## A link with many PVs shows "414 Request-URI Too Large" or "400 Bad Request"
+
+The web server limits the length of an address, often to 8 KB. The containers accept 64 KB. With your own nginx, or a proxy before the container, set `large_client_header_buffers 4 64k;`.
 
 ## Nothing loads when index.html is opened from disk
 
