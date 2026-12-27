@@ -72,6 +72,10 @@ Changes since 1.5.2.
 - An empty text value leaves a gap in the chart instead of a zero.
 - A PV whose name contains `__`, `_diff`, `optimized_`, `&` or `=` opens again from its own link. Links to all other PVs are written as before.
 
+### Security
+
+- SheetJS, which writes the Excel files, is updated from 0.18.5 to 0.20.3. The two known vulnerabilities of the old version affect programs that read Excel files, which the viewer does not do.
+
 ## 1.5.2 - 2026-08-19
 
 ### Fixed
