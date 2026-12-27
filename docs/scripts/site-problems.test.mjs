@@ -83,3 +83,41 @@ test("reports a document that links to the site under another name", async () =>
   assert.equal(problems.length, 1);
   assert.match(String(problems[0]), /leaves \/viewer\/$/);
 });
+
+test("accepts links to files with a space, an accent or a percent sign in the name", async () => {
+  const files = { "zoom é.webp": "", "50%.webp": "", "use é/index.html": '<h2 id="visão">V</h2>' };
+  const page = `
+    <img src="zoom é.webp" alt="Written as it is">
+    <img src="zoom%20%C3%A9.webp" alt="Encoded">
+    <img src="50%25.webp" alt="Percent sign">
+    <a href="use é/#visão">as it is</a>
+    <a href="use%20%C3%A9/#vis%C3%A3o">encoded</a>`;
+  assert.deepEqual(await problemsOf({ ...files, "index.html": page }), []);
+});
+
+test("reports a stray percent sign in a link", async () => {
+  const page = '<a href="use/100%">address</a><a href="use/#100%">heading</a>';
+  assert.deepEqual(await problemsOf({ ...target, "index.html": page }), [
+    "/viewer/: use/100% is not a valid address",
+    "/viewer/: use/#100% leads to no heading",
+  ]);
+});
+
+for (const [name, page] of [
+  ["a track", '<track src="missing">'],
+  ["a frame", '<iframe src="missing"></iframe>'],
+  ["a sound", '<audio src="missing"></audio>'],
+  ["a social preview", `<meta property="og:image" content="${origin}/viewer/missing">`],
+  ["a card preview", `<meta name="twitter:image" content="${origin}/viewer/missing">`],
+  [
+    "a picture for wide windows",
+    '<img alt="A" src="chart.webp" srcset="chart.webp 1x, missing 2x">',
+  ],
+  ["a picture source", '<source srcset="chart.webp 640w,missing 1280w">'],
+]) {
+  test(`reports ${String(name)} that is missing`, async () => {
+    const problems = await problemsOf({ ...target, "index.html": String(page) });
+    assert.equal(problems.length, 1);
+    assert.match(String(problems[0]), /missing leads to no file$/);
+  });
+}
