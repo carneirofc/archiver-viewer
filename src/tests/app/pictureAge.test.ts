@@ -145,6 +145,12 @@ describe("an archiver that answers but stores nothing", () => {
     archive.stopOf = (name) => (name === B ? Date.now() - 5 * 3600 * SECOND : Infinity);
   };
 
+  const quietBWithFewSamples = (archive: App["archive"]): void => {
+    quietB(archive);
+    archive.periodOf = (name) => (name === B ? 60 * SECOND : SECOND);
+    archive.rateOf = () => 1;
+  };
+
   test.each([12, 25])("not while a variable that takes %i seconds has new ones", async (seconds) => {
     const app = await followLive([A, B], { prepare: quietB });
     app.archive.delay = (name) => (name === A ? seconds * SECOND : 0);
@@ -199,7 +205,7 @@ describe("an archiver that answers but stores nothing", () => {
   });
 
   test("not while an averaged variable without an answer may have new ones", async () => {
-    const app = await followLive([`optimized_800(${A})`, B], { prepare: quietB, minutes: 7 * 24 * 60 });
+    const app = await followLive([`optimized_800(${A})`, B], { prepare: quietBWithFewSamples, minutes: 7 * 24 * 60 });
     app.archive.samplesAnswer = (name) => (name === A ? 503 : "answers");
     expect(await countSilentLooks(app, 3000, 20)).toBe(0);
   });
@@ -370,7 +376,7 @@ describe("an archiver that answers but stores nothing", () => {
   });
 
   test.each([24, 168])("not while averages over %i hours are not complete yet", async (hours) => {
-    const app = await followLive([`optimized_800(${A})`, B], { prepare: quietB, minutes: hours * 60 });
+    const app = await followLive([`optimized_800(${A})`, B], { prepare: quietBWithFewSamples, minutes: hours * 60 });
     expect(await countSilentLooks(app, 600)).toBe(0);
   });
 
