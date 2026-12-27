@@ -1,0 +1,99 @@
+import { joinSamples, NO_SAMPLES, replaceSamplesFrom, type Samples, samplesWithin } from "../core/samples";
+import { type EpochMs, lengthOf, type TimeWindow } from "../core/timeWindow";
+import { type Freshness, freshnessOf, type Holding, type LoadCause, type LoadPlan, type Source } from "./loadPlan";
+import { valueClosestTo } from "./variableSamples";
+
+const MOST_HELD_SAMPLES = 500_000;
+const MOST_WINDOWS_WHILE_FOLLOWING = 3;
+
+export interface HeldSamples extends Holding {
+  readonly samples: Samples;
+  readonly reference: EpochMs | null;
+  readonly offset: number | null;
+}
+
+export interface WindowReply {
+  readonly window: TimeWindow;
+  readonly source: Source;
+  readonly samples: Samples;
+  readonly requestedAt: EpochMs;
+}
+
+export interface MissingParts {
+  readonly before: Samples;
+  readonly after: Samples;
+  readonly requestedAt: EpochMs;
+}
+
+const newestTime = ({ times, length }: Samples): EpochMs => (length === 0 ? -Infinity : times[length - 1]);
+
+function knownSamples(held: HeldSamples | null, window: TimeWindow): Samples {
+  const reachesWindow = held !== null && !held.source.optimized && held.coverage.end >= window.start;
+  return reachesWindow ? samplesWithin(held.samples, window) : NO_SAMPLES;
+}
+
+export function replaceHeld(held: HeldSamples | null, reply: WindowReply): HeldSamples {
+  const { window, source, requestedAt } = reply;
+  const samples = reply.samples.length === 0 ? knownSamples(held, window) : reply.samples;
+  const start = source.optimized || samples.length === 0 ? window.start : Math.min(window.start, samples.times[0]);
+  return {
+    ...freshnessOf(window.end, requestedAt, newestTime(samples)),
+    source,
+    coverage: { start, end: Math.min(window.end, requestedAt) },
+    samples,
+    reference: null,
+    offset: 0,
+  };
+}
+
+function freshnessAfter(held: HeldSamples, later: TimeWindow, requestedAt: EpochMs, samples: Samples): Freshness {
+  const { mayGrowFrom, wasRecentFrom } = freshnessOf(later.end, requestedAt, newestTime(samples));
+  const repeatsAll = later.start <= held.wasRecentFrom;
+  return { mayGrowFrom, wasRecentFrom: repeatsAll ? wasRecentFrom : Math.min(wasRecentFrom, held.wasRecentFrom) };
+}
+
+export function extendHeld(
+  held: HeldSamples,
+  { earlier, later }: Extract<LoadPlan, { kind: "extend" }>,
+  { before, after, requestedAt }: MissingParts
+): HeldSamples {
+  const known = joinSamples(before, held.samples);
+  const start = earlier?.start ?? held.coverage.start;
+  if (later === null) {
+    return { ...held, coverage: { ...held.coverage, start }, samples: known };
+  }
+  const samples = replaceSamplesFrom(known, later.start, after);
+  const coverage = { start, end: Math.min(later.end, requestedAt) };
+  return { ...held, ...freshnessAfter(held, later, requestedAt, samples), coverage, samples };
+}
+
+export const withoutDifference = (held: HeldSamples): HeldSamples => ({ ...held, reference: null, offset: 0 });
+
+export const withDifference = (held: HeldSamples, reference: EpochMs, around: Samples): HeldSamples => ({
+  ...held,
+  reference,
+  offset: valueClosestTo(around, reference),
+});
+
+function mostSamples({ coverage }: HeldSamples, window: TimeWindow, cause: LoadCause): number {
+  const isLong = lengthOf(coverage) > MOST_WINDOWS_WHILE_FOLLOWING * lengthOf(window);
+  return cause === "follow" && isLong ? 0 : MOST_HELD_SAMPLES;
+}
+
+export function withoutDistantSamples(held: HeldSamples, window: TimeWindow, cause: LoadCause): HeldSamples {
+  if (held.samples.length <= mostSamples(held, window, cause)) {
+    return held;
+  }
+  const length = lengthOf(window);
+  const kept = {
+    start: Math.max(held.coverage.start, window.start - length),
+    end: Math.min(held.coverage.end, window.end + length),
+  };
+  return {
+    ...held,
+    coverage: kept,
+    mayGrowFrom: Math.min(held.mayGrowFrom, kept.end),
+    wasRecentFrom: Math.min(held.wasRecentFrom, kept.end),
+    samples: samplesWithin(held.samples, kept),
+  };
+}

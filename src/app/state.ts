@@ -1,7 +1,6 @@
-import type { Samples } from "../core/samples";
 import type { EpochMs } from "../core/timeWindow";
+import type { HeldSamples } from "../domain/heldSamples";
 import { type History, startHistory } from "../domain/history";
-import type { Holding } from "../domain/loadPlan";
 import type { Variable, VariableMetadata } from "../domain/variable";
 import type { View } from "../domain/view";
 
@@ -13,12 +12,6 @@ export interface Alert {
   readonly level: AlertLevel;
   readonly title: string;
   readonly message: string;
-}
-
-export interface HeldSamples extends Holding {
-  readonly samples: Samples;
-  readonly reference: EpochMs | null;
-  readonly offset: number | null;
 }
 
 type Updates = "current" | "loading" | "late" | "failed";

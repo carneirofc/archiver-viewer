@@ -7,9 +7,8 @@ import { DEFAULT_BINS, expectsManySamples, type Variable } from "../domain/varia
 import * as views from "../domain/view";
 import { formatLink } from "../link/formatLink";
 import { parseLink } from "../link/parseLink";
-import { createNotifier, describeError } from "./alerts";
+import { createActivity, describeError, type Notify } from "./activity";
 import type { Clock } from "./clock";
-import { countRequests } from "./countedArchiver";
 import { queueRequests } from "./requestQueue";
 import { createSeriesLoader } from "./seriesLoader";
 import { openingState, seriesOf, type ViewerState, viewOf } from "./state";
@@ -79,7 +78,7 @@ export interface Viewer {
   catchUp(): void;
   toggleSingleTooltip(): void;
   toggleSeparateAxes(): void;
-  notify: ReturnType<typeof createNotifier>;
+  notify: Notify;
 }
 
 function viewOfAddress(query: string, now: EpochMs): views.View {
@@ -93,10 +92,9 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
   const store = createStore<ViewerState>(
     openingState(viewOfAddress(address.read(), clock.now()), preferences.isSingleTooltip())
   );
-  const notify = createNotifier(store, clock);
-  const counted = countRequests(queueRequests(archiver, clock), (change) =>
-    store.set((state) => ({ ...state, pendingRequests: state.pendingRequests + change }))
-  );
+  const activity = createActivity(store, clock);
+  const { notify } = activity;
+  const counted = activity.countRequests(queueRequests(archiver, clock));
   let stopScrolling: () => void = () => undefined;
   let catchUp: () => void = () => undefined;
 

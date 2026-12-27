@@ -1,7 +1,7 @@
 import type { BuildWorkbook } from "../export/exporter";
 import type { ExportedVariable } from "../export/workbook";
 import { NO_SAMPLES } from "../core/samples";
-import { describeError, type Notify } from "./alerts";
+import { describeError, type Notify } from "./activity";
 import { plottedView, seriesOf, shownSamples, type ViewerState, viewOf } from "./state";
 import { isBehind } from "./updates";
 import type { Viewer } from "./viewer";

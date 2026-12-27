@@ -1,6 +1,6 @@
 import type { Archiver } from "../archiver/archiver";
 import { expectsManySamples, type VariableMetadata } from "../domain/variable";
-import { describeError, type Notify } from "./alerts";
+import { describeError, type Notify } from "./activity";
 import { createStore, type Store } from "./store";
 import type { ChosenVariable } from "./viewer";
 

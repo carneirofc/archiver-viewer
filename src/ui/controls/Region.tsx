@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { describeError } from "../../app/alerts";
+import { describeError } from "../../app/activity";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { useServices } from "../services";
 

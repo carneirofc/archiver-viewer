@@ -1,4 +1,4 @@
-import { describeError, type Notify } from "./alerts";
+import { describeError, type Notify } from "./activity";
 
 export function reportUnexpectedErrors(target: EventTarget, notify: Notify): () => void {
   const reported = new Set<string>();

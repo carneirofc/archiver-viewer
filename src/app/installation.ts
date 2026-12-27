@@ -1,5 +1,5 @@
 import type { ArchiverLocation } from "../archiver/addresses";
-import type { Notify } from "./alerts";
+import type { Notify } from "./activity";
 
 const CONFIG_FILE = "config.json";
 const PROBLEMS_TITLE = "Settings of this installation";
