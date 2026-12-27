@@ -2,6 +2,7 @@ import { type KeyboardEvent, memo, useCallback, useRef } from "react";
 import { canBePlotted, type Search, type SearchResult, type SearchState } from "../../app/search";
 import { useServices } from "../services";
 import { useStore } from "../useStore";
+import { SpacerRow } from "../controls/SpacerRow";
 import { useVirtualRows } from "../controls/useVirtualRows";
 import styles from "./results.module.css";
 
@@ -17,12 +18,17 @@ const describeRate = (samplingPeriod: number): string =>
     ? `${Number((1 / samplingPeriod).toPrecision(RATE_DIGITS))} Hz`
     : "";
 
-const describe = ({ status, text, results }: SearchState): string => {
+const describe = ({ status, text, results, mayHaveMore }: SearchState): string => {
   if (status === "searching") {
     return "Searching";
   }
   const chosen = results.filter(({ isSelected }) => isSelected).length;
-  return results.length === 0 ? `No PV matches ${text}` : `${results.length} names, ${chosen} selected`;
+  if (results.length === 0) {
+    return `No PV matches ${text}`;
+  }
+  return mayHaveMore
+    ? `First ${results.length} names, ${chosen} selected. Write more of the name to see others`
+    : `${results.length} names, ${chosen} selected`;
 };
 
 function detailTexts({ details }: SearchResult): readonly string[] {
@@ -131,11 +137,11 @@ export function SearchResults({ onCancel }: { readonly onCancel: () => void }) {
             </tr>
           </thead>
           <tbody ref={body}>
-            <SpacerRow height={rows.before} />
+            <SpacerRow columnCount={COLUMN_COUNT} height={rows.before.height} />
             {results.slice(rows.first, rows.last).map((result, index) => (
               <ResultRow key={result.name} row={rows.first + index} result={result} search={search} />
             ))}
-            <SpacerRow height={rows.after} />
+            <SpacerRow columnCount={COLUMN_COUNT} height={rows.after.height} />
           </tbody>
         </table>
       </div>
@@ -151,13 +157,6 @@ function nextPlottable(results: readonly SearchResult[], from: number, step: num
   }
   return null;
 }
-
-const SpacerRow = ({ height }: { readonly height: { readonly height?: number | string } }) =>
-  height.height === 0 ? null : (
-    <tr aria-hidden="true" className="spacer">
-      <td colSpan={COLUMN_COUNT} style={height} />
-    </tr>
-  );
 
 const OPTIONS = [
   ["isSelected", "Select"],

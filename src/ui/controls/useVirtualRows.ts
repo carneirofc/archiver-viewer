@@ -1,12 +1,4 @@
-import {
-  type CSSProperties,
-  type RefObject,
-  type UIEvent,
-  useCallback,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type RefObject, type UIEvent, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { isCompressed, scrollTopOfRow, settledScrollTop, virtualRange } from "./virtualRange";
 
 const ROWS_BEFORE_MEASURING = 40;
@@ -15,8 +7,8 @@ export interface VirtualRows {
   readonly container: RefObject<HTMLDivElement | null>;
   readonly first: number;
   readonly last: number;
-  readonly before: CSSProperties;
-  readonly after: CSSProperties;
+  readonly before: { readonly height: number };
+  readonly after: { readonly height: number };
   readonly onScroll: (event: UIEvent<HTMLDivElement>) => void;
   readonly reveal: (index: number) => void;
 }

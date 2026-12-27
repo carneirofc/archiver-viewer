@@ -1,3 +1,4 @@
+import { MOST_MATCHING_NAMES } from "../archiver/addresses";
 import type { Archiver } from "../archiver/archiver";
 import { expectsManySamples, type VariableMetadata } from "../domain/variable";
 import { describeError, type Notify } from "./activity";
@@ -26,6 +27,7 @@ export interface SearchState {
   readonly text: string;
   readonly status: "closed" | "searching" | "open";
   readonly results: readonly SearchResult[];
+  readonly mayHaveMore: boolean;
 }
 
 type ResultOption = "isSelected" | "optimized" | "difference";
@@ -39,7 +41,7 @@ export interface Search {
   close(): void;
 }
 
-const CLOSED: SearchState = { run: 0, text: "", status: "closed", results: [] };
+const CLOSED: SearchState = { run: 0, text: "", status: "closed", results: [], mayHaveMore: false };
 
 const newResult = (name: string): SearchResult => ({
   name,
@@ -134,11 +136,13 @@ export function createSearch(
       running.abort();
       running = new AbortController();
       const { signal } = running;
-      store.set(({ run }) => ({ run: run + 1, text, status: "searching", results: [] }));
+      store.set(({ run }) => ({ ...CLOSED, run: run + 1, text, status: "searching" }));
       try {
-        const names = [...new Set(await archiver.searchNames(text, signal))];
+        const found = await archiver.searchNames(text, signal);
+        const names = [...new Set(found)];
+        const mayHaveMore = found.length >= MOST_MATCHING_NAMES;
         signal.throwIfAborted();
-        store.set((state) => ({ ...state, status: "open", results: names.map(newResult) }));
+        store.set((state) => ({ ...state, status: "open", results: names.map(newResult), mayHaveMore }));
         await fillDetails(names, signal);
       } catch (error) {
         if (!signal.aborted) {

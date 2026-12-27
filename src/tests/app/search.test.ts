@@ -129,3 +129,12 @@ test("a long list asks for few details at a time", async () => {
   expect(most).toBeLessThanOrEqual(24);
   expect(app.results().every(({ details }) => details.kind === "plottable")).toBe(true);
 });
+
+test.each([
+  [499, false],
+  [500, true],
+])("of %i names it is known whether the archiver may have more", async (count, mayHaveMore) => {
+  const app = start(Array.from({ length: count }, (_, index) => `PV${index}`));
+  await app.search.run("*");
+  expect(app.search.state.get().mayHaveMore).toBe(mayHaveMore);
+});
