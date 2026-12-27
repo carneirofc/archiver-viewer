@@ -50,6 +50,7 @@
     "@types/redux-logger": "3.0.8",
     "@types/styled-components": "5.1.7",
     "@vitejs/plugin-basic-ssl": "2.3.0",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-react": "^7.37.5",
@@ -64,7 +65,8 @@
     "ts-jest": "^29.1.1",
     "typescript": "^5.2.2",
     "typescript-eslint": "^8.77.0",
-    "vite": "8.4.6"
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
   },
   "scripts": {
     "update-version": "sed -i -e \"s,const version =.*,const version = \\\"$(date -I)-$(git rev-parse --short HEAD)\\\";,g\" ./src/components/Footer/index.tsx",
@@ -74,8 +76,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "unused": "knip --files --exports --dependencies --cycles --check-suppressions",
-    "typecheck": "tsc --noEmit",
-    "test": "jest",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.modules.json",
+    "test": "pnpm run test:modules --coverage && jest",
+    "test:modules": "vitest run",
     "e2e": "playwright test --project=functional",
     "e2e:compare-behaviour": "node scripts/compare-compatibility.mjs",
     "e2e:compare-release": "scripts/compare-release.sh",

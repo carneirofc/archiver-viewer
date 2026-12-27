@@ -326,7 +326,9 @@ If Knip reports a package that is needed in a way it cannot see, add it to `igno
 
 No test contacts the real archiver. The unit and integration tests use [Jest](https://jestjs.io/). Add part of a file name to run fewer of them, for example `pnpm test urlContract`.
 
-CI fails if coverage falls below the limits in `jest.config.js`. Check it with `pnpm test --coverage`. When coverage grows, raise the limits.
+The modules of the rewrite are tested with [Vitest](https://vitest.dev/) in `src/tests/archiver`, `core`, `domain`, `export` and `link`. Run only those with `pnpm run test:modules`. The app does not use these modules yet.
+
+CI fails if coverage falls below the limits in `jest.config.js` or `vitest.config.mjs`. Check it with `pnpm test --coverage`. When coverage grows, raise the limits.
 
 The browser tests use [Playwright](https://playwright.dev/) with a fake archiver and fake PVs:
 

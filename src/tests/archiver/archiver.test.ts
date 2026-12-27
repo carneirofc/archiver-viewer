@@ -1,0 +1,166 @@
+import { describe, expect, test, vi } from "vitest";
+import { archiverAddress, samplesUrl } from "../../archiver/addresses";
+import { createArchiver } from "../../archiver/archiver";
+import { loadSamples } from "../../archiver/loadSamples";
+
+const HOST = "http://ais-eng-srv-ca.cnpem.br";
+const METADATA = `${HOST}/retrieval/bpl/getMetadata?pv=FAKE:Demo`;
+const BEAMLINES_METADATA = `${HOST}/archiver-beamlines/retrieval/bpl/getMetadata?pv=FAKE:Demo`;
+const window = {
+  start: Date.UTC(2024, 2, 10, 14),
+  end: Date.UTC(2024, 2, 10, 15),
+};
+const open = new AbortController().signal;
+
+type Answer = { readonly status?: number; readonly body: string } | Error;
+
+function fakeFetch(answers: Record<string, Answer>) {
+  return vi.fn((address: RequestInfo | URL) => {
+    const answer = answers[address as string] ?? new Error("unknown address");
+    return answer instanceof Error
+      ? Promise.reject(answer)
+      : Promise.resolve(new Response(answer.body, { status: answer.status ?? 200 }));
+  });
+}
+
+const archiverWith = (request: typeof fetch) =>
+  createArchiver(archiverAddress("http:"), (url, signal) => loadSamples(url, signal, request), request);
+
+describe("addresses", () => {
+  test("raw and optimised samples are asked as today", () => {
+    const period = "from=2024-03-10T14:00:00.000Z&to=2024-03-10T15:00:00.000Z";
+    const ask = (optimized: boolean) =>
+      samplesUrl(HOST, {
+        name: "FAKE:Demo",
+        window,
+        source: { optimized, bins: 800 },
+      });
+    expect(ask(false)).toBe(`${HOST}/retrieval/data/getData.json?pv=FAKE:Demo&${period}`);
+    expect(ask(true)).toBe(`${HOST}/retrieval/data/getData.json?pv=optimized_800(FAKE:Demo)&${period}`);
+  });
+});
+
+describe("metadata", () => {
+  const found = JSON.stringify({
+    pvName: "FAKE:Demo",
+    DBRType: "DBR_SCALAR_DOUBLE",
+    NELM: "1",
+    PREC: "3.0",
+    EGU: "mA",
+    scalar: "true",
+    paused: "false",
+    computedEventRate: "0.5",
+    samplingMethod: "MONITOR",
+    samplingPeriod: "1.0",
+    applianceIdentity: "fake-appliance",
+    hostname: "fake-host-01",
+  });
+
+  test("the fields are read into their types", async () => {
+    const archiver = archiverWith(fakeFetch({ [METADATA]: { body: found } }));
+    expect(await archiver.metadata("FAKE:Demo", open)).toEqual({
+      kind: "found",
+      metadata: {
+        pvName: "FAKE:Demo",
+        DBRType: "DBR_SCALAR_DOUBLE",
+        NELM: 1,
+        PREC: 3,
+        EGU: "mA",
+        scalar: true,
+        paused: false,
+        computedEventRate: 0.5,
+        samplingMethod: "MONITOR",
+        samplingPeriod: 1,
+        applianceIdentity: "fake-appliance",
+        hostName: "fake-host-01",
+      },
+    });
+  });
+
+  test.each([
+    ["the main archiver fails", { status: 500, body: "" }],
+    ["the main archiver cannot be reached", new Error("offline")],
+    ["the main archiver answers null", { body: "null" }],
+  ])("the beamlines are asked when %s", async (_description, answer) => {
+    const archiver = archiverWith(fakeFetch({ [METADATA]: answer, [BEAMLINES_METADATA]: { body: found } }));
+    expect((await archiver.metadata("FAKE:Demo", open)).kind).toBe("found");
+  });
+
+  test("an empty answer is final", async () => {
+    const request = fakeFetch({ [METADATA]: { body: "" } });
+    expect(await archiverWith(request).metadata("FAKE:Demo", open)).toEqual({
+      kind: "empty",
+    });
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  test("a variable that neither knows is missing", async () => {
+    expect(await archiverWith(fakeFetch({})).metadata("FAKE:Demo", open)).toEqual({ kind: "missing" });
+  });
+
+  test("a cancelled request does not go on to the beamlines", async () => {
+    const request = fakeFetch({});
+    await expect(archiverWith(request).metadata("FAKE:Demo", AbortSignal.abort())).rejects.toThrow();
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("samples", () => {
+  const request = {
+    name: "FAKE:Demo",
+    window,
+    source: { optimized: false, bins: 800 },
+  };
+  const url = samplesUrl(HOST, request);
+
+  test("a reply is decoded", async () => {
+    const body = '[{"meta": {}, "data": [{"secs": 1, "nanos": 0, "val": 5, "severity": 0, "status": 0}]}]';
+    const samples = await archiverWith(fakeFetch({ [url]: { body } })).samples(request, open);
+    expect([...(samples?.values ?? [])]).toEqual([5]);
+  });
+
+  test.each([
+    ["network", new Error("offline")],
+    ["status", { status: 503, body: "" }],
+    ["refused", { body: "Bad Request" }],
+    ["malformed", { body: "<html>" }],
+  ])("a failure is of the kind %s", async (failure, answer) => {
+    await expect(archiverWith(fakeFetch({ [url]: answer })).samples(request, open)).rejects.toMatchObject({
+      failure,
+      url,
+    });
+  });
+});
+
+describe("searching", () => {
+  const url = `${HOST}/retrieval/bpl/getMatchingPVs?pv=FAKE%3A*&limit=500`;
+
+  test("the names are returned", async () => {
+    const archiver = archiverWith(fakeFetch({ [url]: { body: '["FAKE:A", "FAKE:B", 3]' } }));
+    expect(await archiver.searchNames("FAKE:*", open)).toEqual(["FAKE:A", "FAKE:B"]);
+  });
+
+  test.each([
+    ["status", { status: 500, body: "" }],
+    ["malformed", { body: "{}" }],
+  ])("a failure is of the kind %s", async (failure, answer) => {
+    await expect(archiverWith(fakeFetch({ [url]: answer })).searchNames("FAKE:*", open)).rejects.toMatchObject({
+      failure,
+    });
+  });
+
+  test("a search that takes ten seconds is given up", async () => {
+    vi.useFakeTimers();
+    try {
+      const silent: typeof fetch = (_address, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason as Error));
+        });
+      const search = expect(archiverWith(silent).searchNames("FAKE:*", open)).rejects.toThrow("too long");
+      await vi.advanceTimersByTimeAsync(10_000);
+      await search;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

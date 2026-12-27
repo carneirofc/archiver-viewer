@@ -6,6 +6,31 @@ import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+const MODULE_IMPORTS = {
+  core: [],
+  domain: ["core"],
+  link: ["core", "domain"],
+  archiver: ["core", "domain"],
+  export: ["core", "domain"],
+};
+
+const moduleBoundaries = Object.entries(MODULE_IMPORTS).map(([name, allowed]) => ({
+  files: [`src/${name}/**`],
+  rules: {
+    "no-restricted-imports": [
+      "error",
+      {
+        patterns: [
+          {
+            regex: `^\\.\\./(?!(${[name, ...allowed].join("|")})/)`,
+            message: `src/${name} may import only from ${["itself", ...allowed.map((other) => `src/${other}`)].join(", ")}.`,
+          },
+        ],
+      },
+    ],
+  },
+}));
+
 export default defineConfig(
   globalIgnores(["build", "coverage", "dist", "evidence", "playwright-report", "test-results"]),
   {
@@ -54,5 +79,6 @@ export default defineConfig(
     files: ["src/tests/**"],
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },
+  ...moduleBoundaries,
   prettier
 );
