@@ -216,6 +216,15 @@ describe("replies without a series", () => {
     expect(app.missing(A)).toEqual([]);
   });
 
+  test("a variable that is silent for longer than the window keeps its value", async () => {
+    const app = await followLive([A], { prepare: (archive) => (archive.stoppedAt = NOW - 60_000) });
+    app.archive.body = () => [{ meta: {}, data: [] }];
+    await pass(900);
+    expect(app.series(A).updates).toBe("current");
+    expect(app.held(A)?.samples.times.at(-1)).toBe(NOW - 60_000);
+    expect(app.held(A)?.samples.length).toBe(1);
+  });
+
   test("one of them does not switch averages off for good", async () => {
     const app = await followLive([`optimized_800(${A})`]);
     app.archive.body = (_name, isAveraged) => (isAveraged ? [] : [{ meta: {}, data: [] }]);
@@ -284,6 +293,21 @@ describe("samples that arrive late", () => {
       expect(app.missing(A)).toEqual([]);
     }
   });
+});
+
+test.each([
+  ["Now", 1, ({ viewer }: Awaited<ReturnType<typeof openLive>>) => viewer.goToPresent()],
+  ["the same period", 240, ({ viewer }: Awaited<ReturnType<typeof openLive>>) => viewer.choosePreset(600_000)],
+])("%s loads the window again, also when it does not move", async (_name, seconds, act) => {
+  const late = NOW - 30_000;
+  const app = await openLive([A], {
+    prepare: (archive) => (archive.lateness = (time) => (time === late ? 30_500 : 0)),
+  });
+  await pass(seconds);
+  expect(app.missing(A)).toEqual([late]);
+  void act(app);
+  await pass(0.5);
+  expect(app.missing(A)).toEqual([]);
 });
 
 describe("the clock of the computer", () => {

@@ -65,6 +65,11 @@ function withoutDistantSamples(held: HeldSamples, window: TimeWindow, mostSample
   };
 }
 
+function knownSamples(held: HeldSamples | null, window: TimeWindow): Samples {
+  const reachesWindow = held !== null && !held.source.optimized && held.coverage.end >= window.start;
+  return reachesWindow ? samplesWithin(held.samples, window) : NO_SAMPLES;
+}
+
 const newestTime = ({ times, length }: Samples): EpochMs => (length === 0 ? -Infinity : times[length - 1]);
 
 function freshnessAfter(held: HeldSamples, later: TimeWindow, requestedAt: EpochMs, samples: Samples): Freshness {
@@ -153,7 +158,8 @@ export function createSeriesLoader(
       return extend(name, held, plan, signal);
     }
     const requestedAt = clock.now();
-    const samples = await requestSamples(name, window, source, signal);
+    const reply = await requestSamples(name, window, source, signal);
+    const samples = reply.length === 0 ? knownSamples(held, window) : reply;
     const start = source.optimized || samples.length === 0 ? window.start : Math.min(window.start, samples.times[0]);
     return {
       ...freshnessOf(window.end, requestedAt, newestTime(samples)),
