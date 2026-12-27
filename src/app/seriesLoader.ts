@@ -338,7 +338,10 @@ export function createSeriesLoader(
     const controller = new AbortController();
     const deadline = DEADLINES[cause];
     const stopDeadline = clock.after(deadline, () => controller.abort(new NoAnswerError(deadline)));
-    const done = run(name, cause, controller.signal).finally(stopDeadline);
+    const done = run(name, cause, controller.signal).finally(() => {
+      stopDeadline();
+      controller.abort();
+    });
     const load: RunningLoad = { controller, request, done, cause, startedAt: clock.now() };
     running.set(name, load);
     await done;

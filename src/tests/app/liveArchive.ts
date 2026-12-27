@@ -8,11 +8,17 @@ import { ArchiverError } from "../../archiver/errors";
 import { loadSamples } from "../../archiver/loadSamples";
 import type { WorkerReply, WorkerRequest } from "../../archiver/protocol";
 import { createWorkerPool, type SampleWorker } from "../../archiver/workerPool";
+import type { TimeWindow } from "../../core/timeWindow";
 import { FakeAddress, FakePreferences, NOW } from "./fakes";
 
 export const SECOND = 1000;
 
 type Answer = "answers" | "hangs" | "refuses" | number;
+
+const periodOf = ({ searchParams }: URL): TimeWindow => ({
+  start: Date.parse(searchParams.get("from") ?? ""),
+  end: Date.parse(searchParams.get("to") ?? ""),
+});
 
 class LiveArchive {
   period = SECOND;
@@ -20,13 +26,19 @@ class LiveArchive {
   lateness: (time: number) => number = () => 0;
   value: (time: number) => number = (time) => time / SECOND;
   stoppedAt = Infinity;
-  samplesAnswer: (name: string) => Answer = () => "answers";
+  samplesAnswer: (name: string, period: TimeWindow) => Answer = () => "answers";
   metadataAnswer: (name: string) => Answer = () => "answers";
   delay: (name: string) => number = () => 0;
   body: ((name: string, isAveraged: boolean) => unknown) | null = null;
   readonly asked: { readonly at: number; readonly url: string }[] = [];
+  openRequests = 0;
 
-  readonly request: typeof fetch = (input, init) =>
+  readonly request: typeof fetch = (input, init) => {
+    this.openRequests++;
+    return this.respond(input, init).finally(() => this.openRequests--);
+  };
+
+  private readonly respond: typeof fetch = (input, init) =>
     new Promise((resolve, reject) => {
       const address = input as string;
       init?.signal?.throwIfAborted();
@@ -37,7 +49,7 @@ class LiveArchive {
       const averaged = /^optimized_(\d+)\((.*)\)$/.exec(asked);
       const name = averaged?.[2] ?? asked;
       const isMetadata = url.pathname.endsWith("getMetadata");
-      const answer = (isMetadata ? this.metadataAnswer : this.samplesAnswer)(name);
+      const answer = isMetadata ? this.metadataAnswer(name) : this.samplesAnswer(name, periodOf(url));
       if (answer === "hangs") {
         return;
       }
@@ -90,9 +102,9 @@ class LiveArchive {
     if (this.body !== null) {
       return this.body(name, bins > 0);
     }
-    const [from, to] = ["from", "to"].map((edge) => Date.parse(url.searchParams.get(edge) ?? ""));
-    const step = bins > 0 ? Math.max(this.period, Math.round((to - from) / bins)) : this.period;
-    const data = this.readableTimes(from, to, step).map((time) => ({
+    const { start, end } = periodOf(url);
+    const step = bins > 0 ? Math.max(this.period, Math.round((end - start) / bins)) : this.period;
+    const data = this.readableTimes(start, end, step).map((time) => ({
       secs: Math.floor(time / SECOND),
       nanos: (time % SECOND) * 1e6,
       val: this.value(time),
