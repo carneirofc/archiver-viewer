@@ -3,6 +3,7 @@ import type { ChartTheme } from "../../chart/scene";
 export const themeOf = (): ChartTheme => ({
   plot: "#131411",
   line: "#373932",
+  divider: "#3a414b",
   edge: "#7a7e72",
   ink: "#eceee6",
   quietInk: "#aaaea2",

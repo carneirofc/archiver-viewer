@@ -60,7 +60,7 @@ test("the time axis follows the chosen preset", async ({ viewer }) => {
   await viewer.settled();
 
   await expect.poll(() => viewer.timeLabels()).toEqual(everyMinutes(5, 13, "10:10"));
-  await viewer.expectPlottedColors(["#5e5fa9"]);
+  await viewer.expectPlottedColors(["#5d5eac"]);
   await viewer.capture("preset-one-hour");
 });
 

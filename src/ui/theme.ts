@@ -28,7 +28,8 @@ function readChartTheme(root: HTMLElement): ChartTheme {
   const font = `12px ${read("--font-data")}`;
   return {
     plot: read("--plot"),
-    line: read("--line"),
+    line: read("--grid"),
+    divider: read("--divider"),
     edge: read("--edge"),
     ink: read("--ink"),
     quietInk: read("--ink-2"),
@@ -44,11 +45,19 @@ export interface Theme {
   readonly toggle: () => void;
 }
 
-export function applyTheme(name: ThemeName): ChartTheme {
+export type Look = Pick<Theme, "name" | "chart">;
+
+export function lookOf(name: ThemeName): Look {
   const root = document.documentElement;
   root.dataset.theme = name;
   saveTheme(name);
-  return readChartTheme(root);
+  return { name, chart: readChartTheme(root) };
+}
+
+export function onFontsLoaded(redraw: () => void): () => void {
+  const fonts: Partial<Pick<FontFaceSet, "addEventListener" | "removeEventListener">> = document.fonts ?? {};
+  fonts.addEventListener?.("loadingdone", redraw);
+  return () => fonts.removeEventListener?.("loadingdone", redraw);
 }
 
 export const ThemeContext = createContext<Theme | null>(null);

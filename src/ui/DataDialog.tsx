@@ -53,7 +53,7 @@ export function DataDialog({ name, onClose }: DataDialogProps) {
     <Dialog
       title={name}
       details={<span className="quiet">{facts.join(", ")}</span>}
-      closeText="Fechar"
+      closeText="Close"
       onClose={onClose}
     >
       <div
