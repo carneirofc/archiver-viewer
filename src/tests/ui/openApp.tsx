@@ -6,10 +6,14 @@ import { viewOf } from "../../app/state";
 import { createViewer } from "../../app/viewer";
 import { lengthOf } from "../../core/timeWindow";
 import { App } from "../../ui/App";
-import { plotStores } from "../../ui/services";
+import { plotStores, type Services } from "../../ui/services";
 import { FakeAddress, FakeArchiver, FakeClock, FakePreferences, MINUTE, NOW, settled } from "../app/fakes";
 
-export async function open(query: string, prepare: (archiver: FakeArchiver) => void = () => undefined) {
+export async function open(
+  query: string,
+  prepare: (archiver: FakeArchiver) => void = () => undefined,
+  installation: Partial<Services["installation"]> = {}
+) {
   const archiver = new FakeArchiver();
   prepare(archiver);
   const clock = new FakeClock(NOW);
@@ -21,7 +25,15 @@ export async function open(query: string, prepare: (archiver: FakeArchiver) => v
   });
   const search = createSearch(viewer.archiver, viewer.notify, () => lengthOf(viewOf(viewer.state.get()).window));
   const exportFile = vi.fn(() => Promise.resolve());
-  const services = { viewer, search, exportFile, version: "1.0.0", logos: [], now: () => clock.now(), ...plotStores() };
+  const services = {
+    viewer,
+    search,
+    exportFile,
+    version: "1.0.0",
+    installation: { title: "Archiver Viewer", logos: [], ...installation },
+    now: () => clock.now(),
+    ...plotStores(),
+  };
   render(<App services={services} />);
   await act(() => viewer.open());
   await waitFor(() => expect(services.plotLayout.get()).not.toBeNull());

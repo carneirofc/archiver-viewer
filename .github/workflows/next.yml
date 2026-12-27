@@ -23,9 +23,13 @@ defaults:
     shell: bash
 
 jobs:
-  build:
+  verify:
+    uses: $/.github/workflows/test.yml
+
+  package:
+    needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -34,41 +38,15 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up the project
-        uses: $/.github/actions/setup
-
-      - name: Check formatting
-        run: pnpm run format:check
-
-      - name: Lint
-        run: pnpm run lint
-
-      - name: Find import cycles and unused code
-        run: pnpm run unused
-
-      - name: Check types
-        run: |
-          pnpm run typecheck
-          pnpm run e2e:typecheck
-          pnpm run bench:typecheck
-
-      - name: Test
-        run: pnpm test --coverage --reporter=default --reporter=json --outputFile.json=coverage/results.json
-
-      - name: Upload coverage
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: coverage
-          path: coverage
-          if-no-files-found: error
-          retention-days: 14
-
       - name: Compute version
         id: version
         run: echo "version=$(node -p "require('./package.json').version")-next.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
 
-      - name: Build
-        run: pnpm run build
+      - name: Download build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: archiver-viewer-${{ github.sha }}
+          path: build
 
       - name: Package
         env:
@@ -82,14 +60,6 @@ jobs:
           tar -czf "${name}.tar.gz" "${name}"
           rm -r "${name}"
 
-      - name: Upload site
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: site
-          path: build
-          if-no-files-found: error
-          retention-days: 14
-
       - name: Upload packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -98,40 +68,20 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  evidence:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      VERSION: ${{ needs.build.outputs.version }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up the project
-        uses: $/.github/actions/setup
-
-      - name: Install browser
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Download site
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: site
-          path: build
-
       - name: Download coverage
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: coverage
+          name: coverage-report
           path: coverage
 
-      - name: Compare with the released version
-        run: scripts/compare-release.sh 1.5.2 build
+      - name: Download browser reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: browser-reports
 
       - name: Collect evidence
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: .github/next/collect-evidence.sh "${VERSION}" release-evidence
 
       - name: Upload evidence
@@ -142,19 +92,8 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload failed browser reports
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: failed-browser-reports
-          path: |
-            playwright-report
-            test-results
-          if-no-files-found: ignore
-          retention-days: 14
-
   image:
-    needs: [build, evidence]
+    needs: package
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -162,17 +101,17 @@ jobs:
       packages: write
     env:
       IMAGE: ghcr.io/${{ github.repository }}
-      VERSION: ${{ needs.build.outputs.version }}
+      VERSION: ${{ needs.package.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Download site
+      - name: Download build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: site
+          name: archiver-viewer-${{ github.sha }}
           path: build
 
       - name: Build image
@@ -187,12 +126,7 @@ jobs:
             .
 
       - name: Smoke test image
-        run: |
-          docker run --detach --name preview --publish 8080:8080 "${IMAGE}:${VERSION}"
-          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 http://localhost:8080/ | grep "Archiver Viewer"
-          script="$(curl --fail --silent --show-error http://localhost:8080/ | grep --only-matching --extended-regexp 'assets/index-[^"]+\.js')"
-          curl --fail --silent --show-error --output /dev/null "http://localhost:8080/${script}"
-          docker rm --force preview
+        run: .github/next/smoke-test.sh "${IMAGE}:${VERSION}"
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -207,13 +141,13 @@ jobs:
           docker push "${IMAGE}:next"
 
   release:
-    needs: [build, evidence, image]
+    needs: [package, image]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     env:
-      VERSION: ${{ needs.build.outputs.version }}
+      VERSION: ${{ needs.package.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

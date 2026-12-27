@@ -1,0 +1,66 @@
+---
+title: Architecture
+description: How the parts of the viewer work together, the rules they keep, and where to make a change.
+---
+
+The viewer is a page without a server of its own. It asks the archiver for samples, keeps them in memory and draws them. [Set up the project](./set-up.mdx#project-structure) lists the folders. This page explains how they work together.
+
+## From a click to a line on the plot
+
+```text
+address bar ──► link ──► app/viewer ◄── ui  (buttons, fields, gestures)
+                             │
+                 one state: view, samples, alerts
+                             │
+          ┌──────────────────┴──────────────────┐
+          ▼                                     ▼
+   app/seriesLoader                         app/scene
+   what is missing? (domain/loadPlan)       what to draw?
+          │                                     │
+          ▼                                     ▼
+   archiver ──► worker reads the reply      chart ──► canvas
+```
+
+1. The interface calls an action of the [viewer](https://github.com/carneirofc/archiver-viewer-next/blob/next/src/app/viewer.ts), such as `step` or `plot`.
+2. The action makes a new view with a function of `src/domain/view.ts`, records it for undo, and writes it to the address bar.
+3. The [loader](https://github.com/carneirofc/archiver-viewer-next/blob/next/src/app/seriesLoader.ts) asks `src/domain/loadPlan.ts` which samples are missing, and requests only those.
+4. A worker reads the reply into typed arrays, so that a large reply does not block the page.
+5. The state changes. React updates the interface, and `src/app/scene.ts` describes the plot for the chart, which draws it.
+
+## State
+
+There is one store, and only `src/app` changes it. Its content is in [state.ts](https://github.com/carneirofc/archiver-viewer-next/blob/next/src/app/state.ts):
+
+| Part               | Content                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------ |
+| `history`          | The view and its earlier and later versions. A view is what a link describes: time range, PVs, options |
+| `series`           | For each PV, its details, its samples, the range they cover, and whether its updates arrive            |
+| `alerts`           | The messages for the user                                                                              |
+| `pendingRequests`  | How many requests wait for the archiver                                                                |
+| The other settings | Auto scroll, zoom, the tooltip and the axes, which are not part of a link                              |
+
+The values change by replacement, never in place. A component reads the part it needs with `useViewerState`, and is drawn again only when that part changes.
+
+The pointer and a drag move too often for that store. They have small stores of their own in `src/ui/services.ts`.
+
+## Rules
+
+- **Imports go one way.** `core` and `domain` know nothing about the browser, React or the archiver. The linter checks the allowed imports, listed in `MODULE_IMPORTS` of [eslint.config.mjs](https://github.com/carneirofc/archiver-viewer-next/blob/next/eslint.config.mjs).
+- **The outside world is passed in.** The clock, the address bar, cookies, `fetch` and the workers are created in [main.tsx](https://github.com/carneirofc/archiver-viewer-next/blob/next/src/main.tsx) and given to the parts that use them. Tests pass fake ones.
+- **Data from outside is checked where it enters:** links in `src/link`, replies in `src/archiver`, the settings of an installation in `src/app/installation.ts`.
+- **The plot must not claim more than the archiver answered.** The loader keeps the range that the answers cover. A PV without new answers is marked, and its line ends there.
+
+## Where to make a change
+
+| To change                              | Start in                                         |
+| -------------------------------------- | ------------------------------------------------ |
+| What a button or a key does            | `src/app/viewer.ts`, then its region in `src/ui` |
+| How time ranges, axes and options work | `src/domain/view.ts`                             |
+| When samples are requested             | `src/domain/loadPlan.ts`                         |
+| A request or the reading of its reply  | `src/archiver`                                   |
+| What a link contains                   | `src/link`, both reading and writing             |
+| How the plot looks                     | `src/chart/paint.ts`                             |
+| The Excel file                         | `src/export/workbook.ts`                         |
+| A setting of the installation          | `src/app/installation.ts`                        |
+
+Links, archiver requests and exports [must keep working](https://github.com/carneirofc/archiver-viewer-next/blob/next/ROADMAP.md#what-must-keep-working). The [comparison with v1.5.2](./browser-tests.mdx#compare-with-a-released-version) fails when one of them changes.

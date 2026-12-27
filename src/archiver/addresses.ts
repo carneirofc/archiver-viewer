@@ -5,13 +5,21 @@ const ARCHIVER_HOST = "ais-eng-srv-ca.cnpem.br";
 const BEAMLINES_PATH = "/archiver-beamlines";
 const MATCHING_LIMIT = "500";
 
+export interface ArchiverLocation {
+  readonly address: string;
+  readonly secondAppliance: string | null;
+}
+
 export interface SampleRequest {
   readonly name: string;
   readonly window: TimeWindow;
   readonly source: Source;
 }
 
-export const archiverAddress = (protocol: string): string => `${protocol}//${ARCHIVER_HOST}`;
+export const originalArchiver = (protocol: string): ArchiverLocation => ({
+  address: `${protocol}//${ARCHIVER_HOST}`,
+  secondAppliance: BEAMLINES_PATH,
+});
 
 const formatDate = (time: number): string => new Date(time).toJSON();
 
@@ -21,8 +29,10 @@ export function samplesUrl(archiver: string, { name, window, source }: SampleReq
   return `${archiver}/retrieval/data/getData.json?pv=${series}&${period}`;
 }
 
-export const metadataUrls = (archiver: string, name: string): readonly string[] =>
-  [archiver, `${archiver}${BEAMLINES_PATH}`].map((appliance) => `${appliance}/retrieval/bpl/getMetadata?pv=${name}`);
+export const metadataUrls = ({ address, secondAppliance }: ArchiverLocation, name: string): readonly string[] =>
+  [address, ...(secondAppliance === null ? [] : [`${address}${secondAppliance}`])].map(
+    (appliance) => `${appliance}/retrieval/bpl/getMetadata?pv=${name}`
+  );
 
 export const matchingNamesUrl = (archiver: string, text: string): string =>
   `${archiver}/retrieval/bpl/getMatchingPVs?${new URLSearchParams({ pv: text, limit: MATCHING_LIMIT }).toString()}`;

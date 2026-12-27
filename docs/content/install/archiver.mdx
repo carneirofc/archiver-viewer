@@ -3,26 +3,37 @@ title: Connect to an archiver
 description: Which archiver the viewer uses, what it requests, and what the network must allow.
 ---
 
-There are no settings yet. The address of the archiver is the constant `ARCHIVER_HOST` in [src/archiver/addresses.ts](https://github.com/carneirofc/archiver-viewer-next/blob/next/src/archiver/addresses.ts). To use another archiver, change it there and build again. [Issue 85](https://github.com/carneirofc/archiver-viewer-next/issues/85) will make it configurable.
+Set the address with `archiver` in the [settings of the installation](./customize.mdx). Without it, the viewer uses the archiver of its original site.
 
 ## Network access
 
 - **Who connects:** the browser contacts the archiver, not the server of the page. The computer that opens the page needs access to the archiver. The viewer contacts no other server, not even for its typefaces.
-- **Protocol:** the viewer uses the protocol of the page: HTTP from an HTTP page, HTTPS from an HTTPS page. The archiver must answer on the same one.
+- **Protocol:** the viewer uses the protocol of the page, unless the address in the settings names one. Browsers block requests to an HTTP archiver from an HTTPS page.
 - **CORS:** the page and the archiver usually have different addresses. The archiver, or a proxy in front of it, must then allow requests from the page with the `Access-Control-Allow-Origin` header.
+
+## Use the server of the page
+
+If the archiver does not allow requests from other addresses, let the server of the page pass them on. Then CORS is not needed, and only that server needs access to the archiver. Set `archiver` to `/archiver` and add this to the `server` block of nginx:
+
+```nginx
+location /archiver/ {
+    proxy_pass https://archiver.example.org/;
+    proxy_ssl_server_name on;
+}
+```
 
 ## Requests
 
 The viewer only reads. It sends `GET` requests to these paths of the archiver:
 
-| Path                                            | Used for                                                              |
-| ----------------------------------------------- | --------------------------------------------------------------------- |
-| `/retrieval/bpl/getMatchingPVs`                 | Search. It asks for at most 500 names and waits up to 10 seconds      |
-| `/retrieval/bpl/getMetadata`                    | Unit, type, precision and sampling of a PV                            |
-| `/archiver-beamlines/retrieval/bpl/getMetadata` | The same details, when the first path does not have them              |
-| `/retrieval/data/getData.json`                  | Samples, either raw or averaged with the `optimized_N` post-processor |
+| Path                                            | Used for                                                                                                    |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `/retrieval/bpl/getMatchingPVs`                 | Search. It asks for at most 500 names and waits up to 10 seconds                                            |
+| `/retrieval/bpl/getMetadata`                    | Unit, type, precision and sampling of a PV                                                                  |
+| `/archiver-beamlines/retrieval/bpl/getMetadata` | The same details, when the first path does not have them. Other archivers use the `secondAppliance` setting |
+| `/retrieval/data/getData.json`                  | Samples, either raw or averaged with the `optimized_N` post-processor                                       |
 
-Search and data use only the main archiver. A PV that exists only under `/archiver-beamlines` therefore has details, but neither search results nor data.
+Search and data use only the main archiver. A PV that exists only in the second appliance therefore has details, but neither search results nor data.
 
 A search asks for the details of every name it finds, one request for each and 24 at a time, so a broad search can send several hundred requests. Closing the list stops them.
 

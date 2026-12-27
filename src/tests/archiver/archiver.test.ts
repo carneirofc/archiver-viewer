@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
-import { archiverAddress, samplesUrl } from "../../archiver/addresses";
-import { createArchiver } from "../../archiver/archiver";
+import { originalArchiver, samplesUrl } from "../../archiver/addresses";
+import { createArchiver, createUnknownArchiver } from "../../archiver/archiver";
 import { loadSamples } from "../../archiver/loadSamples";
 
 const HOST = "http://ais-eng-srv-ca.cnpem.br";
@@ -21,7 +21,23 @@ function fakeFetch(answers: Record<string, Answer>) {
 }
 
 const archiverWith = (request: typeof fetch) =>
-  createArchiver(archiverAddress("http:"), (url, signal) => loadSamples(url, signal, request), request);
+  createArchiver(originalArchiver("http:"), (url, signal) => loadSamples(url, signal, request), request);
+
+test("without a second appliance only the main one is asked for details", async () => {
+  const request = fakeFetch({});
+  const location = { address: HOST, secondAppliance: null };
+  const archiver = createArchiver(location, (url, signal) => loadSamples(url, signal, request), request);
+  expect(await archiver.metadata("FAKE:Demo", open)).toEqual({ kind: "missing" });
+  expect(request.mock.calls.map(([address]) => address)).toEqual([METADATA]);
+});
+
+test("an unknown archiver refuses every request", async () => {
+  const archiver = createUnknownArchiver();
+  const sampleRequest = { name: "FAKE:Demo", window, source: { optimized: false, bins: 0 } };
+  await expect(archiver.searchNames("FAKE:*", open)).rejects.toThrow("not known");
+  await expect(archiver.metadata("FAKE:Demo", open)).rejects.toThrow("not known");
+  await expect(archiver.samples(sampleRequest, open)).rejects.toThrow("not known");
+});
 
 describe("addresses", () => {
   test("raw and optimised samples are asked as today", () => {

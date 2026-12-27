@@ -23,6 +23,7 @@ Changes since 1.5.2.
 - A PV that is not updated is marked in the table, with the time of its last update and a **Retry** button. Its line in the chart ends at that time.
 - The time of a sample has its date, so an old value is seen as old.
 - The licences of everything in the site, in `licences.txt` and behind the shortcuts button.
+- Each installation can set its title, icon, logos and archiver address in `custom/config.json`, without building the viewer again. With a mistake in the archiver address, the viewer asks no archiver.
 
 ### Changed
 
@@ -73,6 +74,10 @@ Changes since 1.5.2.
 - Alerts are no longer dropped when there are many.
 - An empty text value leaves a gap in the chart instead of a zero.
 - A PV whose name contains `__`, `_diff`, `optimized_`, `&` or `=` opens again from its own link. Links to all other PVs are written as before.
+
+### Security
+
+- SheetJS, which writes the Excel files, is updated from 0.18.5 to 0.20.3. The two known vulnerabilities of the old version affect programs that read Excel files, which the viewer does not do.
 
 ## 1.5.2 - 2026-08-19
 
