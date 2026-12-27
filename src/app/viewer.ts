@@ -55,6 +55,7 @@ export interface Viewer {
   readonly archiver: Archiver;
   open(): Promise<void>;
   settled(): Promise<void>;
+  visitAddress(): Promise<void>;
   plot(chosen: readonly ChosenVariable[]): Promise<void>;
   retry(name: string): Promise<void>;
   remove(name: string): Promise<void>;
@@ -80,15 +81,16 @@ export interface Viewer {
   notify: ReturnType<typeof createNotifier>;
 }
 
-export function createViewer({ archiver, clock, address, preferences }: ViewerOptions): Viewer {
-  const opening = parseLink(address.read(), clock.now());
-  const openingWindow = opening.window;
+function viewOfAddress(query: string, now: EpochMs): views.View {
+  const { variables, window, reference } = parseLink(query, now);
   const emptyView =
-    openingWindow === null
-      ? views.setReference(views.openingView(clock.now()), opening.reference)
-      : views.linkedView(openingWindow, opening.reference, clock.now());
+    window === null ? views.setReference(views.openingView(now), reference) : views.linkedView(window, reference, now);
+  return views.addVariables(emptyView, variables);
+}
+
+export function createViewer({ archiver, clock, address, preferences }: ViewerOptions): Viewer {
   const store = createStore<ViewerState>(
-    openingState(views.addVariables(emptyView, opening.variables), preferences.isSingleTooltip())
+    openingState(viewOfAddress(address.read(), clock.now()), preferences.isSingleTooltip())
   );
   const notify = createNotifier(store, clock);
   const counted = countRequests(archiver, (change) =>
@@ -97,18 +99,18 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
   let stopScrolling: () => void = () => undefined;
   let catchUp: () => void = () => undefined;
 
-  const correctAddress = (): void => {
-    const query = formatLink(viewOf(store.get()));
-    if (query !== address.read()) {
-      address.replace(query);
+  const updateAddress = (write: (query: string) => void): void => {
+    try {
+      const query = formatLink(viewOf(store.get()));
+      if (query !== address.read()) {
+        write(query);
+      }
+    } catch (error) {
+      notify("warning", "Address", `The link in the address bar is out of date, error ${describeError(error)}`);
     }
   };
-  const recordAddress = (): void => {
-    const query = formatLink(viewOf(store.get()));
-    if (query !== address.read()) {
-      address.push(query);
-    }
-  };
+  const correctAddress = (): void => updateAddress((query) => address.replace(query));
+  const recordAddress = (): void => updateAddress((query) => address.push(query));
   const loader = createSeriesLoader(store, counted, clock, notify, correctAddress);
 
   const noticeReducedData = (): void => {
@@ -165,14 +167,6 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
     }
   };
 
-  const updateAddress = (): void => {
-    try {
-      correctAddress();
-    } catch (error) {
-      notify("warning", "Address", `The link in the address bar is out of date, error ${describeError(error)}`);
-    }
-  };
-
   const startAutoScroll = (): void => {
     let stopTimer: () => void = () => undefined;
     const scroll = (cause: LoadCause): void => {
@@ -182,7 +176,7 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
         ...state,
         history: amend(state.history, views.goToPresent(viewOf(state), clock.now())),
       }));
-      updateAddress();
+      correctAddress();
       void loader.load(allNames(), cause);
     };
     stopScrolling = () => stopTimer();
@@ -225,6 +219,16 @@ export function createViewer({ archiver, clock, address, preferences }: ViewerOp
       noticeReducedData();
     },
     settled: () => loader.finished(),
+    async visitAddress() {
+      const query = address.read();
+      const before = viewOf(store.get());
+      if (query === formatLink(before)) {
+        return;
+      }
+      leavePresent();
+      apply((view) => views.revisit(view, viewOfAddress(query, clock.now())));
+      await loader.load(views.namesToLoad(before, viewOf(store.get())), "move");
+    },
     async plot(chosen) {
       const added = chosen.map(({ name, optimized, difference }): views.NewVariable => ({
         name,

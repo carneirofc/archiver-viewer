@@ -199,3 +199,17 @@ test("metadata missing from the main appliance is looked up in the beamlines one
   expect(archiver.metadataRequests()).toEqual([`main ${BEAMLINE.name}`, `beamlines ${BEAMLINE.name}`]);
   expect(archiver.dataRequests()).toEqual([{ pv: BEAMLINE.name, from: utc("14:00:00"), to: utc("14:10:00") }]);
 });
+
+test("the Back and Forward buttons of the browser show the addresses they visit", async ({ page, viewer }) => {
+  await viewer.open(plainLink(inTestWindow(CURRENT.name)));
+  await viewer.preset("5m");
+  await viewer.expectRange("10/03/2024, 11:05:00", "10/03/2024, 11:10:00");
+
+  await page.goBack();
+  await viewer.expectRange("10/03/2024, 11:00:00", "10/03/2024, 11:10:00");
+  await viewer.expectConfig({ from: utc("14:00:00"), to: utc("14:10:00") });
+
+  await page.goForward();
+  await viewer.expectRange("10/03/2024, 11:05:00", "10/03/2024, 11:10:00");
+  await viewer.expectConfig({ from: utc("14:05:00"), to: utc("14:10:00") });
+});

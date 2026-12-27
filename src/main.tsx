@@ -5,6 +5,7 @@ import { systemClock } from "./app/clock";
 import { createFileExport } from "./app/exportFile";
 import { createSearch } from "./app/search";
 import { viewOf } from "./app/state";
+import { reportUnexpectedErrors } from "./app/unexpectedErrors";
 import { createViewer } from "./app/viewer";
 import { archiverAddress } from "./archiver/addresses";
 import { createArchiver } from "./archiver/archiver";
@@ -14,6 +15,7 @@ import { createExporter } from "./export/exporter";
 import cnpemLogo from "./img/labLogo1.png";
 import siriusLogo from "./img/labLogo2.png";
 import { App } from "./ui/App";
+import { ErrorBoundary } from "./ui/ErrorBoundary";
 import { plotStores } from "./ui/services";
 import "@fontsource-variable/geist/wght.css";
 import "@fontsource-variable/geist-mono/wght.css";
@@ -36,6 +38,7 @@ const viewer = createViewer({
   address: browserAddress,
   preferences: cookiePreferences,
 });
+reportUnexpectedErrors(window, viewer.notify);
 const search = createSearch(viewer.archiver, viewer.notify, () => lengthOf(viewOf(viewer.state.get()).window));
 
 const root = document.getElementById("root");
@@ -44,20 +47,22 @@ if (root === null) {
 }
 createRoot(root).render(
   <StrictMode>
-    <App
-      services={{
-        viewer,
-        search,
-        version: __VERSION__,
-        logos: [
-          { name: "CNPEM", picture: cnpemLogo },
-          { name: "LNLS Sirius", picture: siriusLogo },
-        ],
-        now: systemClock.now,
-        exportFile: createFileExport(buildWorkbook, downloadFile, viewer.notify),
-        ...plotStores(),
-      }}
-    />
+    <ErrorBoundary name="viewer" action={{ text: "Reload", run: () => location.reload() }}>
+      <App
+        services={{
+          viewer,
+          search,
+          version: __VERSION__,
+          logos: [
+            { name: "CNPEM", picture: cnpemLogo },
+            { name: "LNLS Sirius", picture: siriusLogo },
+          ],
+          now: systemClock.now,
+          exportFile: createFileExport(buildWorkbook, downloadFile, viewer.notify),
+          ...plotStores(),
+        }}
+      />
+    </ErrorBoundary>
   </StrictMode>
 );
 document.addEventListener("visibilitychange", () => {
@@ -65,4 +70,5 @@ document.addEventListener("visibilitychange", () => {
     viewer.catchUp();
   }
 });
+window.addEventListener("popstate", () => void viewer.visitAddress());
 void viewer.open();

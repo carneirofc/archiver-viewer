@@ -47,11 +47,6 @@ export const PRESETS: readonly Preset[] = [
 
 export const DEFAULT_INTERVAL = 10 * MINUTE;
 
-export function longestPresetWithin(milliseconds: number): number {
-  const fitting = PRESETS.find((preset) => preset.milliseconds <= milliseconds);
-  return (fitting ?? PRESETS[PRESETS.length - 1]).milliseconds;
-}
-
 export interface PeriodText {
   readonly amount: number;
   readonly unit: PeriodUnit;
