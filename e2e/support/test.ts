@@ -1,12 +1,16 @@
 import { expect, test as base } from "@playwright/test";
 import { recordCanvasDrawing } from "./canvasRecorder";
+import type { CompatibleViewer } from "./compatibleViewer";
+import { isReleasedBuild } from "./environment";
 import { ARCHIVER_HOST, FakeArchiver } from "./fakeArchiver";
+import { ReleasedViewer } from "./releasedViewer";
 import { NOW } from "./time";
 import { Viewer } from "./viewer";
 
 interface Fixtures {
   archiver: FakeArchiver;
   viewer: Viewer;
+  compatibleViewer: CompatibleViewer;
   uncaughtErrors: string[];
   onlyKnownHosts: void;
 }
@@ -42,6 +46,9 @@ export const test = base.extend<Fixtures>({
     await page.addInitScript(recordCanvasDrawing);
     await page.clock.install({ time: NOW });
     await use(new Viewer(page, archiver));
+  },
+  compatibleViewer: async ({ page, archiver, viewer }, use) => {
+    await use(isReleasedBuild ? await ReleasedViewer.start(page, archiver) : viewer);
   },
 });
 

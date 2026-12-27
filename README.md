@@ -2,7 +2,7 @@
 
 A web page to search, plot and export data stored in an [EPICS Archiver Appliance](https://epicsarchiver.readthedocs.io/en/latest/). It was made at CNPEM/LNLS for the Sirius accelerator, where it is in daily use.
 
-![Three PVs plotted over ten minutes, with the toolbar above the chart and the list of PVs below it](https://github.com/carneirofc/archiver-viewer-next/releases/download/v1.6.0-next.4/tooltip-cursor-preview.png)
+![Three PVs with different units plotted over ten minutes, each unit in its own strip, with the values at the crosshair and the table of PVs below](./e2e/approved/three-variables.png)
 
 _PV names and values in this picture are fake._
 
@@ -26,4 +26,4 @@ The pages are written in [docs/content](./docs/content).
 
 ## Licence
 
-`package.json` declares `GPLv3`, but there is no licence file in this repository.
+Archiver Viewer is available under the [GNU General Public License, version 3](./LICENSE).

@@ -1,0 +1,16 @@
+{
+  "scenario": "empty",
+  "runs": 3,
+  "processor": "11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
+  "loadAverageBefore": 1.7,
+  "loadAverageAfter": 1.7,
+  "measures": {
+    "load.settled": 203,
+    "load.longestFreeze": 116,
+    "load.cpu": 123.27,
+    "load.heapMB": 10.68,
+    "download.files": 66,
+    "download.KB": 4250.37,
+    "download.gzipKB": 1025.58
+  }
+}

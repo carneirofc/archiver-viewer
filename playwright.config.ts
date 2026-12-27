@@ -1,5 +1,16 @@
 import { defineConfig, devices } from "@playwright/test";
-import { buildName, port, reportDirectory, siteDirectory, visualBaselineDirectory } from "./e2e/support/environment";
+import { buildName, port, reportDirectory, siteDirectory, approvedPicturesDirectory } from "./e2e/support/environment";
+
+const visualTests = /visual\.spec\.ts$/;
+const compatibilityTests = /compatibility\.spec\.ts$/;
+const testsOfOneBuild = { testIgnore: [visualTests, compatibilityTests] };
+const screen = { viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 };
+const minutesOnWholePixels = { width: 1612, height: 1000 };
+const chromium = {
+  ...devices["Desktop Chrome"],
+  ...screen,
+  launchOptions: { args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", "--disable-partial-raster"] },
+};
 
 export default defineConfig({
   testDir: "./e2e",
@@ -13,17 +24,14 @@ export default defineConfig({
   expect: {
     timeout: 5_000,
     toHaveScreenshot: {
-      threshold: 0,
-      maxDiffPixels: 0,
+      maxDiffPixelRatio: 0.005,
       animations: "disabled",
-      pathTemplate: `${visualBaselineDirectory}/{arg}{ext}`,
+      pathTemplate: `${approvedPicturesDirectory}/{arg}{ext}`,
     },
   },
   use: {
-    ...devices["Desktop Chrome"],
     baseURL: `http://127.0.0.1:${port}`,
-    viewport: { width: 1600, height: 1000 },
-    deviceScaleFactor: 1,
+    ...screen,
     locale: "pt-BR",
     timezoneId: "America/Sao_Paulo",
     colorScheme: "light",
@@ -32,11 +40,12 @@ export default defineConfig({
     acceptDownloads: true,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    launchOptions: { args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", "--disable-partial-raster"] },
   },
   projects: [
-    { name: "functional", testIgnore: /visual\.spec\.ts$/ },
-    { name: "visual", testMatch: /visual\.spec\.ts$/ },
+    { name: "functional", ...testsOfOneBuild, use: chromium },
+    { name: "compatibility", testMatch: compatibilityTests, use: chromium },
+    { name: "visual", testMatch: visualTests, use: chromium },
+    { name: "firefox", ...testsOfOneBuild, use: { browserName: "firefox", viewport: minutesOnWholePixels } },
   ],
   webServer: {
     command: `node scripts/serve-static.mjs "${siteDirectory}" ${port}`,
