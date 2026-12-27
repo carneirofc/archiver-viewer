@@ -2,17 +2,25 @@ import type { ColumnSummary } from "../core/columnSummary";
 
 export type PathSink = Pick<Path2D, "moveTo" | "lineTo">;
 
+export interface Span {
+  readonly from: number;
+  readonly to: number;
+}
+
 export function traceSteps(
   summary: ColumnSummary,
   toY: (value: number) => number,
-  width: number,
+  { from, to }: Span,
   path: PathSink
 ): void {
+  if (from >= to) {
+    return;
+  }
   const { count, before, columns, lows, highs, lasts } = summary;
   let isDrawing = Number.isFinite(before);
   let heldY = isDrawing ? toY(before) : 0;
   if (isDrawing) {
-    path.moveTo(0, heldY);
+    path.moveTo(from, heldY);
   }
   for (let index = 0; index < count; index++) {
     const x = columns[index] + 0.5;
@@ -44,6 +52,6 @@ export function traceSteps(
     }
   }
   if (isDrawing) {
-    path.lineTo(width, heldY);
+    path.lineTo(to, heldY);
   }
 }

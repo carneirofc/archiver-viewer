@@ -1,46 +1,11 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { describe, expect, test, vi } from "vitest";
-import { createSearch } from "../../app/search";
-import { viewOf } from "../../app/state";
-import { createViewer } from "../../app/viewer";
-import { lengthOf } from "../../core/timeWindow";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, test } from "vitest";
 import { formatStamp } from "../../domain/timestamp";
-import { App } from "../../ui/App";
-import { plotStores } from "../../ui/services";
-import { FakeAddress, FakeArchiver, FakeClock, FakePreferences, MINUTE, NOW } from "../app/fakes";
+import { type FakeArchiver, MINUTE, NOW } from "../app/fakes";
 import { metadataOf } from "../archiver/metadata";
 import { samplesOf } from "../core/columns";
+import { open, rowOf } from "./openApp";
 
-async function open(query: string, prepare: (archiver: FakeArchiver) => void = () => undefined) {
-  const archiver = new FakeArchiver();
-  prepare(archiver);
-  const viewer = createViewer({
-    archiver,
-    clock: new FakeClock(NOW),
-    address: new FakeAddress(query),
-    preferences: new FakePreferences(),
-  });
-  const search = createSearch(viewer.archiver, viewer.notify, () => lengthOf(viewOf(viewer.state.get()).window));
-  const exportFile = vi.fn(() => Promise.resolve());
-  const services = { viewer, search, exportFile, version: "1.0.0", logos: [], now: () => NOW, ...plotStores() };
-  render(<App services={services} />);
-  await act(() => viewer.open());
-  await waitFor(() => expect(services.plotLayout.get()).not.toBeNull());
-  return {
-    archiver,
-    viewer,
-    services,
-    user: userEvent.setup(),
-    view: () => viewOf(viewer.state.get()),
-    minutes: () =>
-      [viewOf(viewer.state.get()).window.start, viewOf(viewer.state.get()).window.end].map(
-        (time) => (time - NOW) / MINUTE
-      ),
-  };
-}
-
-const rowOf = (name: string) => screen.getByText(name, { selector: ".name" }).closest("tr") as HTMLElement;
 const plot = () => screen.getByRole("application", { name: "Plot" });
 const surface = () => plot().querySelector(".cursor-layer") as HTMLElement;
 

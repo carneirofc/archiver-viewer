@@ -2,7 +2,7 @@ import type { BuildWorkbook } from "../export/exporter";
 import type { ExportedVariable } from "../export/workbook";
 import { NO_SAMPLES } from "../core/samples";
 import { describeError, type Notify } from "./alerts";
-import { plottedView, seriesOf, type ViewerState, viewOf } from "./state";
+import { plottedView, seriesOf, shownSamples, type ViewerState, viewOf } from "./state";
 import type { Viewer } from "./viewer";
 
 const FILE_NAME = "export.xlsx";
@@ -11,11 +11,22 @@ const FILE_TYPE = "application/octet-stream";
 export type SaveFile = (file: Blob, name: string) => void;
 
 function exportedVariables(state: ViewerState): readonly ExportedVariable[] {
-  return plottedView(state).variables.flatMap(({ name }) => {
-    const { metadata, held } = seriesOf(state, name);
-    return metadata === null
+  const { variables, reference, window } = plottedView(state);
+  return variables.flatMap((variable) => {
+    const { name } = variable;
+    const series = seriesOf(state, name);
+    const shown = shownSamples(series, variable, reference);
+    return series.metadata === null
       ? []
-      : [{ name, metadata, samples: held?.samples ?? NO_SAMPLES, offset: held?.offset ?? 0 }];
+      : [
+          {
+            name,
+            metadata: series.metadata,
+            samples: shown?.samples ?? NO_SAMPLES,
+            offset: shown?.offset ?? 0,
+            answeredUntil: shown?.coverage.end ?? window.end,
+          },
+        ];
   });
 }
 

@@ -1,6 +1,6 @@
 import { utils, write } from "xlsx";
 import { MISSING_CODE, type Samples } from "../core/samples";
-import type { TimeWindow } from "../core/timeWindow";
+import type { EpochMs, TimeWindow } from "../core/timeWindow";
 import type { VariableMetadata } from "../domain/variable";
 import { rowsWithin } from "../domain/variableSamples";
 
@@ -13,6 +13,7 @@ export interface ExportedVariable {
   readonly metadata: VariableMetadata;
   readonly samples: Samples;
   readonly offset: number;
+  readonly answeredUntil: EpochMs;
 }
 
 interface SheetRow {
@@ -38,8 +39,8 @@ const formatTime = (time: number): string => {
 
 const knownCode = (code: number): number | undefined => (code === MISSING_CODE ? undefined : code);
 
-function sheetRows({ name, samples, offset }: ExportedVariable, window: TimeWindow): SheetRow[] {
-  const rows = rowsWithin(samples, window, offset);
+function sheetRows({ name, samples, offset, answeredUntil }: ExportedVariable, window: TimeWindow): SheetRow[] {
+  const rows = rowsWithin(samples, { start: window.start, end: Math.min(window.end, answeredUntil) }, offset);
   if (rows.length > MOST_SHEET_ROWS) {
     const limit = MOST_SHEET_ROWS.toLocaleString("en-US");
     throw new Error(`${name} has more than the ${limit} samples that fit in one sheet. Choose a shorter period.`);

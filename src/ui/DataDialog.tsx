@@ -1,11 +1,13 @@
 import { useMemo } from "react";
-import { seriesOf, viewOf } from "../app/state";
+import { seriesOf, shownSamples, viewOf } from "../app/state";
 import { NO_SAMPLES, type Sample } from "../core/samples";
 import { severityName, statusName } from "../domain/alarms";
+import { describeUpdates } from "../app/updates";
 import { displayPrecision, formatValue } from "../domain/format";
 import { formatPreciseStamp } from "../domain/timestamp";
 import { rowsWithin } from "../domain/variableSamples";
 import { Dialog } from "./Dialog";
+import { useServices } from "./services";
 import { useViewerState } from "./useStore";
 import { useVirtualRows } from "./useVirtualRows";
 
@@ -18,10 +20,17 @@ interface DataDialogProps {
 }
 
 export function DataDialog({ name, onClose }: DataDialogProps) {
+  const { now } = useServices();
   const window = useViewerState((state) => viewOf(state).window);
   const variable = useViewerState((state) => viewOf(state).variables.find((one) => one.name === name));
-  const { metadata, held } = useViewerState((state) => seriesOf(state, name));
-  const rows = useMemo(() => rowsWithin(held?.samples ?? NO_SAMPLES, window, held?.offset ?? 0), [held, window]);
+  const reference = useViewerState((state) => viewOf(state).reference);
+  const series = useViewerState((state) => seriesOf(state, name));
+  const { metadata } = series;
+  const shown = variable === undefined ? null : shownSamples(series, variable, reference);
+  const rows = useMemo(() => {
+    const end = Math.min(window.end, shown?.coverage.end ?? window.end);
+    return rowsWithin(shown?.samples ?? NO_SAMPLES, { start: window.start, end }, shown?.offset ?? 0);
+  }, [shown, window]);
   const virtual = useVirtualRows(rows.length, ROW_HEIGHT);
   const precision = displayPrecision(metadata?.PREC);
   const facts = [
@@ -30,6 +39,7 @@ export function DataDialog({ name, onClose }: DataDialogProps) {
     variable?.optimized === true ? "Optimized" : "",
     metadata?.DBRType,
     `${rows.length} samples`,
+    describeUpdates(series, now()),
   ].filter(Boolean);
 
   const textOf = (value: Sample["value"]): string => {

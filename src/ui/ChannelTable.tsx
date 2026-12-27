@@ -1,8 +1,9 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type Reading, readingAt, seriesScene } from "../app/scene";
+import { latestReading, type Reading, readingAt, seriesScene } from "../app/scene";
 import { type Series, seriesOf, viewOf } from "../app/state";
+import { describeUpdates, isBehind } from "../app/updates";
 import { inkOn, parseColor, toHex } from "../chart/color";
-import type { TimeWindow } from "../core/timeWindow";
+import type { EpochMs, TimeWindow } from "../core/timeWindow";
 import { severityName } from "../domain/alarms";
 import { formatPreciseClock } from "../domain/timestamp";
 import type { Variable } from "../domain/variable";
@@ -20,7 +21,7 @@ const COLUMNS = ["number", "color", "eye", "name", "value", "time", "alarm", "di
 
 export function ChannelTable() {
   const { cursor } = useServices();
-  const { variables, window } = useViewerState(viewOf);
+  const { variables, window, reference } = useViewerState(viewOf);
   const series = useViewerState((state) => state.series);
   const isAtCursor = useStore(cursor, (point) => point !== null);
   const [shownData, setShownData] = useState<string | null>(null);
@@ -60,6 +61,7 @@ export function ChannelTable() {
               number={index + 1}
               variable={variable}
               series={seriesOf({ series }, variable.name)}
+              reference={reference}
               window={window}
               onShowData={setShownData}
             />
@@ -75,22 +77,34 @@ interface ChannelRowProps {
   readonly number: number;
   readonly variable: Variable;
   readonly series: Series;
+  readonly reference: EpochMs;
   readonly window: TimeWindow;
   readonly onShowData: (name: string) => void;
 }
 
-const ChannelRow = memo(function ChannelRow({ number, variable, series, window, onShowData }: ChannelRowProps) {
-  const { viewer, cursor } = useServices();
+const ChannelRow = memo(function ChannelRow({
+  number,
+  variable,
+  series,
+  reference,
+  window,
+  onShowData,
+}: ChannelRowProps) {
+  const { viewer, cursor, now } = useServices();
   const { chart } = useTheme();
   const { name, visible, difference, optimized, bins } = variable;
-  const scene = useMemo(() => seriesScene(variable, series, number, chart), [variable, series, number, chart]);
+  const scene = useMemo(
+    () => seriesScene(variable, series, { number, reference }, chart),
+    [variable, series, number, reference, chart]
+  );
   const rgb = parseColor(scene.color);
 
-  const read = useCallback(
-    (): Reading => readingAt(scene, cursor.get()?.time ?? window.end, window),
-    [scene, cursor, window]
-  );
+  const read = useCallback((): Reading => {
+    const point = cursor.get();
+    return point === null ? latestReading(scene, window) : readingAt(scene, point.time, window);
+  }, [scene, cursor, window]);
   const valueText = useCallback(() => read().text, [read]);
+  const unitText = useCallback(() => (read().time === null ? "" : scene.unit), [read, scene]);
   const timeText = useCallback(() => {
     const { time } = read();
     return time === null ? "" : formatPreciseClock(time);
@@ -142,15 +156,22 @@ const ChannelRow = memo(function ChannelRow({ number, variable, series, window, 
       </td>
       {series.status === "plotted" ? (
         <>
-          <td className="number value data">
-            <LiveText text={valueText} subscribe={cursor.subscribe} /> <span className="quiet">{scene.unit}</span>
+          <td className={scene.isCurrent ? "number value data" : "number value data stale"}>
+            <LiveText text={valueText} subscribe={cursor.subscribe} />{" "}
+            <LiveText className="quiet" text={unitText} subscribe={cursor.subscribe} />
           </td>
-          <td className="sample-time data quiet">
-            <LiveText text={timeText} subscribe={cursor.subscribe} />
-          </td>
-          <td>
-            <LiveSeverity read={read} />
-          </td>
+          {scene.isCurrent ? (
+            <>
+              <td className="sample-time data quiet">
+                <LiveText text={timeText} subscribe={cursor.subscribe} />
+              </td>
+              <td>
+                <LiveSeverity read={read} />
+              </td>
+            </>
+          ) : (
+            <UpdateState name={name} series={series} now={now()} />
+          )}
         </>
       ) : (
         <LoadState name={name} hasFailed={series.status === "failed"} />
@@ -207,8 +228,41 @@ const ChannelRow = memo(function ChannelRow({ number, variable, series, window, 
   );
 });
 
-function LoadState({ name, hasFailed }: { readonly name: string; readonly hasFailed: boolean }) {
+interface UpdateStateProps {
+  readonly name: string;
+  readonly series: Series;
+  readonly now: EpochMs;
+}
+
+function UpdateState({ name, series, now }: UpdateStateProps) {
+  const text = describeUpdates(series, now);
+  const isWarning = isBehind(series);
+  return (
+    <>
+      <td className="sample-time quiet">
+        {isWarning ? (
+          <span className="severity" data-severity="2">
+            {text}
+          </span>
+        ) : (
+          text
+        )}
+      </td>
+      <td>{isWarning && <RetryButton name={name} />}</td>
+    </>
+  );
+}
+
+function RetryButton({ name }: { readonly name: string }) {
   const { viewer } = useServices();
+  return (
+    <button type="button" className="button boxed" aria-label={`Retry ${name}`} onClick={() => void viewer.retry(name)}>
+      Retry
+    </button>
+  );
+}
+
+function LoadState({ name, hasFailed }: { readonly name: string; readonly hasFailed: boolean }) {
   return (
     <>
       <td className="number quiet">
@@ -221,18 +275,7 @@ function LoadState({ name, hasFailed }: { readonly name: string; readonly hasFai
         )}
       </td>
       <td className="sample-time" />
-      <td>
-        {hasFailed && (
-          <button
-            type="button"
-            className="button boxed"
-            aria-label={`Retry ${name}`}
-            onClick={() => void viewer.retry(name)}
-          >
-            Retry
-          </button>
-        )}
-      </td>
+      <td>{hasFailed && <RetryButton name={name} />}</td>
     </>
   );
 }

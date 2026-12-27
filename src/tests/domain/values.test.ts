@@ -141,8 +141,8 @@ describe("the rows of a table", () => {
   });
 });
 
-test("the value closest to a time is zero when it is not a number", () => {
+test("the value closest to a time is unknown when it is not a number", () => {
   const samples = samplesOf([10, 1], [20, "off"]);
-  expect([12, 19].map((time) => valueClosestTo(samples, time))).toEqual([1, 0]);
-  expect(valueClosestTo(NO_SAMPLES, 5)).toBe(0);
+  expect([12, 19].map((time) => valueClosestTo(samples, time))).toEqual([1, null]);
+  expect(valueClosestTo(NO_SAMPLES, 5)).toBeNull();
 });

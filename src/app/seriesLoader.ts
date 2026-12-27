@@ -160,25 +160,26 @@ export function createSeriesLoader(
       source,
       coverage: { start, end: Math.min(window.end, requestedAt) },
       samples,
+      reference: null,
       offset: 0,
     };
   };
 
-  const differenceOffset = async (
+  const withDifference = async (
     { name, difference }: Variable,
-    { samples }: HeldSamples,
+    held: HeldSamples,
     signal: AbortSignal
-  ): Promise<number> => {
+  ): Promise<HeldSamples> => {
     if (!difference) {
-      return 0;
+      return { ...held, reference: null, offset: 0 };
     }
     const { reference, window } = viewOf(store.get());
     if (reference >= window.start && reference <= window.end) {
-      return valueClosestTo(samples, reference);
+      return { ...held, reference, offset: valueClosestTo(held.samples, reference) };
     }
     const around = { start: reference - REFERENCE_MARGIN, end: reference + REFERENCE_MARGIN };
     const raw = await requestSamples(name, around, { optimized: false, bins: 0 }, signal);
-    return valueClosestTo(raw, reference);
+    return { ...held, reference, offset: valueClosestTo(raw, reference) };
   };
 
   const loadMetadata = async (name: string, signal: AbortSignal): Promise<VariableMetadata | null> => {
@@ -260,7 +261,7 @@ export function createSeriesLoader(
         return;
       }
       const [loaded, samples] = await loadOrFallBack(variable, isFirstLoad, cause, signal);
-      const held = { ...samples, offset: await differenceOffset(loaded, samples, signal) };
+      const held = await withDifference(loaded, samples, signal);
       signal.throwIfAborted();
       if (metadata === null) {
         throw new NoSeriesError(`The archiver has no metadata of ${askedName}`);
