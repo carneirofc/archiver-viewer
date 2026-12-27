@@ -22,8 +22,15 @@ export function installProbe(): void {
   }).observe({ type: "longtask", buffered: true });
 
   for (const context of [CanvasRenderingContext2D, OffscreenCanvasRenderingContext2D]) {
-    const prototype = context.prototype as { stroke: (this: CanvasRenderingContext2D, ...path: unknown[]) => void };
-    const { stroke } = prototype;
+    const prototype = context.prototype as Record<
+      "stroke" | "drawImage",
+      (this: CanvasRenderingContext2D, ...drawn: unknown[]) => void
+    >;
+    const { stroke, drawImage } = prototype;
+    prototype.drawImage = function (...image) {
+      drawImage.apply(this, image);
+      probe.lastActivity = performance.now();
+    };
     prototype.stroke = function (...path) {
       stroke.apply(this, path);
       probe.lastActivity = performance.now();
