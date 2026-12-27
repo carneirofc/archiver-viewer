@@ -11,5 +11,15 @@
     "/https?:\\S+/g"
   ],
   "flagWords": ["utilize", "utilise", "simply", "easily"],
-  "words": ["archiver", "carneirofc", "CNPEM", "EPICS", "Fumadocs", "knip", "LNLS", "pnpm"]
+  "words": [
+    "archiver",
+    "carneirofc",
+    "CNPEM",
+    "EPICS",
+    "Fumadocs",
+    "knip",
+    "LNLS",
+    "pnpm",
+    "zizmor"
+  ]
 }
