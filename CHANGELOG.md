@@ -73,6 +73,8 @@ Changes since 1.5.2.
 - A PV that fails to load stays in the list and in the address.
 - A new PV no longer gets a colour that was chosen by hand for another PV.
 - A link with only a start or only an end opens.
+- A link that cannot be read, or a date in it, shows an alert. Before, the viewer opened empty or on the last ten minutes and said nothing.
+- A PV without averages keeps **Diff?** when its link opens.
 - The window of a link keeps its length when it is moved. Before, a link to 90 minutes became one hour with **Backward**, **Now**, **Forward**, new dates or **Auto scroll**.
 - An export that cannot be written shows an alert that says why.
 - Times in the Excel file have milliseconds with three digits: 5 ms is written `.005` instead of `.5`, which looks like half a second. Scripts that add the zeros themselves must stop doing so.

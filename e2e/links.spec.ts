@@ -1,6 +1,6 @@
 import { inAnyOrder } from "./support/inAnyOrder";
 import { compressedLink, inTestWindow, plainLink } from "./support/links";
-import { BEAMLINE, CURRENT, INJECTION, PRESSURE } from "./support/processVariables";
+import { BEAMLINE, CURRENT, INJECTION, PRESSURE, WITHOUT_OPTIMISED_DATA } from "./support/processVariables";
 import { expect, test } from "./support/test";
 import { HOUR, MINUTE, NOW, plus, utc, WINDOW_END, WINDOW_START } from "./support/time";
 
@@ -191,6 +191,28 @@ for (const { title, dates, from, to } of incompleteRanges) {
     expect(new Date(utc(to)).getTime() - new Date(utc(from)).getTime()).toBe(HOUR);
   });
 }
+
+test("a damaged link opens an empty viewer and says so", async ({ viewer }) => {
+  await viewer.open(compressedLink(inTestWindow(CURRENT.name)).slice(0, -40));
+
+  await expect(viewer.latestAlert).toContainText("The link cannot be read");
+  await viewer.expectEntries([]);
+});
+
+test("a date that cannot be read is named, and the variables open", async ({ viewer }) => {
+  await viewer.open(plainLink([`pv=${CURRENT.name}`, "from=yesterday", `to=${utc("14:10:00")}`]));
+
+  await expect(viewer.latestAlert).toContainText('The date "yesterday" of "from" cannot be read');
+  await viewer.expectEntries([{ name: CURRENT.name }]);
+  await viewer.expectConfig({ from: utc("13:10:00"), to: utc("14:10:00") });
+});
+
+test("a variable without optimised data keeps its difference", async ({ viewer }) => {
+  await viewer.open(compressedLink(inTestWindow(`optimized_800(${WITHOUT_OPTIMISED_DATA.name})_diff`)));
+
+  await viewer.expectEntries([{ name: WITHOUT_OPTIMISED_DATA.name, optimised: false, diff: true }]);
+  await viewer.expectConfig({ pvs: [`${WITHOUT_OPTIMISED_DATA.name}_diff__rgba(0, 0, 128, 1.0)`] });
+});
 
 test("metadata missing from the main appliance is looked up in the beamlines one", async ({ viewer, archiver }) => {
   await viewer.open(plainLink(inTestWindow(BEAMLINE.name)));

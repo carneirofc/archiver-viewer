@@ -82,6 +82,30 @@ describe("opening", () => {
   });
 });
 
+describe("links that cannot be read", () => {
+  test.each([
+    ["?pvConfig=corrupt", []],
+    ["?pv=100%", []],
+    [`?pv=A&from=yesterday&to=2024-03-10T15:00:00Z`, ["A"]],
+  ])("%s says so once and opens the rest", async (query, names) => {
+    const app = await open(query);
+    expect(app.names()).toEqual(names);
+    expect(app.alerts()).toHaveLength(1);
+    expect(app.alerts()[0]).toMatch(/^Link: /);
+  });
+
+  test("going back to one says so too", async () => {
+    const app = await open(`?pv=A&${TEN_MINUTES}`);
+    app.address.replace("?pvConfig=corrupt");
+    await app.viewer.visitAddress();
+    expect(app.alerts()[0]).toMatch(/^Link: /);
+  });
+
+  test.each(["", "?theme=dark", `?pv=A&${TEN_MINUTES}`])("nothing is said about %j", async (query) => {
+    expect((await open(query)).alerts()).toEqual([]);
+  });
+});
+
 describe("failures", () => {
   test.each<[string, () => Promise<Samples | null>]>([
     ["the request fails", () => Promise.reject(new ArchiverError("status", "/data"))],
@@ -113,7 +137,9 @@ describe("failures", () => {
     const app = await open(`?pv=optimized_50(A)_diff&${TEN_MINUTES}`, (archiver) => {
       archiver.answerSamples = (request) => (request.source.optimized ? samplesOf() : everyMinute(request));
     });
-    expect(app.view().variables[0]).toMatchObject({ optimized: false, difference: false });
+    expect(app.view().variables[0]).toMatchObject({ optimized: false, difference: true });
+    expect(app.addressText()).toContain("pv=A_diff__");
+    expect(app.held("A")?.offset).not.toBeNull();
     expect(app.alerts().join()).toContain("Failed to retrieve optimized data for A using optimize_50");
   });
 

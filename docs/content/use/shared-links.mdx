@@ -23,7 +23,7 @@ http://127.0.0.1:8080/?pv=FAKE:Demo-Beam:Current&pv=optimized_800(FAKE:Toy-Vacuu
 | `from`, `to`                       | Start and end of the window. Without both, the link opens the last 10 minutes                      |
 | `ref`                              | Reference time for difference data. When `to` is in the past, the default is the end of the window |
 
-Write dates as `2024-03-10T14:00:00Z`, in UTC. A date and time without a time zone is read in the time zone of the browser. With only one of `from` and `to`, the window is one hour long. If they are in the wrong order, the viewer swaps them.
+Write dates as `2024-03-10T14:00:00Z`, in UTC. A date and time without a time zone is read in the time zone of the browser. With only one of `from` and `to`, the window is one hour long. If they are in the wrong order, the viewer swaps them. A date that cannot be read is ignored, and an alert names it.
 
 Every PV name works in the links that the viewer writes. In a link written by hand, `&` always separates parameters, and a name that ends in `_diff` or in `__` and a colour is read as a name with that option.
 
@@ -43,3 +43,5 @@ node -e 'console.log(require("lz-string").compressToEncodedURIComponent(process.
 ```
 
 When a link has `pvConfig`, its other parameters are ignored.
+
+A compressed link works only as a whole. If the end is missing, an alert says so, and the viewer opens empty or with a part of the view.
