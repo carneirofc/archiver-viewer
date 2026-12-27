@@ -18,6 +18,7 @@
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "1.63.0",
     "@testing-library/dom": "10.4.2",
@@ -44,7 +45,7 @@
     "vitest": "5.1.2"
   },
   "scripts": {
-    "lint": "eslint . --max-warnings 0",
+    "lint": "eslint . --max-warnings 0 && biome lint --error-on-warnings",
     "build": "vite build",
     "start": "vite",
     "format": "prettier --write .",

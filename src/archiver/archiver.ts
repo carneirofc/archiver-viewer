@@ -67,6 +67,7 @@ export function createArchiver(location: ArchiverLocation, loadSamples: LoadSamp
     },
     async metadata(name, signal) {
       for (const url of metadataUrls(location, name)) {
+        // biome-ignore lint/performance/noAwaitInLoops: the next address is asked only if the PV is missing at this one
         const reply = await requestMetadata(url, signal);
         if (reply.kind !== "missing") {
           return reply;
