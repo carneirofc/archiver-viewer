@@ -1,150 +1,230 @@
 import { join } from "path";
-import { expect, Locator, Page } from "@playwright/test";
-import type { CanvasDrawing, DrawnText } from "./canvasRecorder";
+import { expect, type Locator, type Page } from "@playwright/test";
+import type { CanvasDrawing } from "./canvasRecorder";
+import {
+  type CompatibleViewer,
+  downloadedSheets,
+  type Edge,
+  type Entry,
+  numberIn,
+  type Sample,
+} from "./compatibleViewer";
 import { evidenceDirectory } from "./environment";
 import type { FakeArchiver } from "./fakeArchiver";
-import { readConfig, ViewerConfig } from "./links";
+import { readConfig, type ViewerConfig } from "./links";
+import type { ProcessVariable } from "./processVariables";
+import { TIME_LABEL, xOfClock } from "./timeLabels";
 
-export interface Entry {
-  name: string;
-  unit: string;
-  color: string;
-  visible: boolean;
-  diff: boolean;
-  optimised: boolean;
-  bins: string | null;
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
-export interface DisplayedSample {
-  time: string;
-  value: string;
-  severity: string;
-  status: string;
-}
+const NOTHING_DRAWN = { texts: [], lines: [] };
 
-const TIME_LABEL = /^\d\d:\d\d(:\d\d)?$/;
-
-const secondsOfDay = (clock: string): number => {
-  const [hours, minutes, seconds = "0"] = clock.split(":");
-  return Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds);
-};
-
-export const checkMark = (checkbox: Locator): Locator => checkbox.locator("svg");
-
-export class Viewer {
-  readonly canvas: Locator;
+export class Viewer implements CompatibleViewer {
+  readonly plot: Locator;
   readonly search: Locator;
-  readonly dialogOk: Locator;
-  readonly alerts: Locator;
+  readonly results: Locator;
+  readonly channels: Locator;
+  readonly latestAlert: Locator;
+  readonly pending: Locator;
+  private seenAlerts = 0;
 
   constructor(
     readonly page: Page,
     private readonly archiver: FakeArchiver
   ) {
-    this.canvas = page.locator("#canvas");
+    this.plot = page.getByRole("application", { name: "Plot" });
     this.search = page.getByPlaceholder("Search ...");
-    this.dialogOk = page.getByRole("button", { name: "Ok", exact: true });
-    this.alerts = page.getByTestId("wrapper");
+    this.results = page.getByRole("dialog", { name: "Search results" });
+    this.channels = page.getByRole("region", { name: "Plotted PVs" }).locator("tbody").getByRole("row");
+    this.latestAlert = page.getByRole("contentinfo").getByRole("alert");
+    this.pending = page.getByRole("contentinfo").getByRole("status");
   }
 
   async open(link: string): Promise<void> {
     await this.page.goto(link);
+    this.seenAlerts = 0;
     await this.settled();
   }
 
   async settled(): Promise<void> {
     await this.archiver.idle();
-    await expect(this.canvas).toBeVisible();
+    await expect(this.pending).toHaveText("No requests pending");
+    await expect(this.plot).toBeVisible();
   }
 
-  control(name: string): Locator {
-    return this.page.getByRole("img", { name, exact: true });
+  button(name: string): Locator {
+    return this.page.getByRole("button", { name, exact: true });
+  }
+
+  field(title: "Start timestamp" | "End timestamp" | "Diff timestamp"): Locator {
+    return this.page.getByTitle(title);
   }
 
   get intervalValue(): Locator {
-    return this.page.getByRole("spinbutton");
+    return this.page.getByRole("spinbutton", { name: "Interval" });
   }
 
   get intervalUnit(): Locator {
-    return this.page.getByRole("combobox").filter({ has: this.page.locator("option[value=week]") });
+    return this.page.getByRole("combobox", { name: "Interval unit" });
   }
 
-  get dateInput(): Locator {
-    return this.page.getByTitle("Start/end timestamp");
+  channel(name: string): Locator {
+    return this.channels.filter({ has: this.page.getByRole("cell", { name, exact: true }) });
   }
 
-  get differenceInput(): Locator {
-    return this.page.getByTitle("Diff timestamp");
+  option(name: string, text: "Diff?" | "Optimize?"): Locator {
+    return this.channel(name).getByRole("checkbox", { name: text });
   }
 
-  get pendingCount(): Locator {
-    return this.page.locator("span:has(+ input[placeholder='Search ...'])");
+  axis(unit: string): Locator {
+    return this.page.getByRole("group", { name: `Axis ${unit}`, exact: true });
   }
 
-  get loadingDots(): Locator {
-    return this.page.locator("div:has(> div:empty:nth-child(4):last-child)");
+  async preset(text: string): Promise<void> {
+    await this.button(text).click();
   }
 
-  get zoomBox(): Locator {
-    return this.page.locator("#canvas + span");
+  async interval(value: string, unit: string): Promise<void> {
+    await this.intervalUnit.selectOption(unit);
+    await this.settled();
+    await this.intervalValue.fill(value);
+    await this.intervalValue.press("Enter");
   }
 
-  get timeReference(): Locator {
-    return this.page.getByTestId("select");
+  async moveEdge(edge: Edge, date: string): Promise<void> {
+    await this.field(`${edge} timestamp`).fill(date);
+    await this.field(`${edge} timestamp`).press("Enter");
   }
 
-  preset(text: string): Locator {
-    return this.page.getByRole("button", { name: text, exact: true });
+  async keepEdge(edge: Edge): Promise<void> {
+    await this.page.getByRole("radio", { name: `Fixed: ${edge}` }).check();
   }
 
-  entry(name: string): Locator {
-    return this.page.locator("div", { has: this.page.getByTitle("PV name").getByText(name, { exact: true }) }).last();
+  async press(control: string): Promise<void> {
+    await this.button(control).click();
   }
 
-  entryCheckbox(name: string, text: "Diff?" | "Optimize?"): Locator {
-    return this.checkboxIn(this.entry(name), text);
+  async zoom(from: string, to: string): Promise<void> {
+    await this.press("Zoom");
+    const [start, end] = [await this.pointAtTime(from), await this.pointAtTime(to)];
+    await this.dragMouse(start, end.x);
   }
 
-  axis(name: string): Locator {
-    return this.page
-      .locator("div", { has: this.page.locator("p").getByText(name, { exact: true }) })
-      .filter({ hasText: "Chart Series:" })
-      .last();
+  async drag(shareOfWindow: number): Promise<void> {
+    const { x, y, width, height } = await this.tracesBox();
+    const start = { x: Math.round(x + width / 2), y: Math.round(y + height / 2) };
+    await this.dragMouse(start, start.x + width * shareOfWindow);
   }
 
-  axisCheckbox(name: string, text: "Log" | "Manual Y Limit"): Locator {
-    return this.checkboxIn(this.axis(name), text);
+  async remove({ name }: ProcessVariable): Promise<void> {
+    await this.button(`Remove, ${name}`).click();
   }
 
-  async entries(): Promise<Entry[]> {
-    return this.page.getByTitle("PV name").evaluateAll((names) =>
-      names.map((name) => {
-        const group = name.parentElement as HTMLElement;
-        const colorBox = group.querySelector("[title='Dataset visibility']") as HTMLElement;
-        const [diff, optimised] = [...group.querySelectorAll("[data-testid=checkbox]")].map(
-          (box) => getComputedStyle(box.querySelector("svg") as SVGElement).visibility === "visible"
-        );
+  async toggle({ name }: ProcessVariable, option: "Diff?" | "Optimize?" | "Visible"): Promise<void> {
+    await (option === "Visible" ? this.button(`Dataset visibility, ${name}`) : this.option(name, option)).click();
+  }
+
+  async searchFor(glob: string): Promise<void> {
+    await this.search.fill(glob);
+    await this.search.press("Enter");
+    await this.settled();
+  }
+
+  async plotFromSearch(glob: string): Promise<void> {
+    await this.searchFor(glob);
+    await this.button("Select All").click();
+    await this.button("Ok").click();
+  }
+
+  async range(): Promise<string> {
+    const [start, end] = [this.field("Start timestamp"), this.field("End timestamp")];
+    return [await start.inputValue(), await end.inputValue()].map((stamp) => stamp.replace(" ", ", ")).join(" to ");
+  }
+
+  entries(): Promise<Entry[]> {
+    return this.channels.evaluateAll((rows) =>
+      rows.map((row) => {
+        const isOn = (control: Element | null) => control?.getAttribute("aria-pressed") === "true";
+        const [diff, optimised] = [...row.querySelectorAll<HTMLInputElement>("[type=checkbox]")];
+        const color = row.querySelector<HTMLInputElement>("[type=color]")?.value ?? "";
+        const channels = [1, 3, 5].map((place) => parseInt(color.slice(place, place + 2), 16));
         return {
-          name: name.textContent ?? "",
-          unit: group.querySelector("[title='y axis label']")?.textContent ?? "",
-          color: getComputedStyle(colorBox).backgroundColor,
-          visible: colorBox.querySelector(".bi-eye-fill") !== null,
-          diff,
-          optimised,
-          bins: group.querySelector("[title='Number of points when optimizing']")?.textContent ?? null,
+          name: row.querySelector(".name")?.textContent ?? "",
+          unit: row.querySelector(".value .quiet")?.textContent ?? "",
+          color: `rgb(${channels.join(", ")})`,
+          visible: isOn(row.querySelector("[title='Dataset visibility']")),
+          diff: diff.checked,
+          optimised: optimised.checked,
+          bins: optimised.checked
+            ? (row.querySelector<HTMLInputElement>("[title='Number of points when optimizing']")?.value ?? null)
+            : null,
         };
       })
     );
   }
 
+  async samples({ name }: Pick<ProcessVariable, "name">): Promise<Sample[]> {
+    await this.button(`View Data, ${name}`).click();
+    const table = this.page.getByRole("region", { name: `Samples of ${name}` });
+    await expect(table).toBeVisible();
+    const rows = new Map<number, string[]>();
+    const count = Number(await table.getByRole("table").getAttribute("aria-rowcount")) - 1;
+    await expect(async () => {
+      const shown = await table
+        .locator("tbody tr[aria-rowindex]")
+        .evaluateAll((elements) =>
+          elements.map((row): [number, string[]] => [
+            Number(row.getAttribute("aria-rowindex")),
+            [...row.querySelectorAll("td")].map((cell) => cell.textContent ?? ""),
+          ])
+        );
+      shown.forEach(([index, texts]) => rows.set(index, texts));
+      await table.evaluate((element) => element.scrollBy(0, element.clientHeight / 2));
+      expect(rows.size).toBe(count);
+    }).toPass({ intervals: [20] });
+    await this.button("Fechar").click();
+    return [...rows]
+      .sort(([one], [other]) => one - other)
+      .map(([, [time, value, severity, status]]) => ({
+        time: time.replace(" ", ", ").replace(/\.000$/, ""),
+        value: numberIn(value),
+        severity,
+        status,
+      }));
+  }
+
+  exportedSheets(file: string): Promise<Record<string, unknown[]>> {
+    return downloadedSheets(this.page, this.button("Export as xlsx"), file);
+  }
+
+  async newAlerts(): Promise<string[]> {
+    const opener = this.page.getByRole("button", { name: /^Alerts \(\d+\)$/ });
+    const count = Number(/\d+/.exec((await opener.textContent()) ?? "")?.[0]);
+    if (count === this.seenAlerts) {
+      return [];
+    }
+    await opener.click();
+    const log = this.page.getByRole("dialog", { name: "Alerts" });
+    const texts = await log.locator("li .severity").allTextContents();
+    await log.getByRole("button", { name: "Cancel" }).click();
+    const added = texts.slice(0, count - this.seenAlerts);
+    this.seenAlerts = count;
+    return added.sort();
+  }
+
   async expectEntries(expected: Partial<Entry>[]): Promise<void> {
     await expect
-      .poll(() => this.entries(), "entries below the chart")
-      .toEqual(expected.map((entry) => expect.objectContaining(entry)));
+      .poll(() => this.entries(), "PVs below the chart")
+      .toEqual(expected.map((entry) => expect.objectContaining(entry) as Entry));
   }
 
   async expectRange(from: string, to: string): Promise<void> {
-    await expect(this.page.getByText(/^from.+to.+/)).toHaveText(`from${from}to${to}`);
+    await expect.poll(() => this.range(), "start and end").toBe(`${from} to ${to}`);
   }
 
   config(): ViewerConfig | null {
@@ -157,90 +237,43 @@ export class Viewer {
       .toEqual(expect.objectContaining(expected));
   }
 
-  drawing(): Promise<CanvasDrawing> {
-    return this.page.evaluate(() => window.canvasDrawing);
-  }
-
-  async chartTexts(): Promise<string[]> {
-    return (await this.drawing()).texts.map(({ text }) => text);
+  async axisTexts(): Promise<string[]> {
+    return (await this.drawingOf("axes-layer")).texts.map(({ text }) => text);
   }
 
   async timeLabels(): Promise<string[]> {
-    return (await this.chartTexts()).filter((text) => TIME_LABEL.test(text));
-  }
-
-  async valueLabels(): Promise<string[]> {
-    return (await this.chartTexts()).filter((text) => /^-?\d/.test(text) && !TIME_LABEL.test(text));
+    return (await this.axisTexts()).filter((text) => TIME_LABEL.test(text));
   }
 
   async plottedColors(): Promise<string[]> {
-    const { lines } = await this.drawing();
+    const { lines } = await this.drawingOf("trace-layer");
     return lines.filter(({ vertices }) => vertices > 4).map(({ color }) => color);
   }
 
-  async tooltipLines(): Promise<string[]> {
-    const texts = await this.chartTexts();
-    const names = [...this.archiver.variables.keys()];
-    const start = texts.findIndex((text) => /^\w{3} \w{3} \d\d \d{4} /.test(text));
-    return start < 0
-      ? []
-      : texts.slice(start).filter((text, index) => index === 0 || names.some((name) => text.startsWith(name)));
+  async expectPlottedColors(expected: string[]): Promise<void> {
+    await expect.poll(async () => (await this.plottedColors()).sort(), "colours of the lines").toEqual(expected);
   }
 
-  async xOfTime(clock: string): Promise<number> {
-    const { texts } = await this.drawing();
-    const labels = texts.filter(({ text }: DrawnText) => TIME_LABEL.test(text));
-    const [first, last] = [labels[0], labels[labels.length - 1]];
-    const pixelsPerSecond = (last.x - first.x) / (secondsOfDay(last.text) - secondsOfDay(first.text));
-    return first.x + (secondsOfDay(clock) - secondsOfDay(first.text)) * pixelsPerSecond;
-  }
-
-  async canvasBox(): Promise<{ x: number; y: number; width: number; height: number }> {
-    const box = await this.canvas.boundingBox();
-    if (box === null) {
-      throw new Error("The chart is not visible");
-    }
-    return box;
+  async readout(): Promise<string[]> {
+    return this.page.locator(".readout > div").allTextContents();
   }
 
   async pointAtTime(clock: string, heightFraction = 0.5): Promise<{ x: number; y: number }> {
-    const box = await this.canvasBox();
-    return { x: box.x + (await this.xOfTime(clock)), y: box.y + box.height * heightFraction };
+    await expect.poll(async () => (await this.timeLabels()).length, "time labels").toBeGreaterThan(1);
+    const box = await this.boxOf(this.plot);
+    const { texts } = await this.drawingOf("axes-layer");
+    return { x: box.x + xOfClock(texts, clock), y: box.y + box.height * heightFraction };
   }
 
-  async dragBetweenTimes(from: string, to: string): Promise<void> {
-    const start = await this.pointAtTime(from);
-    const end = await this.pointAtTime(to);
-    await this.page.mouse.move(start.x, start.y);
+  tracesBox(): Promise<Box> {
+    return this.boxOf(this.page.locator(".trace-clip"));
+  }
+
+  async dragMouse(from: { x: number; y: number }, to: number): Promise<void> {
+    await this.page.mouse.move(from.x, from.y);
     await this.page.mouse.down();
-    await this.page.mouse.move(end.x, end.y);
+    await this.page.mouse.move(to, from.y, { steps: 2 });
     await this.page.mouse.up();
-  }
-
-  async dragByPixels(pixels: number): Promise<void> {
-    const box = await this.canvasBox();
-    const start = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
-    await this.page.mouse.move(start.x, start.y);
-    await this.page.mouse.down();
-    await this.page.mouse.move(start.x + pixels, start.y);
-    await this.page.mouse.up();
-  }
-
-  async searchFor(glob: string): Promise<void> {
-    await this.search.fill(glob);
-    await this.search.press("Enter");
-  }
-
-  async expectOpaque(locator: Locator): Promise<void> {
-    const opacity = () =>
-      locator.evaluate((element) => {
-        let product = 1;
-        for (let current: Element | null = element; current; current = current.parentElement) {
-          product *= Number(getComputedStyle(current).opacity);
-        }
-        return product;
-      });
-    await expect.poll(opacity, "opacity including every ancestor").toBe(1);
   }
 
   async clickWithKeys(keys: string[], clock: string, heightFraction: number): Promise<void> {
@@ -254,56 +287,20 @@ export class Viewer {
     }
   }
 
-  async samples(name: string): Promise<DisplayedSample[]> {
-    await this.entry(name).getByTitle("View Data").click();
-    const rows = this.page.locator("tbody tr");
-    await expect(this.page.getByRole("button", { name: "Fechar" })).toBeVisible();
-    const samples = await rows.evaluateAll((elements) =>
-      elements.map((row) => {
-        const [time, value, severity, status] = [...row.querySelectorAll("td")].map((cell) => cell.textContent ?? "");
-        return { time, value, severity, status };
-      })
-    );
-    await this.page.getByRole("button", { name: "Fechar" }).click();
-    return samples;
+  async capture(name: string): Promise<void> {
+    await this.page.screenshot({ path: join(evidenceDirectory, `${name}.png`), animations: "disabled" });
   }
 
-  async capture(name: string, { fullPage } = { fullPage: true }): Promise<void> {
-    await this.page.screenshot({
-      path: join(evidenceDirectory, `${name}.png`),
-      fullPage,
-      animations: "disabled",
-    });
+  private async drawingOf(layer: string): Promise<Omit<CanvasDrawing, "layer">> {
+    const drawings = await this.page.evaluate(() => window.canvasDrawings());
+    return drawings.find((drawing) => drawing.layer === layer) ?? NOTHING_DRAWN;
   }
 
-  async hoverSample(clock: string, value: number): Promise<void> {
-    const box = await this.canvasBox();
-    const x = Math.round(box.x + Math.round(await this.xOfTime(clock)));
-    const y = Math.round(box.y + Math.round(await this.yOfThreeDecimalValue(value)));
-    await this.page.mouse.move(x - 20, y);
-    await this.page.mouse.move(x, y, { steps: 4 });
-  }
-
-  async nudgePointerOverSample(clock: string, value: number): Promise<void> {
-    const box = await this.canvasBox();
-    const x = Math.round(box.x + Math.round(await this.xOfTime(clock)));
-    const y = Math.round(box.y + Math.round(await this.yOfThreeDecimalValue(value)));
-    await this.page.mouse.move(x, y + 1);
-    await this.page.mouse.move(x, y);
-  }
-
-  private async yOfThreeDecimalValue(value: number): Promise<number> {
-    const { texts } = await this.drawing();
-    const ticks = texts.filter(({ text }) => /^-?\d+\.\d{3}$/.test(text));
-    const [first, last] = [ticks[0], ticks[ticks.length - 1]];
-    const pixelsPerUnit = (last.y - first.y) / (Number(last.text) - Number(first.text));
-    return first.y + (value - Number(first.text)) * pixelsPerUnit;
-  }
-
-  private checkboxIn(container: Locator, text: string): Locator {
-    return container
-      .locator("div", { has: this.page.getByTestId("cb-test").getByText(text) })
-      .last()
-      .getByTestId("checkbox");
+  private async boxOf(element: Locator): Promise<Box> {
+    const box = await element.boundingBox();
+    if (box === null) {
+      throw new Error("The chart is not visible");
+    }
+    return box;
   }
 }

@@ -1,85 +1,80 @@
 import { compressedLink, inTestWindow } from "./support/links";
 import { CURRENT, INJECTION, MODE, PRESSURE } from "./support/processVariables";
 import { expect, test } from "./support/test";
-import { utc } from "./support/time";
 import type { Viewer } from "./support/viewer";
 
-const TITLE = "Sun Mar 10 2024 11:03:00.0 -0300";
-const sampleAtThreeMinutes = (variable: typeof CURRENT): number =>
-  Number(variable.valueAt(new Date(utc("14:03:00")).getTime() / 1000));
+const NEAR_THE_TOP = 0.05;
+const NEAR_THE_BOTTOM = 0.9;
 
-test("the tooltip describes only the sample under the pointer by default", async ({ page, viewer }) => {
+async function hover(viewer: Viewer, clock: string, heightFraction = 0.5): Promise<void> {
+  const { x, y } = await viewer.pointAtTime(clock, heightFraction);
+  await viewer.page.mouse.move(x + 1, y);
+}
+
+test("the tooltip shows the closest variable at the crosshair by default", async ({ page, viewer }) => {
   await viewer.open(compressedLink(inTestWindow(CURRENT.name, INJECTION.name)));
-  expect(await viewer.tooltipLines()).toEqual([]);
+  expect(await viewer.readout()).toEqual([]);
 
-  await viewer.hoverSample("11:03:00", sampleAtThreeMinutes(CURRENT));
-  await expect.poll(() => viewer.tooltipLines()).toEqual([TITLE, `${CURRENT.name}: 97.061`]);
+  await hover(viewer, "11:03:00", NEAR_THE_TOP);
+  await expect.poll(() => viewer.readout()).toEqual([`97.061 mA1 ${CURRENT.name}`]);
   await viewer.capture("tooltip-single");
 
-  await viewer.hoverSample("11:03:00", sampleAtThreeMinutes(INJECTION));
-  await expect.poll(() => viewer.tooltipLines()).toEqual([TITLE, `${INJECTION.name}: 54.122`]);
+  await hover(viewer, "11:03:00", NEAR_THE_BOTTOM);
+  await expect.poll(() => viewer.readout()).toEqual([`54.122 mA2 ${INJECTION.name}`]);
 
   await page.mouse.move(5, 5);
-  await expect.poll(() => viewer.tooltipLines()).toEqual([]);
+  await expect.poll(() => viewer.readout()).toEqual([]);
 });
 
-test("the pointer away from every sample shows no tooltip", async ({ viewer }) => {
-  await viewer.open(compressedLink(inTestWindow(CURRENT.name)));
-
-  await viewer.hoverSample("11:03:00", 104);
-
-  expect(await viewer.tooltipLines()).toEqual([]);
-});
-
-const cursorLines = async (viewer: Viewer): Promise<number> =>
-  (await viewer.drawing()).lines.filter(({ color }) => color === "#ff0000").length;
-
-test("switching the tooltip button draws a cursor line and is remembered after a reload", async ({ page, viewer }) => {
+test("show all in tooltip lists every variable and is remembered after a reload", async ({ page, viewer }) => {
   const timeUsedByTheBrowserToExpireCookies = new Date();
-  await viewer.open(compressedLink(inTestWindow(CURRENT.name)));
+  const everyVariable = [
+    `97.061 mA1 ${CURRENT.name}`,
+    expect.stringContaining(`2 ${MODE.name}`),
+    expect.stringContaining(`mBar3 ${PRESSURE.name}`),
+  ];
+  await viewer.open(compressedLink(inTestWindow(CURRENT.name, MODE.name, PRESSURE.name)));
   await page.clock.setSystemTime(timeUsedByTheBrowserToExpireCookies);
-  const value = sampleAtThreeMinutes(CURRENT);
-  await viewer.hoverSample("11:03:00", value);
-  expect(await cursorLines(viewer)).toBe(0);
 
-  await viewer.control("Show all in tooltip").click();
-  await viewer.hoverSample("11:03:00", value);
-  await expect.poll(() => cursorLines(viewer)).toBe(1);
+  await viewer.press("Show all in tooltip");
+  await hover(viewer, "11:03:00");
+  await expect.poll(() => viewer.readout()).toEqual(everyVariable);
+  await viewer.capture("tooltip-cursor");
 
   await page.reload();
   await viewer.settled();
-  await viewer.hoverSample("11:03:00", value);
-  await expect.poll(() => cursorLines(viewer)).toBe(1);
+  await hover(viewer, "11:03:00");
+  await expect.poll(() => viewer.readout()).toEqual(everyVariable);
 
-  await viewer.control("Show all in tooltip").click();
-  await viewer.hoverSample("11:03:00", value);
-  await expect.poll(() => cursorLines(viewer)).toBe(0);
+  await viewer.press("Show all in tooltip");
+  await hover(viewer, "11:03:00");
+  await expect.poll(() => viewer.readout()).toHaveLength(1);
 });
 
-test.describe("known bug: show all in tooltip still shows one variable", () => {
-  test("the other variables are missing from the tooltip", async ({ viewer }) => {
-    await viewer.open(compressedLink(inTestWindow(CURRENT.name, MODE.name, PRESSURE.name)));
+test("the table below the chart follows the crosshair", async ({ page, viewer }) => {
+  await viewer.open(compressedLink(inTestWindow(CURRENT.name)));
+  const channel = viewer.channel(CURRENT.name);
+  await expect(channel).toContainText("100.000");
+  await expect(channel).toContainText("11:10:00.000");
 
-    await viewer.control("Show all in tooltip").click();
-    await viewer.hoverSample("11:03:00", sampleAtThreeMinutes(CURRENT));
-    await viewer.nudgePointerOverSample("11:03:00", sampleAtThreeMinutes(CURRENT));
+  await hover(viewer, "11:03:00");
+  await expect(channel).toContainText("97.061");
+  await expect(channel).toContainText("11:03:00.000");
 
-    await expect.poll(() => cursorLines(viewer)).toBe(1);
-    await expect.poll(() => viewer.tooltipLines()).toEqual([TITLE, `${CURRENT.name}: 97.061`]);
-    await viewer.capture("tooltip-cursor", { fullPage: false });
-  });
+  await page.mouse.move(5, 5);
+  await expect(channel).toContainText("11:10:00.000");
 });
 
-test.describe("known bug: show all in tooltip hides the tooltip at first", () => {
-  test("the tooltip appears only when the pointer moves again over the sample", async ({ viewer }) => {
-    await viewer.open(compressedLink(inTestWindow(CURRENT.name)));
-    await viewer.control("Show all in tooltip").click();
+test("the arrow keys move the crosshair and, with shift, the window", async ({ page, viewer }) => {
+  await viewer.open(compressedLink(inTestWindow(CURRENT.name)));
+  await viewer.plot.focus();
 
-    await viewer.hoverSample("11:03:00", sampleAtThreeMinutes(CURRENT));
-    await expect.poll(() => cursorLines(viewer)).toBe(1);
-    expect(await viewer.tooltipLines()).toEqual([]);
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("columnheader", { name: "At crosshair" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("columnheader", { name: "At crosshair" })).toBeHidden();
 
-    await viewer.nudgePointerOverSample("11:03:00", sampleAtThreeMinutes(CURRENT));
-    await expect.poll(() => viewer.tooltipLines()).toEqual([TITLE, `${CURRENT.name}: 97.061`]);
-  });
+  await page.keyboard.press("Shift+ArrowLeft");
+  await viewer.settled();
+  await viewer.expectRange("10/03/2024, 10:59:00", "10/03/2024, 11:09:00");
 });

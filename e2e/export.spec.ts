@@ -7,7 +7,7 @@ test("the exported workbook has the plotted samples and the metadata", async ({ 
   await viewer.open(compressedLink(inTestWindow(CURRENT.name, PRESSURE.name, MODE.name)));
 
   const downloading = page.waitForEvent("download");
-  await viewer.control("Export as xlsx").click();
+  await viewer.press("Export as xlsx");
   const download = await downloading;
   const file = testInfo.outputPath("export.xlsx");
   await download.saveAs(file);
@@ -45,13 +45,8 @@ test("the exported workbook has the plotted samples and the metadata", async ({ 
   ]);
 });
 
-test("an empty viewer exports a workbook with only the metadata sheet", async ({ page, viewer }, testInfo) => {
+test("an empty viewer has nothing to export", async ({ viewer }) => {
   await viewer.open(compressedLink(inTestWindow()));
 
-  const downloading = page.waitForEvent("download");
-  await viewer.control("Export as xlsx").click();
-  const file = testInfo.outputPath("empty.xlsx");
-  await (await downloading).saveAs(file);
-
-  expect(readFile(file).SheetNames).toEqual(["Sheet Info"]);
+  await expect(viewer.button("Export as xlsx")).toBeDisabled();
 });

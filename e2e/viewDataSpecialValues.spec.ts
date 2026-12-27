@@ -1,5 +1,4 @@
 import type { Page } from "@playwright/test";
-import { buildName } from "./support/environment";
 import { ARCHIVER_HOST, FakeArchiver } from "./support/fakeArchiver";
 import { compressedLink, inTestWindow } from "./support/links";
 import { CURRENT, ProcessVariable } from "./support/processVariables";
@@ -7,7 +6,6 @@ import { expect, test } from "./support/test";
 import { utc } from "./support/time";
 import type { Viewer } from "./support/viewer";
 
-const TALLEST_BUTTON = 60;
 const SPECIAL: ProcessVariable = { ...CURRENT, name: "FAKE:Demo-Beam:Special-Values" };
 const TOO_PRECISE: ProcessVariable = { ...CURRENT, name: "FAKE:Demo-Beam:Too-Precise", precision: 101 };
 
@@ -50,13 +48,11 @@ async function archiveSpecialValues(page: Page, archiver: FakeArchiver): Promise
 }
 
 async function expectWorkingPage(viewer: Viewer, names: string[]): Promise<void> {
-  await expect(viewer.canvas).toBeVisible();
-  await expect(viewer.control("Backward")).toBeVisible();
+  await expect(viewer.plot).toBeVisible();
+  await expect(viewer.button("Backward")).toBeVisible();
   await expect(viewer.search).toBeVisible();
   await viewer.expectEntries(names.map((name) => ({ name })));
 }
-
-test.fail(() => buildName === "v1.5.2", "View Data emptied the whole page for these values in v1.5.2");
 
 test("the table shows samples that are not finite as text and the page keeps working", async ({
   page,
@@ -68,46 +64,25 @@ test("the table shows samples that are not finite as text and the page keeps wor
   await viewer.open(compressedLink(inTestWindow(SPECIAL.name, CURRENT.name)));
   await expectWorkingPage(viewer, [SPECIAL.name, CURRENT.name]);
 
-  await viewer.entry(SPECIAL.name).getByTitle("View Data").click();
-  await expect(page.locator("tbody tr")).toHaveText([
-    "10/03/2024, 11:00:001.500NO_ALARMNO_ALARM",
-    "10/03/2024, 11:01:00NaNINVALIDUDF",
-    "10/03/2024, 11:02:002.250NO_ALARMNO_ALARM",
-    "10/03/2024, 11:03:00InfinityINVALIDUDF",
-    "10/03/2024, 11:04:00-InfinityINVALIDUDF",
-    "10/03/2024, 11:05:003.125NO_ALARMNO_ALARM",
-    "10/03/2024, 11:10:003.125NO_ALARMNO_ALARM",
+  expect(await viewer.samples(SPECIAL)).toEqual([
+    { time: "10/03/2024, 11:00:00", value: 1.5, severity: "NO_ALARM", status: "NO_ALARM" },
+    { time: "10/03/2024, 11:01:00", value: "NaN", severity: "INVALID", status: "UDF" },
+    { time: "10/03/2024, 11:02:00", value: 2.25, severity: "NO_ALARM", status: "NO_ALARM" },
+    { time: "10/03/2024, 11:03:00", value: Infinity, severity: "INVALID", status: "UDF" },
+    { time: "10/03/2024, 11:04:00", value: -Infinity, severity: "INVALID", status: "UDF" },
+    { time: "10/03/2024, 11:05:00", value: 3.125, severity: "NO_ALARM", status: "NO_ALARM" },
+    { time: "10/03/2024, 11:10:00", value: 3.125, severity: "NO_ALARM", status: "NO_ALARM" },
   ]);
-  await page.getByRole("button", { name: "Fechar" }).click();
-  await expect(page.locator("tbody")).toHaveCount(0);
 
-  const samples = await viewer.samples(CURRENT.name);
-  expect(samples).toHaveLength(61);
-  expect(samples[0]).toEqual({
-    time: "10/03/2024, 11:00:00",
-    value: "100.000",
-    severity: "NO_ALARM",
-    status: "NO_ALARM",
-  });
+  expect(await viewer.samples(CURRENT)).toHaveLength(61);
   await expectWorkingPage(viewer, [SPECIAL.name, CURRENT.name]);
   expect(uncaughtErrors).toEqual([]);
 });
 
-test("a table that cannot be shown is replaced by a message and the page keeps working", async ({
-  page,
-  viewer,
-  archiver,
-}) => {
+test("a precision that cannot be used does not stop the table", async ({ viewer, archiver }) => {
   archiver.variables.set(TOO_PRECISE.name, TOO_PRECISE);
   await viewer.open(compressedLink(inTestWindow(TOO_PRECISE.name, CURRENT.name)));
 
-  await viewer.entry(TOO_PRECISE.name).getByTitle("View Data").click();
-  await expect(page.getByRole("alert")).toContainText("Could not show this data.");
-  const closeButton = await page.getByRole("button", { name: "Fechar" }).boundingBox();
-  expect(closeButton?.height).toBeLessThan(TALLEST_BUTTON);
+  expect(await viewer.samples(TOO_PRECISE)).toHaveLength(61);
   await expectWorkingPage(viewer, [TOO_PRECISE.name, CURRENT.name]);
-  await page.getByRole("button", { name: "Fechar" }).click();
-  await expect(page.getByRole("alert")).toHaveCount(0);
-
-  expect(await viewer.samples(CURRENT.name)).toHaveLength(61);
 });

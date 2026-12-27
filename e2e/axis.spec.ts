@@ -1,75 +1,97 @@
 import { compressedLink, inTestWindow } from "./support/links";
 import { CURRENT, INJECTION, PRESSURE } from "./support/processVariables";
 import { expect, test } from "./support/test";
-import { checkMark } from "./support/viewer";
+import type { Viewer } from "./support/viewer";
+
+const LIMITS_REFUSED = "was not changed. Write a number that keeps yMin below yMax";
+
+async function valueLabels(viewer: Viewer): Promise<number[]> {
+  const written = (await viewer.axisTexts()).filter((text) => !text.includes(":")).map(Number);
+  return written.filter((value) => !Number.isNaN(value));
+}
+
+async function drawnLabels(viewer: Viewer): Promise<number[]> {
+  await expect.poll(async () => (await valueLabels(viewer)).length).toBeGreaterThan(2);
+  return valueLabels(viewer);
+}
 
 test("the logarithmic option redraws the axis by decades and back", async ({ viewer, archiver }) => {
   await viewer.open(compressedLink(inTestWindow(PRESSURE.name)));
-  const linear = await viewer.valueLabels();
-  expect(linear.slice(0, 2)).toEqual(["1.00e-7", "9.00e-8"]);
+  const linear = await drawnLabels(viewer);
   archiver.forgetRequests();
+  const logarithm = viewer.axis("mBar").getByRole("checkbox", { name: "Log" });
 
-  await viewer.axisCheckbox("mBar", "Log").click();
+  await logarithm.check();
 
-  await expect(checkMark(viewer.axisCheckbox("mBar", "Log"))).toBeVisible();
-  await expect.poll(() => viewer.valueLabels()).not.toEqual(linear);
-  const logarithmic = await viewer.valueLabels();
-  expect(logarithmic).toContain("1.00e-9");
-  expect(logarithmic).toContain("1.00e-8");
-  expect(logarithmic).toContain("1.00e-7");
-  expect(await viewer.plottedColors()).toEqual(["#000080"]);
+  await expect.poll(() => valueLabels(viewer)).toEqual(expect.arrayContaining([1e-9, 1e-8, 1e-7]));
+  await viewer.expectPlottedColors(["#5e5fa9"]);
   await viewer.capture("logarithmic-axis");
 
-  await viewer.axisCheckbox("mBar", "Log").click();
-  await expect.poll(() => viewer.valueLabels()).toEqual(linear);
+  await logarithm.uncheck();
+  await expect.poll(() => valueLabels(viewer)).toEqual(linear);
   expect(archiver.requests).toEqual([]);
 });
 
-test("manual limits fix the axis until they are switched off", async ({ page, viewer }) => {
+test("manual limits fix the axis until they are switched off", async ({ viewer }) => {
   await viewer.open(compressedLink(inTestWindow(CURRENT.name)));
-  const automatic = await viewer.valueLabels();
-  expect([automatic[0], automatic[automatic.length - 1]]).toEqual(["105.000", "95.000"]);
-  await expect(page.getByPlaceholder("yMax")).toBeHidden();
+  const automatic = await drawnLabels(viewer);
+  const axis = viewer.axis("mA");
+  await expect(axis.getByPlaceholder("yMax")).toBeHidden();
 
-  await viewer.axisCheckbox("mA", "Manual Y Limit").click();
-  await page.getByPlaceholder("yMax").fill("120");
-  await page.getByPlaceholder("yMax").press("Enter");
-  await page.getByPlaceholder("yMin").fill("80");
-  await page.getByPlaceholder("yMin").press("Enter");
+  await axis.getByRole("checkbox", { name: "Manual Y Limit" }).check();
+  for (const [limit, value] of [
+    ["yMax", "180"],
+    ["yMin", "60"],
+  ]) {
+    await axis.getByPlaceholder(limit).fill(value);
+    await axis.getByPlaceholder(limit).press("Enter");
+  }
 
-  await expect.poll(async () => (await viewer.valueLabels())[0]).toBe("120.000");
-  await expect.poll(async () => (await viewer.valueLabels()).pop()).toBe("80.000");
-  await expect(page.getByPlaceholder("yMax 120")).toBeVisible();
-  await expect(page.getByPlaceholder("yMin 80")).toBeVisible();
+  await expect.poll(async () => Math.max(...(await valueLabels(viewer)).slice(0, -1))).toBe(180);
+  await expect.poll(async () => Math.min(...(await valueLabels(viewer)).slice(0, -1))).toBe(60);
   await viewer.capture("manual-limits");
 
-  await viewer.axisCheckbox("mA", "Manual Y Limit").click();
-  await expect.poll(() => viewer.valueLabels()).toEqual(automatic);
-  await expect(page.getByPlaceholder("yMax")).toBeHidden();
+  await axis.getByRole("checkbox", { name: "Manual Y Limit" }).uncheck();
+  await expect.poll(() => valueLabels(viewer)).toEqual(automatic);
+  await expect(axis.getByPlaceholder("yMax")).toBeHidden();
 });
 
-test("a limit that is not a number is ignored", async ({ page, viewer }) => {
+test("a limit that is not a number is refused and explained", async ({ viewer }) => {
   await viewer.open(compressedLink(inTestWindow(CURRENT.name)));
-  const automatic = await viewer.valueLabels();
-  await viewer.axisCheckbox("mA", "Manual Y Limit").click();
+  await drawnLabels(viewer);
+  const highest = viewer.axis("mA").getByPlaceholder("yMax");
+  await viewer.axis("mA").getByRole("checkbox", { name: "Manual Y Limit" }).check();
+  await expect(highest).toBeVisible();
+  const before = await drawnLabels(viewer);
 
-  await page.getByPlaceholder("yMax").fill("high");
-  await page.getByPlaceholder("yMax").press("Enter");
+  await highest.fill("high");
+  await highest.press("Enter");
 
-  expect(await viewer.valueLabels()).toEqual(automatic);
+  await expect(highest).toHaveAttribute("aria-invalid", "true");
+  await expect(viewer.latestAlert).toContainText(LIMITS_REFUSED);
+  expect(await valueLabels(viewer)).toEqual(before);
 });
 
 test("variables with the same unit share one axis until the last is removed", async ({ page, viewer }) => {
-  const axes = page.getByText("Chart Series:");
+  const axes = page.getByRole("group", { name: /^Axis / });
   await viewer.open(compressedLink(inTestWindow(CURRENT.name, INJECTION.name, PRESSURE.name)));
   await expect(axes).toHaveCount(2);
-  const unitLabels = async () => (await viewer.chartTexts()).filter((text) => text === "mA" || text === "mBar");
-  expect(await unitLabels()).toEqual(["mA", "mBar"]);
 
-  await viewer.entry(CURRENT.name).getByRole("button", { name: "Remove" }).click();
+  await viewer.remove(CURRENT);
   await expect(axes).toHaveCount(2);
 
-  await viewer.entry(INJECTION.name).getByRole("button", { name: "Remove" }).click();
+  await viewer.remove(INJECTION);
   await expect(axes).toHaveCount(1);
-  await expect.poll(unitLabels).toEqual(["mBar"]);
+  await expect(viewer.axis("mBar")).toBeVisible();
+});
+
+test("the axes can share one plot", async ({ viewer }) => {
+  await viewer.open(compressedLink(inTestWindow(CURRENT.name, PRESSURE.name)));
+  const topOf = async (unit: string) => (await viewer.axis(unit).boundingBox())?.y ?? 0;
+  expect((await topOf("mBar")) - (await topOf("mA"))).toBeGreaterThan(100);
+
+  await viewer.press("Separate axes");
+
+  await expect.poll(async () => (await topOf("mBar")) - (await topOf("mA"))).toBeLessThan(5);
+  await viewer.expectPlottedColors(["#3cb44b", "#5e5fa9"]);
 });

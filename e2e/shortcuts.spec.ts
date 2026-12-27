@@ -20,7 +20,7 @@ test("shift, R and a click remove the closest variable", async ({ viewer, archiv
 
   await viewer.expectEntries([{ name: INJECTION.name }]);
   await viewer.expectConfig({ pvs: [`${INJECTION.name}__${INJECTION_COLOR}`], ...WINDOW });
-  expect(await viewer.plottedColors()).toEqual(["#3cb44b"]);
+  await viewer.expectPlottedColors(["#3cb44b"]);
   expect(archiver.dataRequests()).toEqual([]);
 });
 
@@ -39,15 +39,15 @@ test("shift, V and a click hide and show the closest variable", async ({ viewer 
     { name: CURRENT.name, visible: true },
     { name: INJECTION.name, visible: false },
   ]);
-  expect(await viewer.plottedColors()).toEqual(["#000080"]);
+  await viewer.expectPlottedColors(["#5e5fa9"]);
   await viewer.expectConfig({
     pvs: [`${CURRENT.name}__${CURRENT_COLOR}`, `${INJECTION.name}__${INJECTION_COLOR}`],
     ...WINDOW,
   });
 
-  await viewer.entry(INJECTION.name).getByTitle("Dataset visibility").click();
+  await viewer.toggle(INJECTION, "Visible");
   await viewer.expectEntries([{ visible: true }, { visible: true }]);
-  expect((await viewer.plottedColors()).sort()).toEqual(["#000080", "#3cb44b"]);
+  await viewer.expectPlottedColors(["#3cb44b", "#5e5fa9"]);
 });
 
 test("shift, D and a click toggle the difference of the closest variable", async ({ viewer, archiver }) => {
@@ -61,10 +61,10 @@ test("shift, D and a click toggle the difference of the closest variable", async
   await viewer.expectConfig({
     pvs: [`${CURRENT.name}_diff__${CURRENT_COLOR}`, `${INJECTION.name}__${INJECTION_COLOR}`],
   });
-  expect(archiver.dataRequests()).toEqual([{ pv: CURRENT.name, ...WINDOW }]);
-  expect((await viewer.samples(CURRENT.name))[0]).toMatchObject({ time: "10/03/2024, 11:00:00", value: "0.000e+0" });
+  expect(archiver.dataRequests()).toEqual([]);
+  expect((await viewer.samples(CURRENT))[0]).toMatchObject({ time: "10/03/2024, 11:00:00", value: 0 });
 
-  await viewer.entryCheckbox(CURRENT.name, "Diff?").click();
+  await viewer.toggle(CURRENT, "Diff?");
   await viewer.settled();
   await viewer.expectEntries([{ diff: false }, { diff: false }]);
 });
@@ -83,24 +83,24 @@ test("shift, F and a click toggle the optimisation of the closest variable", asy
   expect(archiver.dataRequests()).toEqual([{ pv: `optimized_800(${INJECTION.name})`, ...WINDOW }]);
 
   archiver.forgetRequests();
-  await viewer.entryCheckbox(INJECTION.name, "Optimize?").click();
+  await viewer.toggle(INJECTION, "Optimize?");
   await viewer.settled();
   await viewer.expectEntries([{ optimised: false }, { optimised: false }]);
   expect(archiver.dataRequests()).toEqual([{ pv: INJECTION.name, ...WINDOW }]);
 });
 
 test("control and a click choose the reference time of the difference", async ({ viewer }) => {
-  await viewer.entryCheckbox(CURRENT.name, "Diff?").click();
+  await viewer.toggle(CURRENT, "Diff?");
   await viewer.settled();
 
   await viewer.clickWithKeys(["Control"], "11:03:00", 0.5);
   await viewer.settled();
 
-  await expect(viewer.differenceInput).toHaveValue(/^10\/03\/24 11:0(2:5[789]|3:0[0123])$/);
+  await expect(viewer.field("Diff timestamp")).toHaveValue(/^10\/03\/2024 11:0(2:5[789]|3:0[0123])$/);
   const reference = new Date(viewer.config()?.ref ?? "").getTime();
   expect(Math.abs(reference - new Date(utc("14:03:00")).getTime())).toBeLessThan(3 * SECOND);
-  const samples = await viewer.samples(CURRENT.name);
-  expect(samples.find(({ time }) => time === "10/03/2024, 11:03:00")).toMatchObject({ value: "0.000e+0" });
+  const samples = await viewer.samples(CURRENT);
+  expect(samples.find(({ time }) => time === "10/03/2024, 11:03:00")).toMatchObject({ value: 0 });
 });
 
 test("a click without keys changes nothing visible", async ({ viewer, archiver }) => {
@@ -115,20 +115,19 @@ test("a click without keys changes nothing visible", async ({ viewer, archiver }
 });
 
 test("the information button lists the shortcuts", async ({ page, viewer }) => {
-  await viewer.control("Shortcuts information").click();
+  await viewer.press("Shortcuts information");
 
-  await expect(page.getByText("Shortcuts Information", { exact: true })).toBeVisible();
-  for (const [title, keys] of [
-    ["Set Difference Reference Date", "Control + CLICK (On the desired data)"],
-    ["Remove PV from Chart", "Shift + R + CLICK (Near the desired axis)"],
-    ["Hide PV from Chart", "Shift + V + CLICK (Near the desired axis)"],
-    ["Set/Unset Optimization function to the PV", "Shift + F + CLICK (Near the desired axis)"],
-    ["Set/Unset Difference function to the PV", "Shift + D + CLICK (Near the desired axis)"],
+  const dialog = page.getByRole("dialog", { name: "Shortcuts Information" });
+  for (const [meaning, keys] of [
+    ["Set Difference Reference Date", "ControlClick"],
+    ["Remove PV from Chart", "ShiftRClick"],
+    ["Hide PV from Chart", "ShiftVClick"],
+    ["Set/Unset Optimization function to the PV", "ShiftFClick"],
+    ["Set/Unset Difference function to the PV", "ShiftDClick"],
   ]) {
-    await expect(page.getByText(title, { exact: true })).toBeVisible();
-    await expect(page.getByText(keys, { exact: true })).toBeVisible();
+    await expect(dialog.locator("dl > div").filter({ hasText: meaning })).toHaveText(`${keys}${meaning}`);
   }
-  await viewer.expectOpaque(page.getByText("Shortcuts Information", { exact: true }));
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(page.getByText("Shortcuts Information", { exact: true })).toBeHidden();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(viewer.button("Shortcuts information")).toBeFocused();
 });

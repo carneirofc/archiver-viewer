@@ -62,7 +62,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Test 🚨
-        run: pnpm test --coverage --json --outputFile=coverage/results.json
+        run: pnpm test --coverage --reporter=default --reporter=json --outputFile.json=coverage/results.json
 
       - name: Summarize tests 📋
         if: ${{ !cancelled() && hashFiles('coverage/results.json', 'coverage/coverage-summary.json') != '' }}

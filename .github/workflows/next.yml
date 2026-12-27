@@ -48,7 +48,7 @@ jobs:
           pnpm run e2e:typecheck
 
       - name: Test
-        run: pnpm test --coverage --json --outputFile=coverage/results.json
+        run: pnpm test --coverage --reporter=default --reporter=json --outputFile.json=coverage/results.json
 
       - name: Upload coverage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

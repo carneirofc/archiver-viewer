@@ -1,103 +1,96 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Locator } from "@playwright/test";
+import { inAnyOrder } from "./support/inAnyOrder";
 import { compressedLink, inTestWindow } from "./support/links";
-import {
-  BEAMLINE,
-  CURRENT,
-  FAILING,
-  FAST,
-  INJECTION,
-  MODE,
-  PRESSURE,
-  WITHOUT_OPTIMISED_DATA,
-  WITHOUT_SAMPLES,
-} from "./support/processVariables";
+import { CURRENT, FAST, INJECTION, MODE, PRESSURE, PROCESS_VARIABLES } from "./support/processVariables";
 import { expect, test } from "./support/test";
 import { utc } from "./support/time";
-import { checkMark } from "./support/viewer";
+import type { Viewer } from "./support/viewer";
 
-const PLOTTABLE = [
-  CURRENT,
-  INJECTION,
-  PRESSURE,
-  MODE,
-  FAST,
-  WITHOUT_OPTIMISED_DATA,
-  FAILING,
-  WITHOUT_SAMPLES,
-  BEAMLINE,
-];
+const row = (viewer: Viewer, name: string): Locator =>
+  viewer.results.getByRole("row").filter({ has: viewer.page.getByRole("cell", { name, exact: true }) });
 
-const resultRow = (page: Page, name: string): Locator =>
-  page.locator("tbody tr").filter({ has: page.getByRole("cell", { name, exact: true }) });
+const choice = (viewer: Viewer, option: "Select" | "Optimize" | "Diff", name: string): Locator =>
+  viewer.results.getByRole("checkbox", { name: `${option} ${name}`, exact: true });
 
-const checkboxes = (page: Page, name: string) => {
-  const boxes = resultRow(page, name).getByTestId("checkbox");
-  return { select: boxes.nth(0), optimise: boxes.nth(1), diff: boxes.nth(2) };
-};
-
-const resultNames = (page: Page): Promise<string[]> => page.locator("tbody tr td:nth-child(5)").allTextContents();
-
-test("a search lists the matching variables that can be plotted", async ({ page, viewer, archiver }) => {
+test("a search lists the matching variables with their details", async ({ viewer, archiver }) => {
   await viewer.open(compressedLink(inTestWindow()));
 
   await viewer.searchFor("*");
-  await expect(viewer.dialogOk).toBeVisible();
 
   expect(archiver.searchRequests()).toEqual(["?pv=*&limit=500"]);
-  expect((await resultNames(page)).sort()).toEqual(PLOTTABLE.map(({ name }) => name).sort());
-  await expect(resultRow(page, PRESSURE.name).getByRole("cell")).toHaveText([
-    PRESSURE.name,
+  await expect(viewer.results.getByRole("status")).toHaveText(`${PROCESS_VARIABLES.length} names, 0 selected`);
+  await expect(row(viewer, PRESSURE.name).getByRole("cell")).toHaveText([
     "",
     "",
     "",
     PRESSURE.name,
     "mBar",
     "2",
-    "fake-host-vacuum",
-    "DBR_SCALAR_DOUBLE",
-    "10 Hz",
+    "DOUBLE",
+    "MONITOR 0.1 s",
     "main-appliance",
+    "fake-host-vacuum",
   ]);
-  await expect(resultRow(page, BEAMLINE.name).getByRole("cell").last()).toHaveText("beamlines-appliance");
-  await viewer.expectOpaque(viewer.dialogOk);
   await viewer.capture("search-results");
 });
 
-test("only variables with many samples are proposed for optimisation", async ({ page, viewer }) => {
+test("the names appear before their details", async ({ viewer, archiver }) => {
   await viewer.open(compressedLink(inTestWindow()));
+  archiver.holdReplies();
+  await viewer.search.fill("FAKE:Demo-Beam:*");
+  await viewer.search.press("Enter");
+  await expect(viewer.results).toHaveAttribute("aria-busy", "true");
 
-  await viewer.searchFor("FAKE:Demo-*");
-  await expect(viewer.dialogOk).toBeVisible();
-
-  await expect(checkMark(checkboxes(page, FAST.name).optimise)).toBeVisible();
-  await expect(checkMark(checkboxes(page, CURRENT.name).optimise)).toBeHidden();
-  await expect(checkMark(checkboxes(page, MODE.name).optimise)).toBeHidden();
+  archiver.releaseReplies();
+  await expect(viewer.results.getByRole("status")).toHaveText("2 names, 0 selected");
 });
 
-test("the selected results are plotted with the chosen options", async ({ page, viewer, archiver }) => {
+test("variables that cannot be plotted are listed with the reason and cannot be selected", async ({ viewer }) => {
+  await viewer.open(compressedLink(inTestWindow()));
+  await viewer.searchFor("*");
+
+  for (const name of ["FAKE:Toy-Vacuum:Paused-Value", "FAKE:Demo-Spectrum:Waveform-Value"]) {
+    await expect(choice(viewer, "Select", name)).toBeDisabled();
+    await expect(row(viewer, name).getByRole("cell").last()).not.toBeEmpty();
+  }
+});
+
+test("only variables with many samples are proposed for optimisation", async ({ viewer }) => {
+  await viewer.open(compressedLink(inTestWindow()));
+
+  await viewer.searchFor("FAKE:Demo-*");
+
+  await expect(choice(viewer, "Optimize", FAST.name)).toBeChecked();
+  await expect(choice(viewer, "Optimize", CURRENT.name)).not.toBeChecked();
+  await expect(choice(viewer, "Optimize", MODE.name)).not.toBeChecked();
+});
+
+test("the selected results are plotted with the chosen options", async ({ viewer, archiver }) => {
   await viewer.open(compressedLink(inTestWindow()));
   await viewer.searchFor("FAKE:Demo-*");
-  await checkboxes(page, CURRENT.name).select.click();
-  await checkboxes(page, FAST.name).select.click();
-  await checkboxes(page, INJECTION.name).select.click();
-  await checkboxes(page, INJECTION.name).diff.click();
+  await choice(viewer, "Select", CURRENT.name).check();
+  await choice(viewer, "Select", FAST.name).check();
+  await choice(viewer, "Select", INJECTION.name).check();
+  await choice(viewer, "Diff", INJECTION.name).check();
   archiver.forgetRequests();
 
-  await viewer.dialogOk.click();
+  await viewer.press("Ok");
   await viewer.settled();
 
-  await expect(viewer.dialogOk).toBeHidden();
+  await expect(viewer.results).toBeHidden();
   await viewer.expectEntries([
     { name: CURRENT.name, optimised: false, diff: false },
     { name: INJECTION.name, optimised: false, diff: true },
     { name: FAST.name, unit: "um", optimised: true, bins: "800", diff: false },
   ]);
   const range = { from: utc("14:00:00"), to: utc("14:10:00") };
-  expect(archiver.dataRequests()).toEqual([
-    { pv: CURRENT.name, ...range },
-    { pv: INJECTION.name, ...range },
-    { pv: `optimized_800(${FAST.name})`, ...range },
-  ]);
+  expect(inAnyOrder(archiver.dataRequests())).toEqual(
+    inAnyOrder([
+      { pv: CURRENT.name, ...range },
+      { pv: INJECTION.name, ...range },
+      { pv: `optimized_800(${FAST.name})`, ...range },
+    ])
+  );
   await viewer.expectConfig({
     pvs: [
       `${CURRENT.name}__rgba(0, 0, 128, 1.0)`,
@@ -105,58 +98,74 @@ test("the selected results are plotted with the chosen options", async ({ page, 
       `optimized_800(${FAST.name})__rgba(230, 25, 75, 1.0)`,
     ],
   });
-  expect((await viewer.plottedColors()).sort()).toEqual(["#000080", "#3cb44b", "#e6194b"]);
+  await viewer.expectPlottedColors(["#3cb44b", "#5e5fa9", "#e6194b"]);
   await viewer.capture("search-plotted");
 });
 
-test("select all and deselect all change every result", async ({ page, viewer, archiver }) => {
+test("select all and deselect all change every result", async ({ viewer, archiver }) => {
   await viewer.open(compressedLink(inTestWindow()));
   await viewer.searchFor("FAKE:Demo-Beam:*");
-  await page.getByRole("button", { name: "Select All", exact: true }).click();
-  await expect(checkMark(checkboxes(page, CURRENT.name).select)).toBeVisible();
-  await expect(checkMark(checkboxes(page, INJECTION.name).select)).toBeVisible();
+  await viewer.press("Select All");
+  await expect(choice(viewer, "Select", CURRENT.name)).toBeChecked();
+  await expect(choice(viewer, "Select", INJECTION.name)).toBeChecked();
 
-  await page.getByRole("button", { name: "Deselect All", exact: true }).click();
-  await expect(checkMark(checkboxes(page, CURRENT.name).select)).toBeHidden();
-  await page.getByRole("button", { name: "Select All", exact: true }).click();
-  await viewer.dialogOk.click();
+  await viewer.press("Deselect All");
+  await expect(choice(viewer, "Select", CURRENT.name)).not.toBeChecked();
+  await expect(viewer.button("Ok")).toBeDisabled();
+  await viewer.press("Select All");
+  await viewer.press("Ok");
   await viewer.settled();
 
   await viewer.expectEntries([{ name: CURRENT.name }, { name: INJECTION.name }]);
   expect(archiver.dataRequests()).toHaveLength(2);
 });
 
-test("cancelling a search plots nothing", async ({ page, viewer, archiver }) => {
+test("cancelling a search plots nothing", async ({ viewer, archiver }) => {
   await viewer.open(compressedLink(inTestWindow()));
   await viewer.searchFor("FAKE:Demo-Beam:*");
-  await page.getByRole("button", { name: "Select All", exact: true }).click();
+  await viewer.press("Select All");
 
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await viewer.press("Cancel");
 
-  await expect(viewer.dialogOk).toBeHidden();
+  await expect(viewer.results).toBeHidden();
   await viewer.settled();
   await viewer.expectEntries([]);
   expect(archiver.dataRequests()).toEqual([]);
 });
 
-test("a search without matches opens an empty list", async ({ page, viewer, archiver }) => {
+test("a search without matches says so", async ({ viewer, archiver }) => {
   await viewer.open(compressedLink(inTestWindow()));
 
   await viewer.searchFor("NOTHING-*");
 
-  await expect(viewer.dialogOk).toBeVisible();
-  expect(await resultNames(page)).toEqual([]);
+  await expect(viewer.results.getByRole("status")).toHaveText("No PV matches NOTHING-*");
   expect(archiver.searchRequests()).toEqual(["?pv=NOTHING-*&limit=500"]);
   expect(archiver.metadataRequests()).toEqual([]);
 });
 
-test("plotting a variable that is already plotted does not duplicate it", async ({ page, viewer }) => {
+test("plotting a variable that is already plotted does not duplicate it", async ({ viewer }) => {
   await viewer.open(compressedLink(inTestWindow(CURRENT.name)));
-  await viewer.searchFor(CURRENT.name);
-  await checkboxes(page, CURRENT.name).select.click();
-  await viewer.dialogOk.click();
+  await viewer.plotFromSearch(CURRENT.name);
   await viewer.settled();
 
   await viewer.expectEntries([{ name: CURRENT.name }]);
-  expect(await viewer.samples(CURRENT.name)).toHaveLength(61);
+  expect(await viewer.samples(CURRENT)).toHaveLength(61);
+});
+
+test("a variable is found and plotted with the keyboard alone", async ({ page, viewer }) => {
+  await viewer.open(compressedLink(inTestWindow()));
+
+  await page.keyboard.press("/");
+  await page.keyboard.type("FAKE:Demo-Beam:*");
+  await page.keyboard.press("Enter");
+  await viewer.settled();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Space");
+  await expect(viewer.results.getByRole("status")).toHaveText("2 names, 1 selected");
+  await page.keyboard.press("Enter");
+  await viewer.settled();
+
+  await expect(viewer.results).toBeHidden();
+  await expect(viewer.channels).toHaveCount(1);
+  await expect(viewer.plot).toBeFocused();
 });
