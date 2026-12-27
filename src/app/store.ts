@@ -1,7 +1,7 @@
 export interface Store<State> {
-  get(): State;
-  set(change: (state: State) => State): void;
-  subscribe(listener: () => void): () => void;
+  readonly get: () => State;
+  readonly set: (change: (state: State) => State) => void;
+  readonly subscribe: (listener: () => void) => () => void;
 }
 
 export function createStore<State>(initial: State): Store<State> {

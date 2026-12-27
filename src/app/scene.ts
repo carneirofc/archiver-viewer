@@ -9,7 +9,7 @@ import type { Variable } from "../domain/variable";
 import { AUTOMATIC_AXIS } from "../domain/view";
 import { type Series, seriesOf, type ViewerState, viewOf } from "./state";
 
-export const unitOf = ({ metadata }: Series, name: string): string => axisUnit(metadata?.EGU, name);
+const unitOf = ({ metadata }: Series, name: string): string => axisUnit(metadata?.EGU, name);
 
 export function seriesScene(variable: Variable, series: Series, number: number, theme: ChartTheme): SeriesScene {
   const { metadata, held } = series;

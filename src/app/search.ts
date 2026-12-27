@@ -6,7 +6,7 @@ import type { ChosenVariable } from "./viewer";
 
 const DETAILS_AT_ONCE = 24;
 
-export type Details =
+type Details =
   | { readonly kind: "loading" }
   | { readonly kind: "plottable"; readonly metadata: VariableMetadata }
   | { readonly kind: "unavailable"; readonly reason: string };

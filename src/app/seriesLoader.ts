@@ -26,7 +26,7 @@ export interface SeriesLoader {
   finished(): Promise<void>;
 }
 
-export type LoadCause = "user" | "auto-scroll";
+type LoadCause = "user" | "auto-scroll";
 
 interface RunningLoad {
   readonly controller: AbortController;

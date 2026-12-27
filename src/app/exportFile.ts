@@ -10,7 +10,7 @@ const FILE_TYPE = "application/octet-stream";
 
 export type SaveFile = (file: Blob, name: string) => void;
 
-export function exportedVariables(state: ViewerState): readonly ExportedVariable[] {
+function exportedVariables(state: ViewerState): readonly ExportedVariable[] {
   return plottedView(state).variables.flatMap(({ name }) => {
     const { metadata, held } = seriesOf(state, name);
     return metadata === null

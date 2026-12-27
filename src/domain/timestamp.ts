@@ -13,7 +13,7 @@ export function formatClock(time: EpochMs): string {
 export const formatPreciseClock = (time: EpochMs): string =>
   `${formatClock(time)}.${pad(new Date(time).getMilliseconds(), 3)}`;
 
-export function formatDate(time: EpochMs): string {
+function formatDate(time: EpochMs): string {
   const date = new Date(time);
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
