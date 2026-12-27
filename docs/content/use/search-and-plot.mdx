@@ -7,35 +7,47 @@ description: Find PVs by name, plot them, and change how each one is shown.
 2. Select PVs in the list. **Optimize** and **Diff** can be set here or later. [Averages and differences](./averages-and-differences.mdx) explains them.
 3. Press **Ok**.
 
-The list also shows the unit, precision, type, sampling rate and appliance of each PV. **Select All** and **Deselect All** change every row at once.
+A search asks for at most 500 names. The names appear first, and their unit, precision, type, sampling method, rate and appliance follow. You can already select a PV while its details load.
 
-A search asks for at most 500 names. Paused PVs and PVs that are not scalar, such as waveforms, are left out of the list.
+Paused PVs, and PVs that hold more than one value, such as waveforms, are listed but cannot be selected.
 
-The number to the left of the search field counts the searches and data requests that are still waiting for an answer.
-
-## Change a PV
-
-Below the chart, each PV has these controls:
-
-| Control       | Effect                                                                            |
-| ------------- | --------------------------------------------------------------------------------- |
-| Coloured eye  | Hides or shows the PV                                                             |
-| **Diff?**     | Shows the difference from a reference value                                       |
-| **Optimize?** | Asks the archiver for averaged data. The number beside it is the number of points |
-| **Remove**    | Removes the PV                                                                    |
-| List icon     | Opens [a table with every sample](./read-values.mdx#table-of-samples)             |
-
-Hiding and then removing PVs that share an axis can fail ([issue 37](https://github.com/carneirofc/archiver-viewer-next/issues/37)).
-
-## Change an axis
+## Strips and axes
 
 PVs with the same unit share a vertical axis. A PV without a unit gets an axis with its own name.
 
+Each axis has its own strip. Turn off **Separate axes** to draw them all in one plot. When the strips would be too low to read, the viewer uses one plot until there is room again.
+
 Each axis has two controls:
 
-- **Log** uses a logarithmic scale.
-- **Manual Y Limit** opens two fields for fixed limits. Type a limit and press Enter. Clear the box to return to automatic limits. The fields of all axes show the same text, but a limit applies only to the axis where you press Enter.
+- **Log** uses a logarithmic scale. Values of zero or below are not drawn.
+- **Manual Y Limit** opens two fields that start with the current limits. Type a limit and press Enter. Clear the box to return to automatic limits.
+
+The coloured marks at the bottom of a strip show when a sample had an alarm. A higher mark is a more severe alarm.
+
+## The table of PVs
+
+Each PV has a number, which is also at the right end of its line. The table below the chart shows [its value](./read-values.mdx#table-of-pvs) and these controls:
+
+| Control         | Effect                                                                                              |
+| --------------- | --------------------------------------------------------------------------------------------------- |
+| Coloured square | Changes the colour of the line                                                                      |
+| Eye             | Hides or shows the PV                                                                               |
+| **Diff?**       | Shows the difference from a reference value                                                         |
+| **Optimize?**   | Asks the archiver for averaged data. The number beside it is the number of points, 10,000 at most   |
+| **View Data**   | Opens [a table with every sample](./read-values.mdx#table-of-samples)                               |
+| **Remove**      | Removes the PV                                                                                      |
+| **Retry**       | Loads a PV again that [failed or is not updated](./follow-new-data.mdx#when-a-pv-is-not-up-to-date) |
+
+A colour that is hard to see on the background is drawn lighter or darker. Links keep the colour you chose.
+
+On a narrow window some buttons show only their icon. Point at one to see its name.
 
 ## Undo a change
 
-**Undo action** works for one simple step, such as a new preset, a zoom or a removed PV. **Backward**, **Forward**, **Now** and a new date cannot be undone, and undoing a new **Interval** shows 30 seconds. Longer sequences, and undo after a pan, do not return to the earlier view ([issue 39](https://github.com/carneirofc/archiver-viewer-next/issues/39)). Use the Back button of the browser and reload the page to open an earlier address.
+**Undo** and **Redo** step through the changes of the time range, the PVs and the axes, up to 100 of them.
+
+Changes that are part of [the address](./shared-links.mdx) also have an entry in the history of the browser. After using its Back button, reload the page to open that address.
+
+## Light and dark
+
+The viewer opens in a dark theme. The last button at the top changes to a light one, and the browser remembers the choice.

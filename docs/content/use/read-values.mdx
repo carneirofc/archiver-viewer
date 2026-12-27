@@ -1,16 +1,33 @@
 ---
 title: Read values
-description: See the value of a sample on the chart, or list every sample in a table.
+description: See the values at one point in time, or list every sample in a table.
 ---
 
-## Tooltip
+## Crosshair
 
-Point at a sample to see its time and value. **Show all in tooltip** adds a vertical line at the pointer, but it still lists only one PV ([issue 48](https://github.com/carneirofc/archiver-viewer-next/issues/48)). The browser remembers this choice for one day.
+Move the pointer over the chart to see the value of the closest PV at that time. **Show all in tooltip** lists every PV instead. The browser remembers this choice for one day.
+
+A PV keeps its value until the next sample. Between two samples, the crosshair shows the earlier one.
+
+With the keyboard, the arrow keys move the crosshair. See [Shortcuts](./shortcuts.mdx).
+
+## Table of PVs
+
+The table below the chart shows the value of every PV at the crosshair, or at the end of the window when there is none. **Sample time** is when that value was stored, which can be long before. **Alarm** is the severity of the sample.
+
+"No data" means that the archiver has no value of the PV for that time.
 
 ## Table of samples
 
-Press the list icon of a PV to open a table with the time, value, severity and status of each sample. **Fechar** closes it.
+**View Data** opens a table with the time, value, severity and status of each sample in the window. **Fechar** closes it.
 
-## Points added at the edges
+The colour of a row shows the severity: yellow for `MINOR`, red for `MAJOR` and magenta for `INVALID`. Rows without an alarm have no colour.
 
-The line always reaches both sides of the chart. When there is no sample at the start or the end of the window, the viewer adds a point there with the value of the nearest sample. These points also appear in the table and in exports.
+Values are rounded to the precision of the PV, or to 4 decimals when it has none. Exports have them in full.
+
+## First and last row
+
+The line reaches both sides of the chart, even without a sample exactly there. The table and [exports](./export.mdx) show how:
+
+- The first row is the last sample from before the window. Without one, it has the time of the start and the value of the first sample.
+- The last row repeats the last value at the end of the window. For a PV that is not updated, it is at the time of the last update.

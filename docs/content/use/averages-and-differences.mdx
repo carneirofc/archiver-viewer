@@ -9,10 +9,12 @@ With **Optimize?** on, the chart gets fewer points. The archiver divides the win
 
 Short peaks can disappear, so use raw data to look for them.
 
-The search list proposes this option when it expects more than 800 samples in the window, except for enumerations. If the archiver has no averages for a PV, the viewer loads its raw data. It shows a warning, and turns **Diff?** off, only when it first plots the PV.
+The search list proposes this option when it expects more than 800 samples in the window, except for enumerations. If the archiver has no averages for a PV, the viewer loads its raw data. When this happens as the PV is first plotted, it also shows a warning and turns **Diff?** off.
 
 ## Differences
 
 With **Diff?** on, the chart shows each value minus the value closest to a reference time.
 
-To set the reference, use **Diff Time**, or hold Control and click the chart. All PVs use the same reference time.
+To set the reference, write a date in **Diff Time**, or hold Control and click the chart. All PVs use the same reference time. A dashed line marks it when it is inside the window.
+
+If a PV has no number close to that time, it has no line and its value is "no reference". An alert says so.
