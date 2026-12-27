@@ -93,13 +93,12 @@ export function createSeriesLoader(
 
   const stopOptimizing = (variable: Variable, window: TimeWindow, isFirstLoad: boolean): Variable => {
     const { name, bins } = variable;
-    const raw = { optimized: false, difference: variable.difference && !isFirstLoad };
-    correctView(name, (view) => changeVariable(view, name, raw));
+    correctView(name, (view) => changeVariable(view, name, { optimized: false }));
     if (isFirstLoad) {
       const message = `Failed to retrieve optimized data for ${name} using optimize_${bins} ${describeWindow(window)}`;
       notify("warning", FIRST_LOAD_TITLE, message);
     }
-    return { ...variable, ...raw };
+    return { ...variable, optimized: false };
   };
 
   const loadSamples = async (variable: Variable, isFirstLoad: boolean, attempt: Attempt): Promise<HeldSamples> => {

@@ -113,7 +113,9 @@ describe("failures", () => {
     const app = await open(`?pv=optimized_50(A)_diff&${TEN_MINUTES}`, (archiver) => {
       archiver.answerSamples = (request) => (request.source.optimized ? samplesOf() : everyMinute(request));
     });
-    expect(app.view().variables[0]).toMatchObject({ optimized: false, difference: false });
+    expect(app.view().variables[0]).toMatchObject({ optimized: false, difference: true });
+    expect(app.addressText()).toContain("pv=A_diff__");
+    expect(app.held("A")?.offset).not.toBeNull();
     expect(app.alerts().join()).toContain("Failed to retrieve optimized data for A using optimize_50");
   });
 
