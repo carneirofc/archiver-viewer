@@ -555,7 +555,7 @@ td {
   max-height: 212px;
   border-top: 1px solid var(--line);
 }
-.channels table {
+.channels > table {
   table-layout: fixed;
   min-width: 1076px;
 }
@@ -824,7 +824,7 @@ dialog::backdrop {
   }
 }
 @media (max-width: 1199px) {
-  .channels table {
+  .channels > table {
     min-width: 976px;
   }
   .column-value {
