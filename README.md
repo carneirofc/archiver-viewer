@@ -344,18 +344,26 @@ The report is `playwright-report/current/index.html`, and the screenshots are in
 pnpm run e2e:compare-release 1.5.2
 ```
 
-This needs Docker or Podman to extract the site from the released image. It runs the same browser tests on the release and on `build`, then compares their screens pixel by pixel. Run `pnpm run build` first.
+This needs Docker or Podman to extract the site from the released image. It runs the same browser tests on the release and on `build`, compares their behaviour, then compares their screens pixel by pixel. Run `pnpm run build` first.
+
+To compare behaviour, [compatibility.spec.ts](./e2e/compatibility.spec.ts) uses both builds in the same way. After each step it records the requests to the archiver, the address, the time range, the plotted PVs, the alerts and the errors. A difference fails the comparison unless [agreed-differences.json](./e2e/agreed-differences.json) lists it:
+
+```json
+{ "where": "scenario / step / field", "was": "in the release", "now": "in the build", "reason": "why it changed" }
+```
+
+The output of a failed comparison has these entries ready to copy, except for the reason. An entry that no longer applies also fails the comparison.
 
 A test for a bug that the release still has must fail on the release and pass on `build`. Mark it with `test.fail`, as in [viewDataSpecialValues.spec.ts](./e2e/viewDataSpecialValues.spec.ts).
 
 ### Continuous integration
 
-| Workflow                                         | Runs on                                       | What it does                                                                                                                                                                                                                                           |
-| ------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [test.yml](./.github/workflows/test.yml)         | Pull requests, pushes to `master`             | Checks the formatting, lints, finds import cycles and unused code, checks types, runs the tests with coverage, builds, and runs all browser tests on the build and on v1.5.2. The tests run even if a check fails. The reports are attached to the run |
-| [security.yml](./.github/workflows/security.yml) | Pull requests, pushes to `next`, every Monday | Scans the code and the workflows with CodeQL. On pull requests, also fails if a new package has a known vulnerability rated high or critical                                                                                                           |
-| [next.yml](./.github/workflows/next.yml)         | Pushes to `next`                              | Does the same checks, then publishes the container and a prerelease                                                                                                                                                                                    |
-| [publish.yml](./.github/workflows/publish.yml)   | New releases, but not previews                | Builds and pushes the image of the original project                                                                                                                                                                                                    |
+| Workflow                                         | Runs on                                       | What it does                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------ | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [test.yml](./.github/workflows/test.yml)         | Pull requests, pushes to `master`             | Checks the formatting, lints, finds import cycles and unused code, checks types, runs the tests with coverage, builds, and runs all browser tests on the build and on v1.5.2, and those of the build also in Firefox. The tests run even if a check fails. The reports are attached to the run |
+| [security.yml](./.github/workflows/security.yml) | Pull requests, pushes to `next`, every Monday | Scans the code and the workflows with CodeQL. On pull requests, also fails if a new package has a known vulnerability rated high or critical                                                                                                                                                   |
+| [next.yml](./.github/workflows/next.yml)         | Pushes to `next`                              | Does the same checks, then publishes the container and a prerelease                                                                                                                                                                                                                            |
+| [publish.yml](./.github/workflows/publish.yml)   | New releases, but not previews                | Builds and pushes the image of the original project                                                                                                                                                                                                                                            |
 
 A preview is published only if its tests and the comparison with v1.5.2 pass. Each one carries its evidence: the release page shows screens of both versions and a test summary, and `archiver-viewer-1.6.0-next.N-evidence.zip` has all screenshots, the browser reports and the coverage report.
 
