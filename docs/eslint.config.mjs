@@ -31,7 +31,11 @@ export default defineConfig(
     ],
   },
   {
-    files: ["scripts/**/*.test.mjs"],
+    files: ["media/*.mjs"],
+    languageOptions: { globals: globals.browser },
+  },
+  {
+    files: ["**/*.test.mjs"],
     rules: {
       "@typescript-eslint/no-floating-promises": [
         "error",
