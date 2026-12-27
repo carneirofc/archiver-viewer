@@ -5,6 +5,7 @@ const visualTests = /visual\.spec\.ts$/;
 const compatibilityTests = /compatibility\.spec\.ts$/;
 const testsOfOneBuild = { testIgnore: [visualTests, compatibilityTests] };
 const screen = { viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 };
+const minutesOnWholePixels = { width: 1612, height: 1000 };
 const chromium = {
   ...devices["Desktop Chrome"],
   ...screen,
@@ -44,7 +45,7 @@ export default defineConfig({
     { name: "functional", ...testsOfOneBuild, use: chromium },
     { name: "compatibility", testMatch: compatibilityTests, use: chromium },
     { name: "visual", testMatch: visualTests, use: chromium },
-    { name: "firefox", ...testsOfOneBuild, use: { browserName: "firefox" } },
+    { name: "firefox", ...testsOfOneBuild, use: { browserName: "firefox", viewport: minutesOnWholePixels } },
   ],
   webServer: {
     command: `node scripts/serve-static.mjs "${siteDirectory}" ${port}`,
