@@ -470,3 +470,15 @@ test("the tooltip choice is remembered", () => {
   app.viewer.toggleSingleTooltip();
   expect([app.state().isSingleTooltip, app.preferences.isSingle]).toEqual([false, false]);
 });
+
+test("an address that the browser refuses to change does not stop a load", async () => {
+  const app = await open(`?pv=A&${HOUR_BEFORE}`);
+  const refuse = (): never => {
+    throw new DOMException("Too many calls", "SecurityError");
+  };
+  app.address.push = refuse;
+  app.address.replace = refuse;
+  await app.viewer.step(-1);
+  expect(app.archiver.takeRequests()).toEqual(["A -180..-120"]);
+  expect(app.alerts()[0]).toContain("The link in the address bar is out of date");
+});

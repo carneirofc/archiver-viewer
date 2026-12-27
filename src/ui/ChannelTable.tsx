@@ -12,6 +12,7 @@ import { DataDialog } from "./DataDialog";
 import { DraftField } from "./DraftField";
 import { Icon } from "./Icon";
 import { LiveText } from "./LiveText";
+import { Region } from "./Region";
 import { useServices } from "./services";
 import { useTheme } from "./theme";
 import { useStore, useViewerState } from "./useStore";
@@ -68,7 +69,11 @@ export function ChannelTable() {
           ))}
         </tbody>
       </table>
-      {shownData !== null && <DataDialog name={shownData} onClose={closeData} />}
+      {shownData !== null && (
+        <Region name="samples" onClose={closeData}>
+          <DataDialog name={shownData} onClose={closeData} />
+        </Region>
+      )}
     </section>
   );
 }

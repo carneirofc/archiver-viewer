@@ -47,6 +47,8 @@ async function start(scene = sceneOf()) {
     onPanned: vi.fn(),
     onSelected: vi.fn(),
     onClicked: vi.fn(),
+    onFailed: vi.fn(),
+    onRecovered: vi.fn(),
   };
   const created = createChart(host, events, { latestTime: () => NOW, formatCursor: String });
   chart = created;
