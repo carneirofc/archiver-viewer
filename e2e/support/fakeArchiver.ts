@@ -138,7 +138,7 @@ export class FakeArchiver {
         headers: { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" },
         body: JSON.stringify(body),
       }).catch((error: Error) => {
-        if (!/closed|disposed/i.test(error.message)) {
+        if (!/closed|disposed|test ended/i.test(error.message)) {
           throw error;
         }
       });
