@@ -16,9 +16,8 @@ RUN pnpm install --frozen-lockfile
 
 COPY --chown=node:node .git                        .git
 COPY --chown=node:node tsconfig.json               tsconfig.json
-COPY --chown=node:node .babelrc                    .babelrc
 COPY --chown=node:node src                         src
-COPY --chown=node:node webpack.config.babel.js     webpack.config.babel.js
+COPY --chown=node:node vite.config.mjs             vite.config.mjs
 
 RUN pnpm run build
 

@@ -239,7 +239,7 @@ Open <https://127.0.0.1:8080> and accept the self-signed certificate. The develo
 | Command                              | Effect                                                                                      |
 | ------------------------------------ | ------------------------------------------------------------------------------------------- |
 | `pnpm start`                         | Starts the development server with HTTPS on port 8080                                       |
-| `pnpm run build`                     | Builds the site into `build`                                                                |
+| `pnpm run build`                     | Builds the site into `build` with [Vite](https://vite.dev)                                  |
 | `pnpm test`                          | Runs the unit and integration tests                                                         |
 | `pnpm test --coverage`               | Also writes a coverage report to `coverage`                                                 |
 | `pnpm run e2e`                       | Runs the browser tests on `build`                                                           |
@@ -320,7 +320,7 @@ pnpm run unused --prune-suppressions
 
 The list uses file paths, so moving a file makes its entries look new. In that case, run `pnpm run unused --suppress-all` and check that the difference contains only the move.
 
-If Knip reports a package that is needed in a way it cannot see, add it to `ignoreDependencies` in `knip.json`. The build needs `@babel/register`, for example, to read `webpack.config.babel.js`.
+If Knip reports a package that is needed in a way it cannot see, add it to `ignoreDependencies` in `knip.json`.
 
 ### Tests
 
