@@ -41,6 +41,7 @@ jobs:
         run: |
           pnpm run typecheck
           pnpm run e2e:typecheck
+          pnpm run bench:typecheck
 
   test:
     runs-on: ubuntu-latest

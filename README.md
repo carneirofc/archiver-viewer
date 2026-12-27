@@ -246,6 +246,9 @@ Open <https://127.0.0.1:8080> and accept the self-signed certificate. The develo
 | `pnpm run e2e:compare-release 1.5.2` | Compares `build` with a released version                                                    |
 | `pnpm run typecheck`                 | Checks the types of the application and its unit tests                                      |
 | `pnpm run e2e:typecheck`             | Checks the types of the browser tests                                                       |
+| `pnpm run bench`                     | Measures the speed of `build`, see [Benchmarks](#benchmarks)                                |
+| `pnpm run bench:report`              | Compares two sets of measurements                                                           |
+| `pnpm run bench:typecheck`           | Checks the types of the benchmark                                                           |
 | `pnpm run format`                    | Formats all files with Prettier. `pnpm run format:check` only reports the ones that need it |
 | `pnpm run lint`                      | Finds code problems. Existing ones are recorded, so only new ones fail                      |
 | `pnpm run unused`                    | Finds import cycles, and files, exports and packages that nothing uses. Only new ones fail  |
@@ -265,9 +268,27 @@ Open <https://127.0.0.1:8080> and accept the self-signed certificate. The develo
 | `src/utility`     | Links, colours, units and other helpers                      |
 | `src/tests`       | Unit and integration tests                                   |
 | `e2e`             | Browser tests and the fake archiver they use                 |
+| `bench`           | Speed measurements and their recorded results                |
 | `scripts`         | Release comparison, test server and test summary             |
 | `nginx`           | Web server settings of the `Dockerfile` image                |
 | `.github/next`    | Preview image, release notes and evidence                    |
+
+### Benchmarks
+
+`bench` opens a built site in Chromium, with an archiver that answers at once with fake data, and measures the download, loading, tooltip, hiding, pan, zoom, auto scroll, search, the data table and the Excel export. The data sets go from 1 PV with 800 samples to 1 PV with a million, and up to 50 PVs.
+
+```bash
+pnpm run build
+pnpm run bench --label my-change --only small,large
+pnpm run bench:report baseline my-change
+```
+
+- `.cpu` is the processor time of the main thread, for one pointer move or one action. While it runs, the page cannot react. On a busy computer it can be several times as high, so close other programs and measure both builds one after the other. Each result file records the load average.
+- `.wall` is the time until the page has finished, including waiting. It is only comparable on a quiet computer.
+- An action counts as finished when the archiver has answered, nothing is drawn any more and no element has `aria-busy="true"`. The page must set that while a worker still prepares data.
+- `--site` measures another folder, such as a released version. `--repeat` sets how many runs the median is taken from, 3 by default. A run that passes `--deadline`, 60 seconds by default, is reported as unfinished.
+
+`bench/results/baseline` holds the numbers from before the rewrite. The large data sets need several minutes there, and the two largest do not finish within two minutes.
 
 ### Formatting
 
