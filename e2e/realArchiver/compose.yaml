@@ -2,7 +2,7 @@ name: archiver-viewer-real-archiver
 
 services:
   mariadb:
-    image: docker.io/library/mariadb:11@sha256:8ae188b3e7aef0a748fdaa35dbb6274e3c5ebbc0b21a33aca97077f8d52143a5
+    image: docker.io/library/mariadb:11@sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     environment:
       MARIADB_RANDOM_ROOT_PASSWORD: "yes"
       # The image of the archiver has this name, user and password built in.
