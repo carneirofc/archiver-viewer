@@ -184,7 +184,7 @@ export class FakeArchiver {
       body: {
         pvName: variable.name,
         DBRType: variable.type,
-        NELM: variable.scalar ? "1" : "4",
+        elementCount: variable.scalar ? "1" : "4",
         PREC: variable.precision.toFixed(1),
         EGU: variable.unit,
         scalar: String(variable.scalar),

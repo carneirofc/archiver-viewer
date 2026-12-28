@@ -113,7 +113,7 @@ const matching = (glob) => {
 const describe = ({ name, unit, precision, sampleEvery }) => ({
   pvName: name,
   DBRType: "DBR_SCALAR_DOUBLE",
-  NELM: "1",
+  elementCount: "1",
   PREC: precision.toFixed(1),
   EGU: unit,
   scalar: "true",

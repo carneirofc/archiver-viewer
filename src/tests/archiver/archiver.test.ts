@@ -84,7 +84,7 @@ describe("metadata", () => {
   const found = JSON.stringify({
     pvName: "FAKE:Demo",
     DBRType: "DBR_SCALAR_DOUBLE",
-    NELM: "1",
+    elementCount: "1",
     PREC: "3.0",
     EGU: "mA",
     scalar: "true",

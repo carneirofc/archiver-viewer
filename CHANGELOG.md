@@ -96,6 +96,7 @@ Changes since 1.5.2.
 - A PV whose name contains `__`, `_diff`, `optimized_`, `&` or `=` opens again from its own link. Links to all other PVs are written as before.
 - A PV whose name contains `#`, `+`, `%`, `&` or another character with a meaning in addresses loads. The archiver got only a part of the name, or another one. Requests for all other names are sent as before.
 - A PV whose text values contain the words "Bad Request" loads. The viewer took them for a refusal of the archiver.
+- The **NELM** column in the Excel file has the number of elements of a PV. It was always empty.
 - The search and the Excel file show the host name of a PV. It was always empty. The archiver knows none for PVs that hold an enum or a text.
 
 ### Security

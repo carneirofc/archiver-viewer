@@ -128,7 +128,7 @@ class LiveArchive {
     return {
       pvName: name,
       DBRType: "DBR_SCALAR_DOUBLE",
-      NELM: "1",
+      elementCount: "1",
       PREC: "3",
       EGU: "mA",
       scalar: "true",

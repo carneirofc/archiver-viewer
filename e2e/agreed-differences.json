@@ -1,5 +1,30 @@
 [
   {
+    "reason": "The workbook has the number of elements of a PV in the NELM column. The archiver sends elementCount, v1.5.2 looked for NELM (issue 117).",
+    "differences": [
+      {
+        "where": "export / 1 workbook / result / Sheet Info / 0 / NELM",
+        "was": null,
+        "now": 1
+      },
+      {
+        "where": "export / 1 workbook / result / Sheet Info / 1 / NELM",
+        "was": null,
+        "now": 1
+      },
+      {
+        "where": "window that starts between two samples / 2 workbook / result / Sheet Info / 0 / NELM",
+        "was": null,
+        "now": 1
+      },
+      {
+        "where": "window that starts between two samples / 2 workbook / result / Sheet Info / 1 / NELM",
+        "was": null,
+        "now": 1
+      }
+    ]
+  },
+  {
     "reason": "The workbook has the host name of a PV. The archiver sends hostName, v1.5.2 looked for hostname (issue 62).",
     "differences": [
       {
