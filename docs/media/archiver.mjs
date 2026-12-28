@@ -9,7 +9,18 @@
  * @property {(value: number) => number} [severityOf]
  */
 
+/**
+ * @typedef {object} Sample
+ * @property {number} secs
+ * @property {number | number[]} val
+ * @property {number} nanos
+ * @property {number} severity
+ * @property {number} status
+ * @property {Record<string, string>} [fields]
+ */
+
 const HOUR = 3600;
+const LOST_FOR = 60;
 const NO_ALARM = 0;
 const MINOR = 1;
 const MAJOR = 2;
@@ -114,7 +125,9 @@ const describe = ({ name, unit, precision, sampleEvery }) => ({
   pvName: name,
   DBRType: "DBR_SCALAR_DOUBLE",
   elementCount: "1",
+  precision: precision.toFixed(1),
   PREC: precision.toFixed(1),
+  units: unit,
   EGU: unit,
   scalar: "true",
   paused: "false",
@@ -125,21 +138,91 @@ const describe = ({ name, unit, precision, sampleEvery }) => ({
   samplingPeriod: String(sampleEvery),
 });
 
-/** @param {Variable} variable @param {number} from @param {number} to @param {number | null} bins */
-function samples({ sampleEvery, valueAt, severityOf = () => NO_ALARM }, from, to, bins) {
-  const step = bins === null ? sampleEvery : Math.max(sampleEvery, Math.floor((to - from) / bins));
-  const first = Math.floor(from / step) * step;
-  return Array.from({ length: Math.floor((to - first) / step) + 1 }, (_, index) => {
-    const secs = first + index * step;
-    const value = valueAt(secs);
+/** @param {number} status @param {string} reason */
+const errorPage = (status, reason) => ({
+  status,
+  body: `<!doctype html><html lang="en"><body><h1>HTTP Status ${String(status)} – ${reason}</h1></body></html>`,
+});
+
+const NOT_FOUND = errorPage(404, "Not Found");
+
+/** @param {Variable} variable @param {number} from @param {number} to @returns {Sample[]} */
+function rawSamples({ sampleEvery, valueAt, severityOf = () => NO_ALARM }, from, to) {
+  const first = Math.floor(from / sampleEvery) * sampleEvery;
+  return Array.from({ length: Math.floor((to - first) / sampleEvery) + 1 }, (_, index) => {
+    const secs = first + index * sampleEvery;
+    const val = valueAt(secs);
+    const severity = severityOf(val);
+    const isReconnected = secs % HOUR === 0;
     return {
       secs,
+      val,
       nanos: 0,
-      val: bins === null ? value : [value, 0, value, value, 1],
-      severity: severityOf(value),
-      status: STATUS_OF_SEVERITY[severityOf(value)],
+      severity,
+      status: STATUS_OF_SEVERITY[severity] ?? NO_ALARM,
+      ...(isReconnected && {
+        fields: { cnxlostepsecs: String(secs - LOST_FOR), cnxregainedepsecs: String(secs) },
+      }),
     };
   });
+}
+
+/** @param {number[]} numbers */
+const sumOf = (numbers) => numbers.reduce((sum, number) => sum + number, 0);
+
+/** @param {Sample[]} samples @param {number} bin @param {number} width @returns {Sample} */
+function average(samples, bin, width) {
+  const values = samples.map(({ val }) => Number(val));
+  const count = values.length;
+  const mean = sumOf(values) / count;
+  const squares = sumOf(values.map((value) => (value - mean) ** 2));
+  const deviation = count > 1 ? Math.sqrt(squares / (count - 1)) : 0;
+  return {
+    secs: bin * width + Math.floor(width / 2),
+    val: [mean, deviation, Math.min(...values), Math.max(...values), count],
+    nanos: width % 2 === 0 ? 0 : 5e8,
+    severity: Math.max(...samples.map(({ severity }) => severity)),
+    status: NO_ALARM,
+    ...(samples.some(({ fields }) => fields?.cnxregainedepsecs) && {
+      fields: { connectionChange: "true" },
+    }),
+  };
+}
+
+/**
+ * Follows `Optimized` and `SummaryStatsPostProcessor` of Archiver Appliance 2.5.0.
+ *
+ * @param {Sample[]} samples @param {number} from @param {number} to @param {number} bins
+ */
+function averages(samples, from, to, bins) {
+  if (samples.length <= bins) {
+    return samples;
+  }
+  const width = Math.max(1, Math.floor((Math.floor(to) - Math.floor(from)) / bins));
+  /** @param {number} seconds */
+  const binOf = (seconds) => Math.floor(seconds / width);
+  const binBefore = binOf(from) - 1;
+  /** @type {Map<number, Sample[]>} */
+  const contents = new Map();
+  for (const sample of samples) {
+    const isBefore = sample.secs < from;
+    const bin = isBefore ? binBefore : binOf(sample.secs);
+    const content = contents.get(bin) ?? [];
+    content.push(isBefore ? { ...sample, severity: NO_ALARM, fields: undefined } : sample);
+    contents.set(bin, content);
+  }
+  /** @type {Sample[]} */
+  const averaged = [];
+  /** @type {Sample[]} */
+  let latest = [];
+  for (let bin = binBefore; bin <= binOf(to); bin++) {
+    latest = contents.get(bin) ?? latest;
+    if (latest.length > 0) {
+      averaged.push(average(latest, bin, width));
+    }
+  }
+  const untilStart = averaged.filter(({ secs, nanos }) => secs + nanos / 1e9 <= from).length;
+  return averaged.slice(Math.max(untilStart - 1, 0));
 }
 
 /** @param {URLSearchParams} query */
@@ -148,24 +231,31 @@ function data(query) {
   const [, bins, averaged] = /^optimized_(\d+)\((.*)\)$/.exec(requested) ?? [];
   const variable = byName.get(averaged ?? requested);
   if (!variable) {
-    return { status: 200, body: [] };
+    return NOT_FOUND;
   }
   if (variable.fails) {
-    return { status: 500, body: { status: "Internal error" } };
+    return errorPage(500, "Internal Server Error");
   }
+  const { precision, unit } = variable;
   const [from = 0, to = 0] = ["from", "to"].map((side) => Date.parse(query.get(side) ?? "") / 1000);
+  const samples = rawSamples(variable, from, to);
   return {
     status: 200,
     body: [
       {
-        meta: { name: variable.name, PREC: variable.precision.toFixed(1), EGU: variable.unit },
-        data: samples(variable, from, to, bins ? Number(bins) : null),
+        meta: { name: variable.name, EGU: unit, PREC: String(precision) },
+        data: bins ? averages(samples, from, to, Number(bins)) : samples,
       },
     ],
   };
 }
 
-/** @param {URL} url */
+/**
+ * An answer that is text is an HTML page, and all others are JSON.
+ *
+ * @param {URL} url
+ * @returns {{ status: number, body: unknown }}
+ */
 export function answer({ pathname, searchParams }) {
   const name = searchParams.get("pv") ?? "";
   if (pathname.endsWith("/retrieval/bpl/getMatchingPVs")) {
@@ -174,10 +264,10 @@ export function answer({ pathname, searchParams }) {
   }
   if (pathname.endsWith("/retrieval/bpl/getMetadata")) {
     const variable = byName.get(name);
-    return variable ? { status: 200, body: describe(variable) } : { status: 404, body: {} };
+    return variable ? { status: 200, body: describe(variable) } : NOT_FOUND;
   }
   if (pathname.endsWith("/retrieval/data/getData.json")) {
     return data(searchParams);
   }
-  return { status: 404, body: {} };
+  return NOT_FOUND;
 }
