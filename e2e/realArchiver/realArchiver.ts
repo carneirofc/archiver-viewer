@@ -1,0 +1,83 @@
+import type { Page, Request } from "@playwright/test";
+
+const VALUES = /"val": (\[[^\]"]*\]|[^",[]+)/g;
+const BARE_WORDS = /-?Infinity|NaN/g;
+
+type Element = number | string;
+
+export interface ArchivedSample {
+  secs: number;
+  nanos: number;
+  val: Element | Element[];
+  severity: number;
+  status: number;
+}
+
+export interface Period {
+  start: Date;
+  end: Date;
+}
+
+export type Metadata = Record<string, string | undefined>;
+
+export const timeOf = ({ secs, nanos }: ArchivedSample): Date => new Date(secs * 1000 + Math.trunc(nanos / 1e6));
+
+const withQuotedWords = (text: string): string =>
+  text.replace(VALUES, (value) => value.replace(BARE_WORDS, (word) => `"${word}"`));
+
+/** Asks the archiver without the viewer, and knows when the requests of the viewer are answered. */
+export class RealArchiver {
+  readonly address = `http://127.0.0.1:${process.env.E2E_ARCHIVER_PORT || 23171}`;
+  private readonly unanswered = new Set<Request>();
+  private requestCount = 0;
+
+  watch(page: Page): void {
+    page.on("request", (request) => {
+      if (request.url().startsWith(this.address)) {
+        this.requestCount++;
+        this.unanswered.add(request);
+      }
+    });
+    page.on("requestfinished", (request) => this.unanswered.delete(request));
+    page.on("requestfailed", (request) => this.unanswered.delete(request));
+  }
+
+  async idle(quietMilliseconds = 250): Promise<void> {
+    let seen = -1;
+    while (this.unanswered.size > 0 || seen !== this.requestCount) {
+      seen = this.requestCount;
+      await new Promise((resolve) => setTimeout(resolve, quietMilliseconds));
+    }
+  }
+
+  async matchingNames(glob: string): Promise<string[]> {
+    return JSON.parse(await this.textOf("bpl/getMatchingPVs", { pv: glob, limit: "500" })) as string[];
+  }
+
+  async metadata(pv: string): Promise<Metadata> {
+    return JSON.parse(await this.textOf("bpl/getMetadata", { pv })) as Metadata;
+  }
+
+  async samples(pv: string, { start, end }: Period): Promise<ArchivedSample[]> {
+    const text = await this.textOf("data/getData.json", { pv, from: start.toJSON(), to: end.toJSON() });
+    const [series] = JSON.parse(withQuotedWords(text)) as { data: ArchivedSample[] }[];
+    return series === undefined ? [] : series.data;
+  }
+
+  async statusOf(path: string, parameters: Record<string, string>): Promise<number> {
+    return (await this.ask(path, parameters)).status;
+  }
+
+  private ask(path: string, parameters: Record<string, string>): Promise<Response> {
+    const query = new URLSearchParams(parameters).toString();
+    return fetch(`${this.address}/retrieval/${path}?${query}`, { signal: AbortSignal.timeout(10_000) });
+  }
+
+  private async textOf(path: string, parameters: Record<string, string>): Promise<string> {
+    const response = await this.ask(path, parameters);
+    if (!response.ok) {
+      throw new Error(`The archiver answered ${path} of ${parameters.pv} with status ${response.status}`);
+    }
+    return response.text();
+  }
+}

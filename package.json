@@ -56,6 +56,7 @@
     "e2e": "playwright test --project=functional",
     "e2e:compare-behaviour": "node scripts/compare-compatibility.mjs",
     "e2e:compare-release": "scripts/compare-release.sh",
+    "e2e:real": "E2E_BUILD_NAME=real-archiver playwright test --project=real-archiver",
     "e2e:real:start": "node scripts/real-archiver.mjs start",
     "e2e:real:stop": "node scripts/real-archiver.mjs stop",
     "e2e:typecheck": "tsc -p e2e/tsconfig.json",

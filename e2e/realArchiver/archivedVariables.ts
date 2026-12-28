@@ -1,0 +1,11 @@
+export const CURRENT = "FAKE:Demo-Beam:Current";
+export const TURN_COUNT = "FAKE:Demo-Beam:Turn-Count";
+export const SHUTTER = "FAKE:Demo-Mode:Shutter";
+export const SHUTTER_TEXT = "FAKE:Demo-Mode:Shutter-Text";
+export const REMARK = "FAKE:Demo-Mode:Remark";
+export const REFUSAL = "FAKE:Demo-Mode:Refusal";
+export const WAVEFORM = "FAKE:Demo-Spectrum:Waveform";
+export const NOT_FINITE = "FAKE:Toy-Vacuum:Not-Finite";
+export const SET_POINT = "FAKE:Toy-Magnet:Set-Point";
+export const COIL = "FAKE:Toy-Magnet:Coil#1";
+export const UNKNOWN = "FAKE:Demo-Missing:Value";
