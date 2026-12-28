@@ -94,6 +94,15 @@ describe("links written by hand", () => {
     expect(names("?pv=A+B")).toEqual(["A+B"]);
   });
 
+  test.each(["Hash#1", "Plus+1"])("%s opens encoded, and returns from the link it becomes", (name) => {
+    const view = linkedView({ start: START, end: END }, REFERENCE, NOW);
+    for (const pv of [encodeURIComponent(name), `optimized_10(${encodeURIComponent(name)})_diff`]) {
+      const opened = parseLink(`?pv=${pv}`, NOW).variables;
+      expect(opened.map((one) => one.name)).toEqual([name]);
+      expect(names(formatLink(addVariables(view, opened)))).toEqual([name]);
+    }
+  });
+
   test("a date without a timezone is local and the last one wins", () => {
     expect(windowOf("?from=2020-01-01T00:00:00Z&from=2024-03-10T11:00:00&to=2024-03-10T12:00:00")).toEqual({
       start: START,
@@ -238,6 +247,9 @@ describe("names that look like options", () => {
     "A%26_diff",
     "%%25_",
     "100%",
+    "Hash#1",
+    "A__#1",
+    "Plus+1",
   ];
   const OPTIONS: Partial<NewVariable>[] = [
     {},
