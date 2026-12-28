@@ -36,7 +36,7 @@ export function parseMetadata(text: string): MetadataReply {
       scalar: fields.scalar === "true",
       applianceIdentity: textOf(fields.applianceIdentity),
       computedEventRate: numberOf(fields.computedEventRate),
-      hostName: textOf(fields.hostname),
+      hostName: textOf(fields.hostName),
       paused: fields.paused === "true",
       samplingMethod: textOf(fields.samplingMethod),
       samplingPeriod: numberOf(fields.samplingPeriod),

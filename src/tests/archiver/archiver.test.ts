@@ -62,7 +62,7 @@ describe("metadata", () => {
     samplingMethod: "MONITOR",
     samplingPeriod: "1.0",
     applianceIdentity: "fake-appliance",
-    hostname: "fake-host-01",
+    hostName: "fake-host-01",
   });
 
   test("the fields are read into their types", async () => {
@@ -83,6 +83,15 @@ describe("metadata", () => {
         applianceIdentity: "fake-appliance",
         hostName: "fake-host-01",
       },
+    });
+  });
+
+  test("an enum has no host name and no unit in the reply", async () => {
+    const body = JSON.stringify({ pvName: "FAKE:Demo", DBRType: "DBR_SCALAR_ENUM", scalar: "true" });
+    const archiver = archiverWith(fakeFetch({ [METADATA]: { body } }));
+    expect(await archiver.metadata("FAKE:Demo", open)).toMatchObject({
+      kind: "found",
+      metadata: { hostName: undefined, EGU: undefined },
     });
   });
 

@@ -120,7 +120,7 @@ const describe = ({ name, unit, precision, sampleEvery }) => ({
   paused: "false",
   applianceIdentity: "fake-appliance",
   computedEventRate: String(1 / sampleEvery),
-  hostname: "fake-host",
+  hostName: "fake-host",
   samplingMethod: "MONITOR",
   samplingPeriod: String(sampleEvery),
 });

@@ -4,6 +4,7 @@ import { ProcessVariable, PROCESS_VARIABLES } from "./processVariables";
 export const ARCHIVER_HOST = "ais-eng-srv-ca.cnpem.br";
 
 const MAX_RAW_SAMPLES = 2000;
+const TYPES_WITHOUT_HOST_NAME = new Set(["DBR_SCALAR_ENUM", "DBR_SCALAR_STRING"]);
 
 interface Reply {
   status: number;
@@ -190,7 +191,7 @@ export class FakeArchiver {
         paused: String(variable.paused),
         applianceIdentity: `${appliance}-appliance`,
         computedEventRate: String(variable.eventRate),
-        hostname: variable.hostname,
+        ...(!TYPES_WITHOUT_HOST_NAME.has(variable.type) && { hostName: variable.hostName }),
         samplingMethod: "MONITOR",
         samplingPeriod: String(variable.samplingPeriod),
       },

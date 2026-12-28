@@ -1,5 +1,25 @@
 [
   {
+    "reason": "The workbook has the host name of a PV. The archiver sends hostName, v1.5.2 looked for hostname (issue 62).",
+    "differences": [
+      {
+        "where": "export / 1 workbook / result / Sheet Info / 0 / hostName",
+        "was": null,
+        "now": "fake-host-01"
+      },
+      {
+        "where": "export / 1 workbook / result / Sheet Info / 1 / hostName",
+        "was": null,
+        "now": "fake-host-vacuum"
+      },
+      {
+        "where": "window that starts between two samples / 2 workbook / result / Sheet Info / 0 / hostName",
+        "was": null,
+        "now": "fake-host-01"
+      }
+    ]
+  },
+  {
     "reason": "A link with only a start works. v1.5.2 stopped with an error (issue 40).",
     "differences": [
       {
