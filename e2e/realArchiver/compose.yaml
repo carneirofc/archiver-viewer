@@ -1,0 +1,40 @@
+name: archiver-viewer-real-archiver
+
+services:
+  mariadb:
+    image: docker.io/library/mariadb:11@sha256:8ae188b3e7aef0a748fdaa35dbb6274e3c5ebbc0b21a33aca97077f8d52143a5
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+      # The image of the archiver has this name, user and password built in.
+      MARIADB_DATABASE: archappl
+      MARIADB_USER: archappl
+      MARIADB_PASSWORD: archappl
+    volumes:
+      - ./tables.sql:/docker-entrypoint-initdb.d/tables.sql:ro,z
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  ioc:
+    build: ./ioc
+    stop_grace_period: 1s
+
+  archiver:
+    image: ghcr.io/archiver-appliance/epicsarchiverap:singletomcat-2.5.0@sha256:471043d7ab3a8b0ff80f5214f84419fe33bd098db68131e9c7c71732d1ef75ac
+    environment:
+      ARCHAPPL_APPLIANCES: /etc/archappl/appliances.xml
+      ARCHAPPL_POLICIES: /usr/local/tomcat/webapps/mgmt/WEB-INF/classes/policies.py
+    volumes:
+      - ./appliances.xml:/etc/archappl/appliances.xml:ro,z
+    ports:
+      - "127.0.0.1:${E2E_ARCHIVER_PORT:-23171}:8080"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      ioc:
+        condition: service_started
+    stop_grace_period: 1s

@@ -1,0 +1,13 @@
+# EPICS base 7.0.10 and what it needs, for linux-64. To update it, in the image of the Dockerfile:
+#   micromamba create --name ioc --channel conda-forge --override-channels epics-base
+#   micromamba env export --name ioc --explicit
+@EXPLICIT
+https://conda.anaconda.org/conda-forge/linux-64/libgomp-16.2.0-he0feb66_10.conda#bf4c46a4dd4a9451faa0829433aa37ca
+https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda#a9f577daf3de00bca7c3c76c0ecbd1de
+https://conda.anaconda.org/conda-forge/linux-64/libgcc-16.2.0-ha9f2e26_10.conda#dbef2e45329b079f4d861b667eb59146
+https://conda.anaconda.org/conda-forge/linux-64/libstdcxx-16.2.0-h934c35e_10.conda#0052466f2ef18ecca8cc7957861bd732
+https://conda.anaconda.org/conda-forge/linux-64/libxcrypt-4.5.2-hebe6cf0_0.conda#28965ccfccafbcd30cd0f61ee99ea53d
+https://conda.anaconda.org/conda-forge/linux-64/perl-5.44.0-1_h7cc23a3_perl5.conda#474944e9c978cc84911f1c1f9eaa8bb2
+https://conda.anaconda.org/conda-forge/linux-64/ncurses-6.6-hdb14827_1.conda#ee6c0cd80a60961a1f48aa3e0b91f986
+https://conda.anaconda.org/conda-forge/linux-64/readline-8.3-h45f7bd0_2.conda#2a6fecc9661378a6a5d79e8df9e2ed19
+https://conda.anaconda.org/conda-forge/linux-64/epics-base-7.0.10.0-pl5321haadc9f8_4.conda#14bed15da0e56d8b383f1e6d3f890ea5

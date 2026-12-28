@@ -1,0 +1,80 @@
+# scripts/real-archiver.mjs archives every record with info(archive, "yes").
+
+# Counts from 0 to 39, so every 40 seconds have samples without alarm, in MINOR and in MAJOR.
+record(calc, "FAKE:Demo-Beam:Current") {
+  info(archive, "yes")
+  field(SCAN, "1 second")
+  field(INPA, "FAKE:Demo-Beam:Current")
+  field(CALC, "(A<39)?A+1:0")
+  field(EGU, "mA")
+  field(PREC, "3")
+  field(HIGH, "20") field(HSV, "MINOR")
+  field(HIHI, "30") field(HHSV, "MAJOR")
+}
+
+record(longin, "FAKE:Demo-Beam:Turn-Count") {
+  info(archive, "yes")
+  field(SCAN, "1 second")
+  field(INP, "FAKE:Demo-Beam:Current")
+}
+
+record(calcout, "FAKE:Demo-Mode:Shutter-Timer") {
+  field(SCAN, "1 second")
+  field(INPA, "FAKE:Demo-Beam:Current")
+  field(CALC, "FLOOR(A/5)%2")
+  field(OUT, "FAKE:Demo-Mode:Shutter PP")
+}
+record(bo, "FAKE:Demo-Mode:Shutter") {
+  info(archive, "yes")
+  field(ZNAM, "Closed")
+  field(ONAM, "Open")
+}
+
+# The name of the state of the shutter, a text that changes.
+record(stringin, "FAKE:Demo-Mode:Shutter-Text") {
+  info(archive, "yes")
+  field(SCAN, "1 second")
+  field(INP, "FAKE:Demo-Mode:Shutter")
+}
+record(stringin, "FAKE:Demo-Mode:Remark") {
+  info(archive, "yes")
+  field(PINI, "YES")
+  field(VAL, "say \"hi\" NaN -Infinity")
+}
+record(stringin, "FAKE:Demo-Mode:Refusal") {
+  info(archive, "yes")
+  field(PINI, "YES")
+  field(VAL, "Bad Request")
+}
+
+record(compress, "FAKE:Demo-Spectrum:Waveform") {
+  info(archive, "yes")
+  field(SCAN, "1 second")
+  field(INP, "FAKE:Demo-Beam:Current")
+  field(NSAM, "8")
+  field(ALG, "Circular Buffer")
+}
+
+record(calc, "FAKE:Toy-Vacuum:Not-Finite") {
+  info(archive, "yes")
+  field(SCAN, "1 second")
+  field(INPA, "FAKE:Demo-Beam:Current")
+  field(CALC, "(A%5=0)?NaN:((A%5=1)?Inf:((A%5=2)?-Inf:A))")
+  field(PREC, "1")
+}
+
+record(ai, "FAKE:Toy-Magnet:Set-Point") {
+  info(archive, "yes")
+  field(PINI, "YES")
+  field(VAL, "3.5")
+  field(EGU, "A")
+  field(PREC, "2")
+}
+
+record(calc, "FAKE:Toy-Magnet:Coil#1") {
+  info(archive, "yes")
+  field(SCAN, "1 second")
+  field(INPA, "FAKE:Demo-Beam:Current")
+  field(CALC, "A+2")
+  field(EGU, "A")
+}
