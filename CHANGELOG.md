@@ -94,6 +94,7 @@ Changes since 1.5.2.
 - Alerts are no longer dropped when there are many.
 - An empty text value leaves a gap in the chart instead of a zero.
 - A PV whose name contains `__`, `_diff`, `optimized_`, `&` or `=` opens again from its own link. Links to all other PVs are written as before.
+- A PV whose text values contain the words "Bad Request" loads. The viewer took them for a refusal of the archiver.
 - The search and the Excel file show the host name of a PV. It was always empty. The archiver knows none for PVs that hold an enum or a text.
 
 ### Security

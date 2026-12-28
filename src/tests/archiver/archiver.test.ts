@@ -154,10 +154,20 @@ describe("samples", () => {
     expect([...(samples?.values ?? [])]).toEqual([5]);
   });
 
+  test("a text that contains the words of a refusal is a sample like any other", async () => {
+    const sample = '{ "secs": 1, "val": "say \\"hi\\" NaN Bad Request", "nanos": 0, "severity":0, "status":0 }';
+    const body = `[ \n{ "meta": { "name": "FAKE:Demo" , "PREC": "0" },\n"data": [ \n${sample}\n] }\n ]\n`;
+    const samples = await archiverWith(fakeFetch({ [url]: { body } })).samples(request, open);
+    expect([...(samples?.specials ?? [])]).toEqual([[0, 'say "hi" NaN Bad Request']]);
+  });
+
   test.each([
     ["network", new Error("offline")],
     ["status", { status: 503, body: "" }],
+    ["status", { status: 400, body: "<h1>HTTP Status 400 – Bad Request</h1>" }],
     ["refused", { body: "Bad Request" }],
+    ["refused", { body: "<h1>HTTP Status 400 – Bad Request</h1>" }],
+    ["refused", { body: '{"status": "Bad Request"}' }],
     ["malformed", { body: "<html>" }],
   ])("a failure is of the kind %s", async (failure, answer) => {
     await expect(archiverWith(fakeFetch({ [url]: answer })).samples(request, open)).rejects.toMatchObject({
