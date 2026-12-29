@@ -88,6 +88,18 @@ async function serveFolder(context, folder) {
   });
 }
 
+/**
+ * The viewer compares its clock with the server of the page. Here both have the time of the pictures.
+ * @param {import("playwright").BrowserContext} context
+ */
+async function answerWithTime(context) {
+  await context.route("**", (route) =>
+    route.request().method() === "HEAD"
+      ? route.fulfill({ headers: { date: NOW.toUTCString() } })
+      : route.fallback(),
+  );
+}
+
 /** @param {import("playwright").BrowserContext} context */
 async function answerAsArchiver(context) {
   let waiting = 0;
@@ -150,6 +162,7 @@ async function shoot(browser, { viewer, scene, theme, folder }) {
     if (!isAddress(viewer)) {
       await serveFolder(context, viewer);
     }
+    await answerWithTime(context);
     if (isRecording) {
       await context.addInitScript(showPointer);
     }
