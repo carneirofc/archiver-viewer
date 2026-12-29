@@ -38,7 +38,8 @@ export function seriesScene(
     number,
     unit: metadata?.EGU ?? "",
     color: readableOn(variable.color, theme.plot, theme.ink),
-    samples: shown?.samples ?? NO_SAMPLES,
+    samples: shown?.drawn ?? shown?.samples ?? NO_SAMPLES,
+    endsWithAverage: shown !== null && shown.drawn !== null,
     offset: shown?.offset ?? 0,
     answered: shown?.coverage ?? NOTHING_ANSWERED,
     isCurrent: updates === "current",
@@ -76,9 +77,11 @@ export interface Reading {
   readonly text: string;
   readonly time: EpochMs | null;
   readonly severity: number;
+  /** The value is an average of samples until this time, which is not the time of a sample. */
+  readonly isAverageUntil: boolean;
 }
 
-const noReading = (text: string): Reading => ({ text, time: null, severity: MISSING_CODE });
+const noReading = (text: string): Reading => ({ text, time: null, severity: MISSING_CODE, isAverageUntil: false });
 
 export function readingAt(series: SeriesScene, time: EpochMs, window: TimeWindow): Reading {
   const value = valueAt(series, time, window);
@@ -91,6 +94,7 @@ export function readingAt(series: SeriesScene, time: EpochMs, window: TimeWindow
     text: typeof value === "number" ? series.format(value) : value,
     time: samples.times[index],
     severity: samples.severities[index],
+    isAverageUntil: series.endsWithAverage && index === samples.length - 1,
   };
 }
 

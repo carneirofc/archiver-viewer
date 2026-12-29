@@ -8,6 +8,7 @@ export const seriesOf = (rows: readonly Row[], options: Partial<SeriesScene> = {
   unit: "mA",
   color: "#000080",
   samples: samplesOf(...rows),
+  endsWithAverage: false,
   offset: 0,
   answered: { start: -Infinity, end: Infinity },
   isCurrent: true,

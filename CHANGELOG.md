@@ -105,6 +105,7 @@ Changes since 1.5.2.
 - A PV that has not connected since the archiver started has its unit and its precision. It had an axis of its own, without a unit.
 - A PV that holds a structure (`DBR_V4_GENERIC_BYTES`) shows an alert that it cannot be drawn. **View Data** and the Excel file have its values, as JSON.
 - With **Optimize?**, **View Data** and the Excel file have the newest average again. The archiver gives an average the time of the middle of its bin. When that was after the end of the window, the average was left out, and the value before it was repeated.
+- With **Optimize?**, the chart and the table of PVs also show the newest average. The chart draws it at the end of the window, and the table gives its time as "until" that end. A window that ends in the future shows the average of now.
 - `pnpm run e2e:real` no longer fails by chance when the archiver has a sample in the first millisecond of the tested period.
 
 ### Security

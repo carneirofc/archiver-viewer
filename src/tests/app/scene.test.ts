@@ -1,9 +1,11 @@
+import type { SampleRequest } from "../../archiver/addresses";
+import { limitsOf } from "../../chart/scale";
 import type { ChartTheme } from "../../chart/scene";
-import { expect, test } from "vitest";
-import { buildScene, readingAt } from "../../app/scene";
+import { describe, expect, test } from "vitest";
+import { buildScene, latestReading, readingAt } from "../../app/scene";
 import { createViewer } from "../../app/viewer";
 import { samplesOf } from "../core/columns";
-import { everyMinute, FakeAddress, FakeArchiver, FakeClock, FakePreferences, MINUTE, NOW } from "./fakes";
+import { everyMinute, FakeAddress, FakeArchiver, FakeClock, FakePreferences, MINUTE, NOW, settled } from "./fakes";
 import { metadataOf } from "../archiver/metadata";
 
 const theme: ChartTheme = {
@@ -18,17 +20,17 @@ const theme: ChartTheme = {
   strongFont: "600 12px monospace",
 };
 
-async function open(query: string, prepare: (archiver: FakeArchiver) => void = () => undefined) {
+async function open(query: string, prepare: (archiver: FakeArchiver) => void = () => undefined, now = NOW) {
   const archiver = new FakeArchiver();
   prepare(archiver);
   const viewer = createViewer({
     archiver,
-    clock: new FakeClock(NOW),
+    clock: new FakeClock(now),
     address: new FakeAddress(query),
     preferences: new FakePreferences(),
   });
   await viewer.open();
-  return { viewer, scene: () => buildScene(viewer.state.get(), theme) };
+  return { archiver, viewer, scene: () => buildScene(viewer.state.get(), theme) };
 }
 
 const UNITS: Record<string, string> = { A: "mA", B: "mBar", C: "mA", D: "" };
@@ -99,8 +101,60 @@ test("a value is described as the archiver defines it", async () => {
   const { axes, window } = scene();
   const describe = (time: number) => readingAt(axes[0].series[0], time, window);
   expect([NOW - 700, NOW - 500, NOW].map(describe)).toEqual([
-    { text: "1.235", time: NOW - 1000, severity: 0 },
-    { text: "off", time: NOW - 500, severity: 0 },
-    { text: "no data", time: null, severity: -1 },
+    { text: "1.235", time: NOW - 1000, severity: 0, isAverageUntil: false },
+    { text: "off", time: NOW - 500, severity: 0, isAverageUntil: false },
+    { text: "no data", time: null, severity: -1, isAverageUntil: false },
   ]);
+});
+
+describe("the newest average, whose time is after the end", () => {
+  const SECOND = 1000;
+  const WIDTH = 6 * SECOND;
+  /** The averages that the archiver sends for one minute in ten bins, with their number as the value. */
+  const averagesOf = ({ window }: SampleRequest) => {
+    const first = Math.floor(window.start / WIDTH);
+    const count = Math.floor(window.end / WIDTH) - first + 1;
+    const middle = (bin: number) => (bin + 0.5) * WIDTH;
+    return samplesOf(...Array.from({ length: count }, (_, bin) => [middle(first + bin), bin, bin % 4] as const));
+  };
+  const openMinute = (option = "") =>
+    open(
+      `?pv=optimized_10(A)${option}&from=2024-03-10T14:59:02Z&to=2024-03-10T15:00:02Z`,
+      (archiver) => {
+        archiver.answerSamples = averagesOf;
+      },
+      NOW + MINUTE
+    );
+  const END = NOW + 2 * SECOND;
+
+  test("is read, drawn and in the limits of the axis at the end of the window", async () => {
+    const { scene } = await openMinute("");
+    const { axes, window } = scene();
+    const [series] = axes[0].series;
+    expect(window.end).toBe(END);
+    expect(latestReading(series, window)).toEqual({ text: "10.000", time: END, severity: 2, isAverageUntil: true });
+    expect(readingAt(series, END - 1, window)).toMatchObject({ text: "9.000", isAverageUntil: false });
+    expect(limitsOf(axes[0], window).high).toBeGreaterThan(10);
+  });
+
+  test("has its difference from the reference", async () => {
+    const { viewer, scene } = await openMinute("_diff");
+    await viewer.setReference(NOW - 3 * SECOND);
+    const { axes, window } = scene();
+    expect(latestReading(axes[0].series[0], window).text).toBe("1.000");
+  });
+
+  test("keeps its place while the window is moved, until the reply for it arrives", async () => {
+    const { archiver, viewer, scene } = await openMinute();
+    let answer = () => undefined as void;
+    archiver.answerSamples = (request) => new Promise((resolve) => (answer = () => resolve(averagesOf(request))));
+    const moving = viewer.panBy(3 * SECOND);
+    await settled();
+    const last = () => scene().axes[0].series[0].samples.times.at(-1);
+    expect(scene().window.end).toBe(END + 3 * SECOND);
+    expect(last()).toBe(END);
+    answer();
+    await moving;
+    expect(last()).toBe(NOW + 3 * SECOND);
+  });
 });

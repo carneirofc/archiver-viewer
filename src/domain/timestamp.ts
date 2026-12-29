@@ -15,10 +15,14 @@ export function formatClock(time: EpochMs): string {
 const formatPreciseClock = (time: EpochMs): string =>
   `${formatClock(time)}.${pad(new Date(time).getMilliseconds(), 3)}`;
 
-function formatDate(time: EpochMs): string {
+function formatDay(time: EpochMs): string {
   const date = new Date(time);
-  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}`;
 }
+
+const formatDate = (time: EpochMs): string => `${formatDay(time)}/${new Date(time).getFullYear()}`;
+
+export const formatDayStamp = (time: EpochMs): string => `${formatDay(time)} ${formatClock(time)}`;
 
 export const formatStamp = (time: EpochMs): string => `${formatDate(time)} ${formatClock(time)}`;
 
