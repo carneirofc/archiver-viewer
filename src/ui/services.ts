@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { ClockState } from "../app/clockCheck";
 import type { Installation } from "../app/installation";
 import type { Search } from "../app/search";
 import type { Viewer } from "../app/viewer";
@@ -18,6 +19,7 @@ export interface Services {
   readonly version: string;
   readonly installation: Pick<Installation, "title" | "logos">;
   readonly now: () => number;
+  readonly clocks: Pick<Store<ClockState>, "get" | "subscribe">;
   readonly exportFile: (viewer: Viewer) => Promise<void>;
   readonly cursor: Store<ChartPoint | null>;
   readonly panned: Store<number>;

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { CLOCKS_AGREE, type ClockState } from "../../app/clockCheck";
 import { describePicture } from "../../app/pictureAge";
 import { silentVariables } from "../../app/silence";
 import { viewOf } from "../../app/state";
@@ -13,7 +14,7 @@ afterEach(() => void vi.useRealTimers());
 
 type App = Awaited<ReturnType<typeof openLive>>;
 
-const pictureOf = (app: App) => describePicture(app.state(), Date.now());
+const pictureOf = (app: App, clocks: ClockState = CLOCKS_AGREE) => describePicture(app.state(), Date.now(), clocks);
 
 async function countSilentLooks(app: App, seconds: number, step = 5): Promise<number> {
   let silent = 0;
@@ -78,6 +79,28 @@ describe("how old the picture is", () => {
     const app = await openLive([A]);
     await pass(seconds);
     expect(pictureOf(app)?.text).toContain(`, ${text} ago`);
+  });
+});
+
+describe("a clock that cannot be trusted", () => {
+  test("the age is not told while the time of the server is not known", async () => {
+    const app = await openLive([A]);
+    expect(pictureOf(app, null)).toMatchObject({
+      text: expect.stringMatching(/^Data until \d\d\/03\/2024 \d\d:00:00$/) as string,
+      warning: null,
+    });
+  });
+
+  test.each([
+    [61 * SECOND, "1 min"],
+    [(3 * 3600 - 1) * SECOND, "3 h"],
+    [1033 * 86_400 * SECOND, "1033 d"],
+  ])("with a difference of %d ms the age is not told, and a warning says so", async (difference, written) => {
+    const app = await openLive([A]);
+    expect(pictureOf(app, { difference })).toMatchObject({
+      text: expect.stringMatching(/:00:00$/) as string,
+      warning: `The clocks of this computer and of the server differ by about ${written}`,
+    });
   });
 });
 

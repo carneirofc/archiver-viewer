@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { CLOCKS_AGREE } from "../../app/clockCheck";
 import { describePicture } from "../../app/pictureAge";
 import { describeUpdates } from "../../app/updates";
 import { lengthOf } from "../../core/timeWindow";
@@ -36,7 +37,7 @@ async function watch(app: App, seconds: number) {
   let longestLag = 0;
   for (let second = 0; second < seconds; second++) {
     await pass(1);
-    said.add(describePicture(app.state(), Date.now())?.warning ?? "");
+    said.add(describePicture(app.state(), Date.now(), CLOCKS_AGREE)?.warning ?? "");
     said.add(describeUpdates(app.series(A), Date.now()));
     longestLag = Math.max(longestLag, app.secondsSinceAnswer(A));
   }
@@ -182,5 +183,5 @@ test("a PV that stopped is still noticed beside averages that rest", async () =>
   await pass(600);
   const { said } = await watch(app, 300);
   expect(said).toEqual([expect.stringMatching(/^No new sample since/)]);
-  expect(describePicture(app.state(), Date.now())?.warning).toContain("No new sample since");
+  expect(describePicture(app.state(), Date.now(), CLOCKS_AGREE)?.warning).toContain("No new sample since");
 });

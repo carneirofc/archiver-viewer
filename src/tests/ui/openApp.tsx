@@ -1,8 +1,10 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, vi } from "vitest";
+import { CLOCKS_AGREE, type ClockState } from "../../app/clockCheck";
 import { createSearch } from "../../app/search";
 import { viewOf } from "../../app/state";
+import { createStore } from "../../app/store";
 import { createViewer } from "../../app/viewer";
 import { lengthOf } from "../../core/timeWindow";
 import { App } from "../../ui/App";
@@ -32,6 +34,7 @@ export async function open(
     version: "1.0.0",
     installation: { title: "Archiver Viewer", logos: [], ...installation },
     now: () => clock.now(),
+    clocks: createStore<ClockState>(CLOCKS_AGREE),
     ...plotStores(),
   };
   render(<App services={services} />);

@@ -5,6 +5,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { browserAddress, cookiePreferences, downloadFile } from "./app/browser";
 import { systemClock } from "./app/clock";
+import { compareClocks, watchClocks } from "./app/clockCheck";
 import { createFileExport } from "./app/exportFile";
 import { type Installation, type ReadInstallation, readInstallation, reportProblems } from "./app/installation";
 import { createSearch } from "./app/search";
@@ -88,6 +89,7 @@ function start(read: ReadInstallation): void {
             version: __VERSION__,
             installation,
             now: systemClock.now,
+            clocks: watchClocks(() => compareClocks(location.pathname, fetchFile, systemClock.now), systemClock),
             exportFile: createFileExport(buildWorkbook, downloadFile, viewer.notify),
             ...plotStores(),
           }}

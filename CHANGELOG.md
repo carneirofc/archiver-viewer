@@ -125,6 +125,7 @@ Changes since 1.5.2.
 - A PV without a new sample for much longer than usual, while others go on, has a note: "No new sample since 11:03:23". Beside live PVs, it looked as current as they did. The docs have the limits.
 - A PV with a double quote or a backslash in its unit, such as `"Hg`, loads. The archiver sends its samples with a head that is not valid JSON.
 - A start, an end or a Diff Time that does not exist, because the clocks go forward then, is refused with a message. It was changed to another time without one.
+- Old data is no longer called recent when the clock of the computer is wrong. The viewer compares it with the clock of the server of the page. When they differ by more than a minute, a warning says so and the age of the data is not told. It is not told either when that server sends no time.
 
 ### Security
 

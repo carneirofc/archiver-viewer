@@ -6,7 +6,7 @@ import { formatStamp } from "../domain/timestamp";
 import { isLongTable } from "./channels/longTable";
 import { Dialog } from "./controls/Dialog";
 import { useServices } from "./services";
-import { useViewerState } from "./useStore";
+import { useStore, useViewerState } from "./useStore";
 import styles from "./statusBar.module.css";
 
 const SEVERITY_OF_LEVEL: Readonly<Record<AlertLevel, number>> = { info: 0, warning: 1, error: 2 };
@@ -26,14 +26,18 @@ const AGE_PERIOD = 1000;
 const NO_PICTURE: Picture = { text: "", warning: null, note: null };
 
 function PictureAge() {
-  const { now, viewer } = useServices();
+  const { now, clocks: comparison, viewer } = useServices();
   const [time, setTime] = useState(now);
   useEffect(() => {
     const timer = setInterval(() => setTime(now()), AGE_PERIOD);
     return () => clearInterval(timer);
   }, [now]);
   const state = useViewerState((current) => current);
-  const { text, warning, note } = useMemo(() => describePicture(state, time) ?? NO_PICTURE, [state, time]);
+  const clocks = useStore(comparison, (current) => current);
+  const { text, warning, note } = useMemo(
+    () => describePicture(state, time, clocks) ?? NO_PICTURE,
+    [state, time, clocks]
+  );
   const canRetryAll = useMemo(() => {
     const count = [...state.series.values()].filter(needsRetry).length;
     return count > 1 || (count === 1 && isLongTable(state.series.size));
