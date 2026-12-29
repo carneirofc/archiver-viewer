@@ -108,10 +108,16 @@ Changes since 1.5.2.
 - With **Optimize?**, the chart and the table of PVs also show the newest average. The chart draws it at the end of the window, and the table gives its time as "until" that end. A window that ends in the future shows the average of now.
 - One text with more than 32,767 characters, such as a large structure, no longer stops the whole export. Excel cannot hold it in one cell, so it is cut, the cell says so, and an alert names the PV.
 - `pnpm run e2e:real` no longer fails by chance when the archiver has a sample in the first millisecond of the tested period.
+- A login page or another page that a server sends instead of `custom/config.json` counts as a file that cannot be read, so no archiver is asked. Before, the viewer took the file for missing, and PV names and searches went to the archiver of its original site. The page of the viewer itself, which many servers send for a missing file, still counts as missing.
+- A page that stays open while a new version is installed says that it is probably older and must be reloaded, when it can no longer load samples or export. Before, PVs were "Not loaded" and the export failed without a reason. When the server of the page does not answer, the alert says that instead.
+- A reply that is too large for the browser, about 6.4 million raw samples in Chrome, is reported as such when a PV is updated or gets a longer period. The alert advises **Optimize?** or a shorter period. Before, it called the reply malformed.
+- The documented nginx example for an archiver behind the server of the page follows a changed address, starts while the name of the archiver is unknown, and waits as long as the viewer does. Servers that use the old example should take over the new one.
+- `docker compose up --build` gives a working page. It builds the image from the source and takes the certificate from `../archiver-viewer-certs`, as the documentation describes. Before, it named an image of the earlier project, had no certificate and published only the port that redirects. The service `archiver-viewer-latest` and the file `.env` with a version are gone.
 
 ### Security
 
 - SheetJS, which writes the Excel files, is updated from 0.18.5 to 0.20.3. The two known vulnerabilities of the old version affect programs that read Excel files, which the viewer does not do.
+- The containers no longer tell the version of nginx, and send `X-Content-Type-Options: nosniff` with every answer, so a browser never takes a file for another type than the server says.
 
 ## 1.5.2 - 2026-08-19
 

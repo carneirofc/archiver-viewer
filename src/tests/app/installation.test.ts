@@ -1,6 +1,8 @@
+// @vitest-environment jsdom
 import { describe, expect, test, vi } from "vitest";
 import example from "../../../examples/custom/config.json";
 import { type Installation, parseInstallation, readInstallation, reportProblems } from "../../app/installation";
+import viewerPage from "../../index.html?raw";
 
 const FOLDER = "https://viewer.example.org/custom/";
 const DEFAULTS: Installation = {
@@ -11,6 +13,8 @@ const DEFAULTS: Installation = {
 };
 
 const WITHOUT_ARCHIVER: Installation = { ...DEFAULTS, archiver: null };
+
+const page = (html: string) => () => new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
 
 const parse = (config: unknown) => parseInstallation(config, DEFAULTS, FOLDER);
 const reading = (reply: () => Response) => readInstallation(DEFAULTS, FOLDER, () => Promise.resolve().then(reply));
@@ -127,7 +131,7 @@ describe("the file", () => {
 
   test.each([
     ["is missing", () => new Response("", { status: 404 })],
-    ["is answered with the page", () => new Response("<html>", { headers: { "Content-Type": "text/html" } })],
+    ["is answered with the page of the viewer", page(viewerPage)],
   ])("may be absent: it %s", async (_, reply) => {
     expect(await reading(reply)).toEqual({ installation: DEFAULTS, problems: [] });
   });
@@ -137,6 +141,11 @@ describe("the file", () => {
       "the server fails",
       () => new Response("", { status: 500 }),
       "config.json could not be read, the server answered with status 500",
+    ],
+    [
+      "a login page answers",
+      page("<!doctype html><title>Log in to Archiver Viewer</title>"),
+      "config.json could not be read, the server answered with another page",
     ],
     ["it is not JSON", () => new Response("{title: 1}"), "config.json is not valid JSON"],
     [

@@ -225,13 +225,14 @@ describe("the worker", () => {
     return worker;
   }
   const request: ExportRequest = { variables: [], window };
+  const explainMissingFile = () => Promise.resolve("Reload the page");
 
   test("its workbook is returned and it is stopped", async () => {
     const workbook = new ArrayBuffer(3);
     const worker = fakeWorker(({ onmessage }) =>
       onmessage?.(new MessageEvent("message", { data: { kind: "built", workbook, cut: ["A"] } }))
     );
-    expect(await createExporter(() => worker)(request)).toMatchObject({ workbook, cut: ["A"] });
+    expect(await createExporter(() => worker, explainMissingFile)(request)).toMatchObject({ workbook, cut: ["A"] });
     expect(worker.isTerminated).toBe(true);
   });
 
@@ -244,7 +245,13 @@ describe("the worker", () => {
     ["crashes", ({ onerror }: ExportWorker) => onerror?.({ message: "same name twice" } as ErrorEvent)],
   ])("the export fails and it is stopped when it %s", async (_description, answer) => {
     const worker = fakeWorker(answer);
-    await expect(createExporter(() => worker)(request)).rejects.toThrow("same name twice");
+    await expect(createExporter(() => worker, explainMissingFile)(request)).rejects.toThrow("same name twice");
+    expect(worker.isTerminated).toBe(true);
+  });
+
+  test("the export says why the file of its worker is missing", async () => {
+    const worker = fakeWorker(({ onerror }) => onerror?.(new Event("error") as ErrorEvent));
+    await expect(createExporter(() => worker, explainMissingFile)(request)).rejects.toThrow("Reload the page");
     expect(worker.isTerminated).toBe(true);
   });
 });

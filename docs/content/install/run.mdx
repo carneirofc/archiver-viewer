@@ -42,11 +42,20 @@ This needs Git and Docker, but not Node.js. The image serves HTTPS and needs a c
 ```bash
 git clone https://github.com/carneirofc/archiver-viewer-next.git
 cd archiver-viewer-next
-docker build -t archiver-viewer .
 
 mkdir -p ../archiver-viewer-certs
 openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=localhost" \
   -keyout ../archiver-viewer-certs/nginx.key -out ../archiver-viewer-certs/nginx.crt
+
+docker compose up --build
+```
+
+Open [127.0.0.1:8443](https://127.0.0.1:8443) with `https` and accept the browser warning about the certificate. `docker-compose.yml` takes both files from `archiver-viewer-certs`, next to the folder of the project. After an update of the source, run the last command again.
+
+The same without Compose:
+
+```bash
+docker build -t archiver-viewer .
 
 docker run --rm -p 8443:443 \
   -v "$PWD/../archiver-viewer-certs/nginx.crt:/etc/nginx/nginx.crt:ro" \
@@ -54,6 +63,4 @@ docker run --rm -p 8443:443 \
   archiver-viewer
 ```
 
-Open [127.0.0.1:8443](https://127.0.0.1:8443) with `https` and accept the browser warning about the certificate. Port 80 of this image only redirects to HTTPS on the default port, 443.
-
-`docker-compose.yml` still names the image by its earlier address, `ghcr.io/lnls-sirius/archiver-viewer`, which has the releases up to 1.5.2. Later releases go to `ghcr.io/carneirofc/archiver-viewer-next`. It exposes only port 80 and mounts no certificate, so `docker compose up` alone does not give a working page.
+Port 80 of this image only redirects to HTTPS on the default port, 443. To use it, publish both ports as they are, with `80:80` and `443:443`.

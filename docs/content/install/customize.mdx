@@ -60,4 +60,6 @@ With a mistake in `config.json`, the viewer still starts. It uses its own value 
 
 The archiver is the exception. When `archiver` has a mistake, or the file cannot be read, the viewer asks no archiver at all, so your searches never go to the archiver of another site.
 
-When the folder is missing, the viewer uses its own values and shows no warning. The browser console then lists `config.json` as not found, which is harmless.
+When the folder is missing, the viewer uses its own values, with the archiver of its original site, and shows no warning. The browser console then lists `config.json` as not found, which is harmless.
+
+A server may answer a missing file with status 404 or 410, or with `index.html` of the viewer. Any other page instead of `config.json`, such as a login page, counts as a file that cannot be read.

@@ -11,6 +11,7 @@ import { createSearch } from "./app/search";
 import { viewOf } from "./app/state";
 import { reportUnexpectedErrors } from "./app/unexpectedErrors";
 import { createViewer } from "./app/viewer";
+import { createMissingFileNotice, explainMissingFile } from "./app/viewerPage";
 import { originalArchiver } from "./archiver/addresses";
 import { createArchiver, createUnknownArchiver } from "./archiver/archiver";
 import { createWorkerPool } from "./archiver/workerPool";
@@ -25,12 +26,12 @@ import { plotStores } from "./ui/services";
 const MOST_WORKERS = 4;
 const workerCount = Math.min(MOST_WORKERS, Math.max(1, (navigator.hardwareConcurrency || 2) - 1));
 
-const loadSamples = createWorkerPool(
-  workerCount,
-  () => new Worker(new URL("./archiver/samples.worker.ts", import.meta.url), { type: "module" })
-);
+const fetchFile: typeof fetch = (input, init) => fetch(input, init);
+const explain = (): Promise<string> => explainMissingFile(document, location.pathname, fetchFile);
+
 const buildWorkbook = createExporter(
-  () => new Worker(new URL("./export/export.worker.ts", import.meta.url), { type: "module" })
+  () => new Worker(new URL("./export/export.worker.ts", import.meta.url), { type: "module" }),
+  explain
 );
 
 const iconLink = document.querySelector<HTMLLinkElement>("link[rel=icon]");
@@ -50,11 +51,21 @@ function start(read: ReadInstallation): void {
   if (iconLink !== null) {
     iconLink.href = installation.icon;
   }
+  const reportMissingFile = createMissingFileNotice(
+    explain,
+    (...alert) => viewer.notify(...alert),
+    () => performance.now()
+  );
+  const loadSamples = createWorkerPool(
+    workerCount,
+    () => new Worker(new URL("./archiver/samples.worker.ts", import.meta.url), { type: "module" }),
+    () => void reportMissingFile()
+  );
   const viewer = createViewer({
     archiver:
       installation.archiver === null
         ? createUnknownArchiver()
-        : createArchiver(installation.archiver, loadSamples, (input, init) => fetch(input, init)),
+        : createArchiver(installation.archiver, loadSamples, fetchFile),
     clock: systemClock,
     address: browserAddress,
     preferences: cookiePreferences,
@@ -93,6 +104,4 @@ function start(read: ReadInstallation): void {
   void viewer.open();
 }
 
-void readInstallation(defaults, new URL("custom/", document.baseURI).href, (input, init) => fetch(input, init)).then(
-  start
-);
+void readInstallation(defaults, new URL("custom/", document.baseURI).href, fetchFile).then(start);

@@ -1,5 +1,6 @@
 import type { Samples } from "../core/samples";
-import { ArchiverError } from "./errors";
+import { isMissingFile } from "../core/workerFailure";
+import { type ArchiverFailure, ArchiverError } from "./errors";
 import type { WorkerReply, WorkerRequest } from "./protocol";
 
 export interface SampleWorker {
@@ -27,7 +28,11 @@ const loadOf = ({ jobs, cancelled }: Member): number => jobs.size + cancelled.si
 
 export type LoadSamples = (url: string, signal: AbortSignal) => Promise<Samples | null>;
 
-export function createWorkerPool(size: number, startWorker: () => SampleWorker): LoadSamples {
+export function createWorkerPool(
+  size: number,
+  startWorker: () => SampleWorker,
+  onMissingFile: () => void
+): LoadSamples {
   const members: Member[] = [];
   let lastJob = 0;
 
@@ -51,17 +56,24 @@ export function createWorkerPool(size: number, startWorker: () => SampleWorker):
     }
   };
 
-  const fail = (member: Member): void => {
+  const fail = (member: Member, failure: ArchiverFailure): void => {
     discard(member);
     for (const { reject, url } of member.jobs.values()) {
-      reject(new ArchiverError("worker", url));
+      reject(new ArchiverError(failure, url));
     }
   };
 
   const startMember = (): Member => {
     const member: Member = { worker: startWorker(), jobs: new Map(), cancelled: new Map() };
     member.worker.onmessage = ({ data }) => settle(member, data);
-    member.worker.onerror = () => fail(member);
+    member.worker.onerror = (event) => {
+      if (isMissingFile(event)) {
+        fail(member, "missingFile");
+        onMissingFile();
+      } else {
+        fail(member, "worker");
+      }
+    };
     members.push(member);
     return member;
   };

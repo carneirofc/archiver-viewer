@@ -22,18 +22,27 @@ class FakeWorker implements SampleWorker {
   }
 
   crash(): void {
+    this.onerror?.(Object.assign(new Event("error"), { message: "Broken" }) as ErrorEvent);
+  }
+
+  missItsFile(): void {
     this.onerror?.(new Event("error") as ErrorEvent);
   }
 }
 
 function startPool(size: number) {
   const workers: FakeWorker[] = [];
-  const load = createWorkerPool(size, () => {
-    const worker = new FakeWorker();
-    workers.push(worker);
-    return worker;
-  });
-  return { workers, load };
+  const onMissingFile = vi.fn();
+  const load = createWorkerPool(
+    size,
+    () => {
+      const worker = new FakeWorker();
+      workers.push(worker);
+      return worker;
+    },
+    onMissingFile
+  );
+  return { workers, load, onMissingFile };
 }
 
 const open = () => new AbortController().signal;
@@ -84,14 +93,23 @@ test("a request cancelled before it starts reaches no worker", async () => {
 });
 
 test("a worker that crashes fails its requests and is replaced", async () => {
-  const { workers, load } = startPool(1);
+  const { workers, load, onMissingFile } = startPool(1);
   const lost = load("/first", open());
   workers[0].crash();
   await expect(lost).rejects.toMatchObject({ failure: "worker" });
+  expect(onMissingFile).not.toHaveBeenCalled();
   expect(workers[0].isTerminated).toBe(true);
   const next = load("/second", open());
   workers[1].reply({ kind: "loaded", job: 2, samples });
   await expect(next).resolves.toBe(samples);
+});
+
+test("a worker whose file is missing is told apart from one that crashes", async () => {
+  const { workers, load, onMissingFile } = startPool(1);
+  const lost = load("/first", open());
+  workers[0].missItsFile();
+  await expect(lost).rejects.toMatchObject({ failure: "missingFile" });
+  expect(onMissingFile).toHaveBeenCalledOnce();
 });
 
 describe("a worker that no longer answers", () => {
