@@ -11,19 +11,13 @@ const numberOf = (value: unknown): number =>
   typeof value === "string" || typeof value === "number" ? parseFloat(String(value)) : NaN;
 
 export function parseMetadata(text: string): MetadataReply {
-  let reply: unknown;
-  try {
-    reply = JSON.parse(text);
-  } catch {
+  if (text.trim() === "") {
     return { kind: "empty" };
   }
-  if (reply === null) {
-    return { kind: "missing" };
-  }
-  const fields = reply as Record<string, unknown>;
+  const fields = (JSON.parse(text) ?? {}) as Record<string, unknown>;
   const pvName = textOf(fields.pvName);
   if (pvName === undefined) {
-    return { kind: "empty" };
+    return { kind: "missing" };
   }
   return {
     kind: "found",

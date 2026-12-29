@@ -31,6 +31,14 @@ async function withDeadline<Result>(
   }
 }
 
+function parsedOrNull(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
 export function createUnknownArchiver(): Archiver {
   const refuse = () => Promise.reject(new Error("The address of the archiver is not known"));
   return { searchNames: refuse, metadata: refuse, samples: refuse };
@@ -58,7 +66,7 @@ export function createArchiver(location: ArchiverLocation, loadSamples: LoadSamp
         if (response.status !== 200) {
           throw new ArchiverError("status", url);
         }
-        return (await response.json()) as unknown;
+        return parsedOrNull(await response.text());
       });
       if (!Array.isArray(reply)) {
         throw new ArchiverError("malformed", url);

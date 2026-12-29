@@ -130,6 +130,8 @@ describe("metadata", () => {
     ["the main archiver fails", { status: 500, body: "" }],
     ["the main archiver cannot be reached", new Error("offline")],
     ["the main archiver answers null", { body: "null" }],
+    ["the main archiver answers with a login page", { body: "<!doctype html><title>Log in</title>" }],
+    ["the main archiver answers with something else", { body: '{"status": "Not signed in"}' }],
   ])("the beamlines are asked when %s", async (_description, answer) => {
     const archiver = archiverWith(fakeFetch({ [METADATA]: answer, [BEAMLINES_METADATA]: { body: found } }));
     expect((await archiver.metadata("FAKE:Demo", open)).kind).toBe("found");
@@ -219,6 +221,7 @@ describe("searching", () => {
   test.each([
     ["status", { status: 500, body: "" }],
     ["malformed", { body: "{}" }],
+    ["malformed", { body: "<!doctype html><title>Log in</title>" }],
   ])("a failure is of the kind %s", async (failure, answer) => {
     await expect(archiverWith(fakeFetch({ [url]: answer })).searchNames("FAKE:*", open)).rejects.toMatchObject({
       failure,
