@@ -107,6 +107,7 @@ Changes since 1.5.2.
 - With **Optimize?**, **View Data** and the Excel file have the newest average again. The archiver gives an average the time of the middle of its bin. When that was after the end of the window, the average was left out, and the value before it was repeated.
 - A login page or another page that a server sends instead of `custom/config.json` counts as a file that cannot be read, so no archiver is asked. Before, the viewer took the file for missing, and PV names and searches went to the archiver of its original site. The page of the viewer itself, which many servers send for a missing file, still counts as missing.
 - A page that stays open while a new version is installed says that it is probably older and must be reloaded, when it can no longer load samples or export. Before, PVs were "Not loaded" and the export failed without a reason. When the server of the page does not answer, the alert says that instead.
+- A reply that is too large for the browser, about 6.4 million raw samples in Chrome, is reported as such when a PV is updated or gets a longer period. The alert advises **Optimize?** or a shorter period. Before, it called the reply malformed.
 
 ### Security
 
