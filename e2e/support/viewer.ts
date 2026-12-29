@@ -35,7 +35,7 @@ export class Viewer implements CompatibleViewer {
 
   constructor(
     readonly page: Page,
-    private readonly archiver: FakeArchiver
+    private readonly archiver: Pick<FakeArchiver, "idle">
   ) {
     this.plot = page.getByRole("application", { name: "Plot" });
     this.search = page.getByPlaceholder("Search ...");

@@ -1,9 +1,9 @@
 ---
 title: Browser tests
-description: Test the built viewer in a browser with a fake archiver, and compare it with a release.
+description: Test the built viewer in a browser with a fake or a real archiver, and compare it with a release.
 ---
 
-The browser tests use [Playwright](https://playwright.dev/) with a fake archiver and fake PVs. They never contact the real archiver. They test the files in `build`:
+The browser tests use [Playwright](https://playwright.dev/) with a fake archiver and fake PVs. They never contact the archiver of a real facility. They test the files in `build`:
 
 ```bash
 pnpm exec playwright install chromium
@@ -19,6 +19,29 @@ They run in Chromium. CI also runs them in Firefox:
 pnpm exec playwright install firefox
 pnpm exec playwright test --project=firefox
 ```
+
+## Test with a real archiver
+
+The fake archiver is written by hand to answer like Archiver Appliance 2.5.0. A second set of tests uses a real EPICS Archiver Appliance, which archives the PVs of a small test IOC. All of it runs in containers on your computer:
+
+```bash
+pnpm run build
+pnpm run e2e:real:start
+pnpm run e2e:real
+pnpm run e2e:real:stop
+```
+
+This needs Docker with Compose, or Podman with `podman-compose`, on a computer with an Intel or AMD processor. `CONTAINER_ENGINE=podman` chooses Podman when both are there.
+
+The start takes about five minutes. It ends when every PV has a minute of samples. You can then run the tests as often as you like. The stop removes the containers and all samples, and keeps the images.
+
+The archiver listens on `127.0.0.1:23171`. To use another port, set `E2E_ARCHIVER_PORT` for the start and for the tests.
+
+The tests are in `e2e/realArchiver`. They ask the archiver itself what it has, and compare the viewer with the reply instead of with fixed values. To add a PV, add a record with `info(archive, "yes")` to `ioc/fake.db`, then stop and start.
+
+Known bugs are tests that call `test.fail` with the reason. The list shows them with a cross, but counts them as passed. When you fix one, its test fails until you remove that line.
+
+The report is `playwright-report/real-archiver/index.html`.
 
 ## Compare with a released version
 

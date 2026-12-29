@@ -3,7 +3,8 @@ import { buildName, port, reportDirectory, siteDirectory, approvedPicturesDirect
 
 const visualTests = /visual\.spec\.ts$/;
 const compatibilityTests = /compatibility\.spec\.ts$/;
-const testsOfOneBuild = { testIgnore: [visualTests, compatibilityTests] };
+const realArchiverTests = /e2e[\\/]realArchiver[\\/]/;
+const testsOfOneBuild = { testIgnore: [visualTests, compatibilityTests, realArchiverTests] };
 const screen = { viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 };
 const toleranceForTextDrawnOnOtherSystems = process.env.CI ? 0 : 0.005;
 const minutesOnWholePixels = { width: 1612, height: 1000 };
@@ -46,6 +47,7 @@ export default defineConfig({
     { name: "functional", ...testsOfOneBuild, use: chromium },
     { name: "compatibility", testMatch: compatibilityTests, use: chromium },
     { name: "visual", testMatch: visualTests, use: chromium },
+    { name: "real-archiver", testDir: "./e2e/realArchiver", workers: 1, timeout: 120_000, use: chromium },
     { name: "firefox", ...testsOfOneBuild, use: { browserName: "firefox", viewport: minutesOnWholePixels } },
   ],
   webServer: {

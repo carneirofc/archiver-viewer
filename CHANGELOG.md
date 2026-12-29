@@ -24,6 +24,7 @@ Changes since 1.5.2.
 - The time of a sample has its date, so an old value is seen as old.
 - The licences of everything in the site, in `licences.txt` and behind the shortcuts button.
 - `pnpm run lint` also runs Biome, which finds patterns that cost time or memory, such as `forEach` and `await` in a loop.
+- `pnpm run e2e:real` tests the viewer in a browser with a real EPICS Archiver Appliance, which `pnpm run e2e:real:start` runs in containers.
 - With more than eight PVs, the table has a filter for their names and a button that hides or shows the listed ones.
 - **Retry all** in the line at the bottom loads every PV again that failed or is not updated.
 - Each installation can set its title, icon, logos and archiver address in `custom/config.json`, without building the viewer again. With a mistake in the archiver address, the viewer asks no archiver.
