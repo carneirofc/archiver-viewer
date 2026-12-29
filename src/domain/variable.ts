@@ -40,6 +40,9 @@ export interface Variable {
 export const DEFAULT_BINS = 800;
 
 const ENUM_TYPE = "DBR_SCALAR_ENUM";
+const STRUCTURE_TYPE = "DBR_V4_GENERIC_BYTES";
+
+export const holdsStructure = ({ DBRType }: VariableMetadata): boolean => DBRType === STRUCTURE_TYPE;
 
 export const expectsManySamples = (
   { DBRType, computedEventRate }: Pick<VariableMetadata, "DBRType" | "computedEventRate">,

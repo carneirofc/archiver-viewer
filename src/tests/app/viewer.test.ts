@@ -142,6 +142,18 @@ describe("failures", () => {
     expect([app.names(), app.alerts()]).toEqual([["A"], []]);
   });
 
+  test("a structure is loaded, with one warning that the chart cannot draw it", async () => {
+    const app = await open(`?pv=A&${TEN_MINUTES}`, (archiver) => {
+      archiver.answerMetadata = (name) => metadataOf(name, { DBRType: "DBR_V4_GENERIC_BYTES" });
+      archiver.answerSamples = ({ window }) => samplesOf([window.start, '{"x":1,"y":2.5}']);
+    });
+    expect(seriesOf(app.state(), "A").status).toBe("plotted");
+    await app.viewer.step(-1);
+    expect(app.alerts()).toEqual([
+      "Chart: A holds a structure, which cannot be drawn. View Data and the Excel file have its values.",
+    ]);
+  });
+
   test("a variable without averages is plotted raw, with a warning", async () => {
     const app = await open(`?pv=optimized_50(A)_diff&${TEN_MINUTES}`, (archiver) => {
       archiver.answerSamples = (request) => (request.source.optimized ? samplesOf() : everyMinute(request));

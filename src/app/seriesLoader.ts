@@ -2,7 +2,13 @@ import { lengthOf, type TimeWindow } from "../core/timeWindow";
 import { type HeldSamples, withoutDistantSamples } from "../domain/heldSamples";
 import { amend } from "../domain/history";
 import { type LoadCause, planLoad } from "../domain/loadPlan";
-import { expectsManySamples, UNKNOWN_DETAILS, type Variable, type VariableMetadata } from "../domain/variable";
+import {
+  expectsManySamples,
+  holdsStructure,
+  UNKNOWN_DETAILS,
+  type Variable,
+  type VariableMetadata,
+} from "../domain/variable";
 import { changeVariable, removeVariable, renameVariable, type View } from "../domain/view";
 import { describeError, type Notify } from "./activity";
 import type { Clock } from "./clock";
@@ -185,6 +191,10 @@ export function createSeriesLoader(
       if (adoptReportedName(askedName, name)) {
         const kept = withoutDistantSamples(held, window, cause, currentView().variables.length);
         showLoaded(name, metadata, kept, attempt);
+        if (isFirstLoad && holdsStructure(metadata)) {
+          const advice = "View Data and the Excel file have its values.";
+          notify("warning", "Chart", `${name} holds a structure, which cannot be drawn. ${advice}`);
+        }
       }
     } catch (error) {
       if (!signal.aborted) {
