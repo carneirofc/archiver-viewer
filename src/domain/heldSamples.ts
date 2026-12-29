@@ -3,6 +3,7 @@ import {
   joinSamples,
   NO_SAMPLES,
   replaceSamplesFrom,
+  type SampleDescription,
   type Samples,
   samplesWithin,
 } from "../core/samples";
@@ -17,6 +18,7 @@ const MOST_WINDOWS_WHILE_FOLLOWING = 3;
 
 export interface HeldSamples extends Holding {
   readonly samples: Samples;
+  readonly description: SampleDescription | undefined;
   readonly reference: EpochMs | null;
   readonly offset: number | null;
 }
@@ -50,6 +52,7 @@ export function replaceHeld(held: HeldSamples | null, reply: WindowReply): HeldS
     source,
     coverage: { start, end: Math.min(window.end, requestedAt) },
     samples,
+    description: reply.samples.description ?? held?.description,
     reference: null,
     offset: 0,
   };
@@ -67,13 +70,14 @@ export function extendHeld(
   { before, after, requestedAt }: MissingParts
 ): HeldSamples {
   const known = joinSamples(before, held.samples);
+  const description = after.description ?? before.description ?? held.description;
   const start = earlier?.start ?? held.coverage.start;
   if (later === null) {
-    return { ...held, coverage: { ...held.coverage, start }, samples: known };
+    return { ...held, coverage: { ...held.coverage, start }, samples: known, description };
   }
   const samples = replaceSamplesFrom(known, later.start, after);
   const coverage = { start, end: Math.min(later.end, requestedAt) };
-  return { ...held, ...freshnessAfter(held, later, requestedAt, samples), coverage, samples };
+  return { ...held, ...freshnessAfter(held, later, requestedAt, samples), coverage, samples, description };
 }
 
 export const withoutDifference = (held: HeldSamples): HeldSamples => ({ ...held, reference: null, offset: 0 });

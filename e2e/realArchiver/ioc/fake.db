@@ -77,6 +77,7 @@ record(calc, "FAKE:Toy-Magnet:Coil#1") {
   field(INPA, "FAKE:Demo-Beam:Current")
   field(CALC, "A+2")
   field(EGU, "A")
+  field(PREC, "2")
 }
 
 # Its time has no fraction of a second over pvAccess, so a window can start and end exactly at a sample.

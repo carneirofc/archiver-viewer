@@ -3,7 +3,9 @@ import { type HeldSamples, withoutDistantSamples } from "../domain/heldSamples";
 import { amend } from "../domain/history";
 import { type LoadCause, planLoad } from "../domain/loadPlan";
 import {
+  completedWith,
   expectsManySamples,
+  hasDetails,
   holdsStructure,
   UNKNOWN_DETAILS,
   type Variable,
@@ -76,18 +78,23 @@ export function createSeriesLoader(
     onViewCorrected();
   };
 
-  const loadMetadata = async (name: string, signal: AbortSignal): Promise<VariableMetadata | null> => {
+  const loadMetadata = async (name: string, { cause, signal }: Attempt): Promise<VariableMetadata | null> => {
     const known = currentSeries(name).metadata;
-    if (known !== null) {
+    // A PV without details may go on again. Auto scroll does not ask, because that would double its requests.
+    if (known !== null && (hasDetails(known) || cause === "follow")) {
       return known;
     }
     const reply = await archiver.metadata(name, signal);
     signal.throwIfAborted();
+    if (reply.kind !== "found" && known !== null) {
+      return known;
+    }
     if (reply.kind === "missing") {
       return null;
     }
     // The archiver sends no details of a paused PV, but it has the samples.
-    const metadata = reply.kind === "found" ? reply.metadata : UNKNOWN_DETAILS;
+    const details = reply.kind === "found" ? reply.metadata : UNKNOWN_DETAILS;
+    const metadata = known === null ? details : completedWith(details, { unit: known.EGU, precision: known.PREC });
     setSeries(name, { metadata });
     return metadata;
   };
@@ -147,7 +154,7 @@ export function createSeriesLoader(
   ): void => {
     const reachesEnd = held.coverage.end >= currentView().window.end;
     const updates = cause === "follow" && isLate() && !reachesEnd ? "late" : "current";
-    setSeries(name, { metadata, status: "plotted", updates, held });
+    setSeries(name, { metadata: completedWith(metadata, held.description), status: "plotted", updates, held });
     noticeMissingReference(name, held, cause);
   };
 
@@ -176,7 +183,7 @@ export function createSeriesLoader(
     const { window } = currentView();
     let name = askedName;
     try {
-      const metadata = await loadMetadata(askedName, signal);
+      const metadata = await loadMetadata(askedName, attempt);
       optimizeIfUndecided(askedName, metadata);
       const variable = variableNamed(askedName);
       if (variable === undefined) {

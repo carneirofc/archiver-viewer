@@ -121,6 +121,19 @@ test("the difference is taken from the closest sample, and unknown without one",
   expect(withDifference(held, 160, at())).toMatchObject({ reference: 160, offset: null });
 });
 
+test("the description of the newest reply is kept", () => {
+  const described = (unit: string, ...times: number[]) => ({ ...at(...times), description: { unit, precision: 1 } });
+  const held = hold(described("mA", 100, 150), 100, 200);
+  expect(held.description?.unit).toBe("mA");
+  const plan = { kind: "extend", earlier: { start: 50, end: 100 }, later: { start: 150, end: 300 } } as const;
+  const extendWith = (before: Samples, after: Samples) =>
+    extendHeld(held, plan, { before, after, requestedAt: LONG_AFTER }).description?.unit;
+  expect(extendWith(described("A", 60), described("kA", 250))).toBe("kA");
+  expect(extendWith(at(60), at(250))).toBe("mA");
+  const again = { window: { start: 0, end: 50 }, source: RAW, samples: at(40), requestedAt: LONG_AFTER };
+  expect(replaceHeld(held, again).description?.unit).toBe("mA");
+});
+
 describe("samples far from the window", () => {
   const window = { start: 500, end: 600 };
   const held = hold(at(100, 350, 450, 550, 650, 900), 100, 1000);

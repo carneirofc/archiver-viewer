@@ -13,7 +13,14 @@ export interface SampleColumns {
   readonly specials: ReadonlyMap<number, SpecialValue>;
 }
 
+export interface SampleDescription {
+  readonly unit: string | undefined;
+  readonly precision: number;
+}
+
 export interface Samples extends SampleColumns {
+  /** What a reply says about its samples. Samples that are cut or joined have none. */
+  readonly description?: SampleDescription;
   readonly length: number;
   readonly pyramid: Pyramid;
 }

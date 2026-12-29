@@ -1,3 +1,5 @@
+import type { SampleDescription } from "../core/samples";
+
 export interface VariableMetadata {
   readonly pvName: string | undefined;
   readonly DBRType: string | undefined;
@@ -27,6 +29,18 @@ export const UNKNOWN_DETAILS: VariableMetadata = {
   samplingMethod: undefined,
   samplingPeriod: NaN,
 };
+
+export const hasDetails = ({ pvName }: VariableMetadata): boolean => pvName !== undefined;
+
+/** Fills what the archiver left out of the details, such as all of them while a PV is paused. */
+export const completedWith = (
+  metadata: VariableMetadata,
+  { unit, precision }: SampleDescription = { unit: undefined, precision: NaN }
+): VariableMetadata => ({
+  ...metadata,
+  EGU: metadata.EGU ?? unit,
+  PREC: Number.isNaN(metadata.PREC) ? precision : metadata.PREC,
+});
 
 export interface Variable {
   readonly name: string;
