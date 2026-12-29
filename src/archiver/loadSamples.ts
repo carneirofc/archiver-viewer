@@ -3,6 +3,8 @@ import { decodeReply } from "./decodeReply";
 import { ArchiverError, type ArchiverFailure } from "./errors";
 
 const REFUSAL = "Bad Request";
+/** What a text can hold in Chromium. It stops reading a reply of about twice as many bytes before its end. */
+const LONGEST_TEXT = 2 ** 29 - 24;
 
 function failureOf(text: string): ArchiverFailure {
   if (text.includes(REFUSAL)) {
@@ -24,7 +26,7 @@ async function readText({ body }: Response, url: string): Promise<string> {
     },
   });
   const text = await new Response(body?.pipeThrough(observer)).text().catch(() => {
-    throw new ArchiverError(isComplete ? "tooLarge" : "interrupted", url);
+    throw new ArchiverError(isComplete || received > LONGEST_TEXT ? "tooLarge" : "interrupted", url);
   });
   // Chromium gives an empty text, and no error, for a reply of more than 512 MB.
   if (text === "" && received > 0) {

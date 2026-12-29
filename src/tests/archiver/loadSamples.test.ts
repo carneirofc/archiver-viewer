@@ -44,6 +44,19 @@ test.each<readonly [browser: string, read: () => string]>([
   await expect(load(new Response(REPLY))).rejects.toMatchObject({ failure: "tooLarge" });
 });
 
+test("a reply is too large when the browser stops reading it after more than a text can hold", async () => {
+  const part = new Uint8Array(64 * 1024 * 1024);
+  const endless = new ReadableStream({ pull: (controller) => controller.enqueue(part) });
+  vi.spyOn(Response.prototype, "text").mockImplementation(async function (this: Response) {
+    const reader = this.body?.getReader();
+    for (let count = 0; count < 9; count++) {
+      await reader?.read();
+    }
+    throw new TypeError("Failed to fetch");
+  });
+  await expect(load(new Response(endless))).rejects.toMatchObject({ failure: "tooLarge" });
+});
+
 test.each<readonly [reply: string, answer: () => Response, failure: string]>([
   ["that is cut off", cutReply, "interrupted"],
   ["without a text", () => new Response(""), "malformed"],
