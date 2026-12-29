@@ -23,6 +23,12 @@ It holds texts or structures, which cannot be drawn. An alert says so for a stru
 
 The archiver did not answer, or its answer had no samples. Open **Alerts** at the bottom to see which PV failed, then press **Retry**. [Follow new data](../use/follow-new-data.mdx#when-a-pv-is-not-up-to-date) explains both states.
 
+## An alert says "A part of the viewer could not be loaded"
+
+The page loads some of its files only when it needs them. When a new version was installed in the meantime, the old files are gone, and the alert says that the page is probably older than the installed version. Reload the page. The address keeps the PVs and the period.
+
+If the alert says that the server of the page does not answer, check the network first.
+
 ## A link with many PVs shows "414 Request-URI Too Large" or "400 Bad Request"
 
 The web server limits the length of an address, often to 8 KB. The containers accept 64 KB. With your own nginx, or a proxy before the container, set `large_client_header_buffers 4 64k;`.

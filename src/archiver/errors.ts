@@ -1,4 +1,4 @@
-export type ArchiverFailure = "network" | "status" | "refused" | "malformed" | "worker";
+export type ArchiverFailure = "network" | "status" | "refused" | "malformed" | "worker" | "missingFile";
 
 export class ArchiverError extends Error {
   constructor(
