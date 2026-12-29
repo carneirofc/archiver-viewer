@@ -13,6 +13,7 @@ type Details =
   | { readonly kind: "loading" }
   | { readonly kind: "plottable"; readonly metadata: VariableMetadata }
   | { readonly kind: "paused"; readonly reason: string; readonly metadata: VariableMetadata }
+  | { readonly kind: "failed"; readonly reason: string }
   | { readonly kind: "unavailable"; readonly reason: string };
 
 export interface SearchResult {
@@ -57,7 +58,10 @@ const newResult = (name: string): SearchResult => ({
 export const canBePlotted = ({ details }: SearchResult): boolean => details.kind !== "unavailable";
 
 function detailsOf(reply: MetadataReply): Details {
-  if (reply.kind === "missing" || reply.kind === "failed") {
+  if (reply.kind === "failed") {
+    return { kind: "failed", reason: "Details could not be loaded" };
+  }
+  if (reply.kind === "missing") {
     return { kind: "unavailable", reason: "Without details" };
   }
   if (reply.kind === "empty") {
@@ -175,11 +179,10 @@ export function createSearch(
       const chosen = store
         .get()
         .results.filter(({ isSelected }) => isSelected)
-        .map(({ name, details, optimized, difference, hasChosenOptimize }) => ({
-          name,
-          difference,
-          optimized: details.kind === "loading" && !hasChosenOptimize ? ("undecided" as const) : optimized,
-        }));
+        .map(({ name, details, optimized, difference, hasChosenOptimize }) => {
+          const isUndecided = !hasChosenOptimize && (details.kind === "loading" || details.kind === "failed");
+          return { name, difference, optimized: isUndecided ? ("undecided" as const) : optimized };
+        });
       close();
       return chosen;
     },
