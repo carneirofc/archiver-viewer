@@ -48,6 +48,7 @@ const TYPES = [
   { type: "a text with quotes and NaN", name: REMARK, dbrType: "DBR_SCALAR_STRING", isLine: false },
   { type: "a waveform, by its first element", name: WAVEFORM, dbrType: "DBR_WAVEFORM_DOUBLE", isLine: true },
   { type: "NaN and Infinity", name: NOT_FINITE, dbrType: "DBR_SCALAR_DOUBLE", isLine: true },
+  { type: "a name with #", name: COIL, dbrType: "DBR_SCALAR_DOUBLE", isLine: true },
 ];
 
 for (const { type, name, dbrType, isLine } of TYPES) {
@@ -132,22 +133,9 @@ test("a window from before the first sample starts with a copy of it", async ({ 
 });
 
 test("a text with the words Bad Request is shown", async ({ viewer, archiver, period }) => {
-  const archived = await archiver.samples(REFUSAL, period);
-  expect(archived.map(({ val }) => val)).toEqual(["Bad Request"]);
   await viewer.open(linkTo(period, REFUSAL));
-  await expect(viewer.channel(REFUSAL)).toBeVisible();
 
-  test.fail(true, "src/archiver/loadSamples.ts takes these words anywhere in a reply for a refusal");
-  await expect(viewer.channel(REFUSAL)).not.toContainText("Not loaded");
+  const archived = await expectSamplesOf(viewer, archiver, REFUSAL, period);
+  expect(archived.map(({ val }) => val)).toEqual(["Bad Request"]);
+  await expect(viewer.latestAlert).toHaveText("No alerts");
 });
-
-for (const series of [COIL, optimized(COIL)]) {
-  test(`${series}, a name with #, is shown`, async ({ viewer, archiver, period }) => {
-    expect((await archiver.samples(series, period)).length).toBeGreaterThan(0);
-    await viewer.open(linkTo(period, series));
-    await expect(viewer.channel(COIL)).toBeVisible();
-
-    test.fail(true, "issue #18: names are not encoded in requests");
-    await expect(viewer.channel(COIL)).not.toContainText("Not loaded");
-  });
-}

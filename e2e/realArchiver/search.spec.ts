@@ -5,7 +5,6 @@ import type { Metadata } from "./realArchiver";
 import { expect, linkTo, test } from "./test";
 
 const FIRST_DETAIL = 5;
-const HOSTNAME_COLUMN = 10;
 
 const cellsOf = ({ results, page }: Viewer, name: string): Locator =>
   results
@@ -32,20 +31,22 @@ for (const glob of ["FAKE:*", "FAKE:Demo-Beam:*", "*Shutter?Text", "fake:*"]) {
 }
 
 test("the details of a search are the metadata of the archiver", async ({ viewer, archiver, period }) => {
-  const names = (await archiver.matchingNames("FAKE:*")).filter((name) => ![WAVEFORM, COIL].includes(name));
-  expect(names).toContain(CURRENT);
+  const names = (await archiver.matchingNames("FAKE:*")).filter((name) => name !== WAVEFORM);
+  expect(names).toEqual(expect.arrayContaining([CURRENT, COIL]));
+  expect((await archiver.metadata(CURRENT)).hostName).toBeTruthy();
   await viewer.open(linkTo(period));
   await viewer.searchFor("FAKE:*");
 
   for (const name of names) {
     const metadata = await archiver.metadata(name);
-    const details = (await cellsOf(viewer, name).allTextContents()).slice(FIRST_DETAIL, HOSTNAME_COLUMN);
+    const details = (await cellsOf(viewer, name).allTextContents()).slice(FIRST_DETAIL);
     expect(details, name).toEqual([
       metadata.EGU ?? "",
       String(Number(metadata.PREC)),
       metadata.DBRType?.replace("DBR_SCALAR_", ""),
       samplingOf(metadata),
       metadata.applianceIdentity,
+      metadata.hostName ?? "",
     ]);
   }
 });
@@ -66,25 +67,4 @@ test("the results of a search are plotted", async ({ viewer, period }) => {
 
   await expect(viewer.channels).toHaveCount(2);
   await expect.poll(() => viewer.plottedColors()).toHaveLength(2);
-});
-
-test("the hostname is the one of the archiver", async ({ viewer, archiver, period }) => {
-  const { hostName } = await archiver.metadata(CURRENT);
-  expect(hostName).toBeTruthy();
-  await viewer.open(linkTo(period));
-  await viewer.searchFor(CURRENT);
-  await expect(cellsOf(viewer, CURRENT)).toHaveCount(HOSTNAME_COLUMN + 1);
-
-  test.fail(true, "src/archiver/metadata.ts reads hostname, but the archiver sends hostName");
-  await expect(cellsOf(viewer, CURRENT).nth(HOSTNAME_COLUMN)).toHaveText(hostName ?? "");
-});
-
-test("a name with # has its details in a search", async ({ viewer, archiver, period }) => {
-  expect(await archiver.metadata(COIL)).toMatchObject({ pvName: COIL });
-  await viewer.open(linkTo(period));
-  await viewer.searchFor("FAKE:Toy-Magnet:*");
-  await expect(cellsOf(viewer, COIL).first()).toBeVisible();
-
-  test.fail(true, "issue #18: names are not encoded in requests");
-  await expect(cellsOf(viewer, COIL)).toHaveCount(HOSTNAME_COLUMN + 1);
 });
