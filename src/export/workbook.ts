@@ -7,6 +7,7 @@ import { sheetNames } from "./sheetNames";
 
 const MOST_SHEET_ROWS = 1_048_575;
 const MOST_ROWS = 1_500_000;
+const LONGEST_CELL = 32_767;
 const INFORMATION_SHEET = "Sheet Info";
 
 export interface ExportedVariable {
@@ -15,6 +16,12 @@ export interface ExportedVariable {
   readonly samples: Samples;
   readonly offset: number;
   readonly answeredUntil: EpochMs;
+}
+
+export interface BuiltWorkbook {
+  readonly workbook: ArrayBuffer;
+  /** The names of the variables with a text that was too long for a cell. */
+  readonly cut: readonly string[];
 }
 
 interface SheetRow {
@@ -40,9 +47,9 @@ const formatTime = (time: number): string => {
 
 const knownCode = (code: number): number | undefined => (code === MISSING_CODE ? undefined : code);
 
-const withoutUnknownNumbers = (metadata: VariableMetadata): object =>
+const detailCells = (metadata: VariableMetadata, fit: Fit): object =>
   Object.fromEntries(
-    Object.entries(metadata).map(([field, value]) => [field, Number.isNaN(value) ? undefined : (value as unknown)])
+    Object.entries(metadata).map(([field, value]) => [field, Number.isNaN(value) ? undefined : fit(value as unknown)])
   );
 
 const written = (count: number): string => count.toLocaleString("en-US");
@@ -64,26 +71,50 @@ function refuseTooManyRows(sheets: readonly SampleRows[]): void {
   }
 }
 
-function sheetRows(rows: SampleRows): SheetRow[] {
+const isHalfOfCharacter = (code: number): boolean => code >= 0xd800 && code < 0xdc00;
+
+function shortened(text: string): string {
+  const mark = ` [cut, the text has ${written(text.length)} characters]`;
+  const end = LONGEST_CELL - mark.length;
+  return text.slice(0, isHalfOfCharacter(text.charCodeAt(end - 1)) ? end - 1 : end) + mark;
+}
+
+type Fit = <Value>(value: Value) => Value | string;
+
+/** SheetJS refuses the whole file when one text is longer than a cell. */
+const fitWith =
+  (onCut: () => void): Fit =>
+  (value) => {
+    if (typeof value !== "string" || value.length <= LONGEST_CELL) {
+      return value;
+    }
+    onCut();
+    return shortened(value);
+  };
+
+function sheetRows(rows: SampleRows, fit: Fit): SheetRow[] {
   return Array.from({ length: rows.length }, (_, index) => {
     const { time, value, status, severity } = rows.row(index);
-    return { x: formatTime(time), y: value, status: knownCode(status), severity: knownCode(severity) };
+    return { x: formatTime(time), y: fit(value), status: knownCode(status), severity: knownCode(severity) };
   });
 }
 
-export function buildWorkbook(variables: readonly ExportedVariable[], window: TimeWindow): ArrayBuffer {
+export function buildWorkbook(variables: readonly ExportedVariable[], window: TimeWindow): BuiltWorkbook {
   const sheets = variables.map((variable) => rowsOf(variable, window));
   refuseTooManyRows(sheets);
   const book = utils.book_new();
+  const cut = new Set<string>();
   const names = sheetNames(
     variables.map(({ name }) => name),
     INFORMATION_SHEET
   );
   const information = variables.map((variable, index) => {
     const name = names[index];
-    utils.book_append_sheet(book, utils.json_to_sheet(sheetRows(sheets[index])), name);
-    return { "Sheet Name": name, "PV Name": variable.name, ...withoutUnknownNumbers(variable.metadata) };
+    const fit = fitWith(() => cut.add(variable.name));
+    utils.book_append_sheet(book, utils.json_to_sheet(sheetRows(sheets[index], fit)), name);
+    return { "Sheet Name": name, "PV Name": variable.name, ...detailCells(variable.metadata, fit) };
   });
   utils.book_append_sheet(book, utils.json_to_sheet(information), INFORMATION_SHEET);
-  return write(book, { type: "array", bookType: "xlsx", compression: true }) as ArrayBuffer;
+  const workbook = write(book, { type: "array", bookType: "xlsx", compression: true }) as ArrayBuffer;
+  return { workbook, cut: [...cut] };
 }

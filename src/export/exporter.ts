@@ -1,4 +1,5 @@
 import type { ExportReply, ExportRequest } from "./protocol";
+import type { BuiltWorkbook } from "./workbook";
 
 export interface ExportWorker {
   postMessage(request: ExportRequest): void;
@@ -7,17 +8,17 @@ export interface ExportWorker {
   onerror: ((event: ErrorEvent) => void) | null;
 }
 
-export type BuildWorkbook = (request: ExportRequest) => Promise<ArrayBuffer>;
+export type BuildWorkbook = (request: ExportRequest) => Promise<BuiltWorkbook>;
 
 export const createExporter =
   (startWorker: () => ExportWorker): BuildWorkbook =>
   async (request) => {
     const worker = startWorker();
     try {
-      return await new Promise<ArrayBuffer>((resolve, reject) => {
+      return await new Promise<BuiltWorkbook>((resolve, reject) => {
         worker.onmessage = ({ data }) => {
           if (data.kind === "built") {
-            resolve(data.workbook);
+            resolve(data);
           } else {
             reject(new Error(data.message));
           }

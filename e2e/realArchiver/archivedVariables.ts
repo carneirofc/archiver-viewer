@@ -5,6 +5,7 @@ export const SHUTTER_TEXT = "FAKE:Demo-Mode:Shutter-Text";
 export const REMARK = "FAKE:Demo-Mode:Remark";
 export const REFUSAL = "FAKE:Demo-Mode:Refusal";
 export const WAVEFORM = "FAKE:Demo-Spectrum:Waveform";
+export const HISTOGRAM = "FAKE:Demo-Spectrum:Histogram";
 export const NOT_FINITE = "FAKE:Toy-Vacuum:Not-Finite";
 export const WHOLE_SECOND = "FAKE:Toy-Vacuum:Whole-Second";
 export const SET_POINT = "FAKE:Toy-Magnet:Set-Point";

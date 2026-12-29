@@ -5,8 +5,8 @@ const reply = (message: ExportReply, transfer: Transferable[] = []): void => sel
 
 self.addEventListener("message", ({ data }: MessageEvent<ExportRequest>) => {
   try {
-    const workbook = buildWorkbook(data.variables, data.window);
-    reply({ kind: "built", workbook }, [workbook]);
+    const built = buildWorkbook(data.variables, data.window);
+    reply({ kind: "built", ...built }, [built.workbook]);
   } catch (error) {
     reply({ kind: "failed", message: error instanceof Error ? error.message : "The workbook could not be built" });
   }

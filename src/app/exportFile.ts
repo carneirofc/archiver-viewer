@@ -38,12 +38,17 @@ export const createFileExport =
     try {
       await viewer.settled();
       const state = viewer.state.get();
-      const workbook = await build({ variables: exportedVariables(state), window: viewOf(state).window });
+      const { workbook, cut } = await build({ variables: exportedVariables(state), window: viewOf(state).window });
       const behind = plottedView(state).variables.filter(({ name }) => isBehind(seriesOf(state, name)));
       if (behind.length > 0) {
         const names = behind.map(({ name }) => name).join(", ");
         const verb = behind.length === 1 ? "is" : "are";
         notify("warning", "Data export", `${names} ${verb} not up to date in ${FILE_NAME}`);
+      }
+      if (cut.length > 0) {
+        const verb = cut.length === 1 ? "has" : "have";
+        const limit = "A cell holds 32,767 characters. View Data shows the whole text.";
+        notify("warning", "Data export", `${cut.join(", ")} ${verb} a text that is cut in ${FILE_NAME}. ${limit}`);
       }
       save(new Blob([workbook], { type: FILE_TYPE }), FILE_NAME);
     } catch (error) {

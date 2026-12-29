@@ -55,6 +55,19 @@ record(compress, "FAKE:Demo-Spectrum:Waveform") {
   field(ALG, "Circular Buffer")
 }
 
+# A structure for pvAccess, which the archiver sends as JSON. Its text is longer than a cell of Excel can hold.
+record(histogram, "FAKE:Demo-Spectrum:Histogram-Counts") {
+  info(archive, "pva://FAKE:Demo-Spectrum:Histogram")
+  field(PINI, "YES")
+  field(NELM, "20000")
+  info(Q:group, {
+    "FAKE:Demo-Spectrum:Histogram": {
+      "": {+type: "meta", +channel: "VAL"},
+      "counts": {+type: "plain", +channel: "VAL"}
+    }
+  })
+}
+
 record(calc, "FAKE:Toy-Vacuum:Not-Finite") {
   info(archive, "yes")
   field(SCAN, "1 second")
