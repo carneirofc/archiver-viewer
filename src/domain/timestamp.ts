@@ -38,14 +38,33 @@ export function formatRecent(time: EpochMs, now: EpochMs): string {
 
 export const formatPreciseStamp = (time: EpochMs): string => `${formatDate(time)} ${formatPreciseClock(time)}`;
 
-export function parseStamp(text: string): EpochMs | null {
+type StampParts = readonly [year: number, month: number, day: number, hours: number, minutes: number, seconds: number];
+
+function partsOf(text: string): StampParts | null {
   const parts = STAMP.exec(text.trim());
   if (parts === null) {
     return null;
   }
   const [day, month, writtenYear, hours, minutes, seconds] = parts.slice(1).map((part) => Number(part ?? 0));
   const year = writtenYear < 100 ? CENTURY + writtenYear : writtenYear;
-  const date = new Date(year, month - 1, day, hours, minutes, seconds);
-  const isReal = date.getMonth() === month - 1 && date.getDate() === day && hours < 24 && minutes < 60 && seconds < 60;
-  return isReal ? date.getTime() : null;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  const isReal =
+    date.getUTCMonth() === month - 1 && date.getUTCDate() === day && hours < 24 && minutes < 60 && seconds < 60;
+  return isReal ? [year, month - 1, day, hours, minutes, seconds] : null;
+}
+
+/** The browser moves a time that the clocks skip to another one, so its clock differs from what was written. */
+function isSkipped([year, month, day, hours, minutes, seconds]: StampParts): boolean {
+  const date = new Date(year, month, day, hours, minutes, seconds);
+  return date.getDate() !== day || date.getHours() !== hours || date.getMinutes() !== minutes;
+}
+
+export function isSkippedByClocks(text: string): boolean {
+  const parts = partsOf(text);
+  return parts !== null && isSkipped(parts);
+}
+
+export function parseStamp(text: string): EpochMs | null {
+  const parts = partsOf(text);
+  return parts === null || isSkipped(parts) ? null : new Date(...parts).getTime();
 }

@@ -9,7 +9,7 @@ The viewer opens with the last 10 minutes. Times are in the time zone of the bro
 
 - **Presets**, from `1Y` to `30s`, set the length of the window.
 - **Interval** sets any other length, one second at least. Press Enter to apply a number; a new unit applies at once.
-- **Start** and **End** move the window to a date, and keep its length. Write the date as `10/03/2024 14:00:00` and press Enter. Seconds can be left out.
+- **Start** and **End** move the window to a date, and keep its length. Write the date as `10/03/2024 14:00:00` and press Enter. Seconds can be left out. A time that the clocks skip when they go forward does not exist: it is refused with a message. Of a time that comes twice when they go back, the first is taken.
 - **Fixed**, beside **Start** and **End**, chooses the side that presets and **Interval** keep in place. A new date also fixes its own side.
 - **Backward** and **Forward** move by one window. **Now** moves the end to the present, and fixes the end.
 

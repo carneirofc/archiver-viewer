@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { type CellObject, read, utils } from "xlsx";
 import { makeSamples, MISSING_CODE } from "../../core/samples";
 import { createExporter, type ExportWorker } from "../../export/exporter";
@@ -20,7 +20,9 @@ function exported(name: string, rows: readonly Row[], offset = 0, answeredUntil 
 
 const text = (time: number): string => {
   const date = new Date(time);
-  return `${date.toLocaleString("pt-BR")}.${date.toISOString().slice(-4, -1)}`;
+  const zone = new Intl.DateTimeFormat("en-US", { timeZoneName: "longOffset" }).formatToParts(date);
+  const offset = zone.find(({ type }) => type === "timeZoneName")?.value.slice(3, 9) ?? "";
+  return `${date.toLocaleString("pt-BR")}.${date.toISOString().slice(-4, -1)} ${offset}`;
 };
 
 const open = (...variables: ExportedVariable[]) => read(buildWorkbook(variables, window).workbook, { type: "array" });
@@ -50,14 +52,15 @@ test.each([
   [500, "500"],
 ])("%i milliseconds are written as .%s", (milliseconds, written) => {
   const book = open(exported("A", [[START + milliseconds, 7]]));
-  expect(table(book, "A")[milliseconds === 0 ? 1 : 2][0]).toMatch(new RegExp(`:\\d\\d\\.${written}$`));
+  expect(table(book, "A")[milliseconds === 0 ? 1 : 2][0]).toMatch(new RegExp(`:\\d\\d\\.${written} -03:00$`));
 });
 
 test.each([
-  ["the afternoon", "2025-03-04T14:00:00", "04/03/2025, 14:00:00.000"],
-  ["midnight", "2025-12-31T00:00:00", "31/12/2025, 00:00:00.000"],
-  ["single digits", "2024-02-01T01:02:03.004", "01/02/2024, 01:02:03.004"],
-  ["a year of three digits", "0987-10-11T12:13:14", "11/10/987, 12:13:14.000"],
+  ["the afternoon", "2025-03-04T14:00:00", "04/03/2025, 14:00:00.000 -03:00"],
+  ["midnight", "2025-12-31T00:00:00", "31/12/2025, 00:00:00.000 -03:00"],
+  ["single digits", "2024-02-01T01:02:03.004", "01/02/2024, 01:02:03.004 -03:00"],
+  ["summer time", "2018-01-02T03:04:05", "02/01/2018, 03:04:05.000 -02:00"],
+  ["a year of three digits", "0987-10-11T12:13:14", "11/10/987, 12:13:14.000 -03:06"],
 ])("a time is written as in a Brazilian browser: %s", (_description, local, written) => {
   const time = Date.parse(local);
   const { workbook } = buildWorkbook([exported("A", [[time, 7]], 0, time)], { start: time, end: time });
@@ -297,4 +300,29 @@ test("more samples than one file holds are refused with advice", () => {
   const samples = makeSamples({ times, values: times, severities: codes, statuses: codes, specials: new Map() });
   const large = ["A", "B"].map((name) => ({ ...exported(name, []), samples }));
   expect(() => buildWorkbook(large, window)).toThrow(/have 1,600,00\d samples, and one file holds 1,500,000/);
+});
+
+describe("in other time zones", () => {
+  afterEach(() => void vi.unstubAllEnvs());
+  const writtenIn = (timeZone: string, time: number): unknown => {
+    vi.stubEnv("TZ", timeZone);
+    const { workbook } = buildWorkbook([exported("A", [[time, 7]], 0, time)], { start: time, end: time });
+    return table(read(workbook, { type: "array" }), "A")[1][0];
+  };
+
+  test.each([
+    ["UTC", "04/03/2025, 17:00:00.000 +00:00"],
+    ["Asia/Kolkata", "04/03/2025, 22:30:00.000 +05:30"],
+    ["America/St_Johns", "04/03/2025, 13:30:00.000 -03:30"],
+  ])("a time in %s has the offset of that zone", (timeZone, written) => {
+    expect(writtenIn(timeZone, Date.UTC(2025, 2, 4, 17))).toBe(written);
+  });
+
+  test("the hour that the clocks repeat is written with two offsets", () => {
+    const first = Date.UTC(2024, 10, 3, 5, 30);
+    expect([first, first + 3_600_000].map((time) => writtenIn("America/New_York", time))).toEqual([
+      "03/11/2024, 01:30:00.000 -04:00",
+      "03/11/2024, 01:30:00.000 -05:00",
+    ]);
+  });
 });

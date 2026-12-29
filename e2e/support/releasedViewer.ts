@@ -15,9 +15,13 @@ import { xOfClock } from "./timeLabels";
 const ALERT = "[data-testid=wrapper]";
 const ALERT_TIME = /\w{3} \w{3} \d\d \d{4} [\d:]+ GMT[-+]\d{4} \(.*?\)/;
 
-const withThreeDigits = (row: unknown): unknown =>
+/** The offset of the time zone of these tests. */
+const OFFSET = "-03:00";
+
+/** v1.5.2 wrote milliseconds without leading zeros, and no offset from UTC. */
+const withCurrentTimeFormat = (row: unknown): unknown =>
   typeof row === "object" && row !== null && "x" in row
-    ? { ...row, x: String(row.x).replace(/\d+$/, (milliseconds) => milliseconds.padStart(3, "0")) }
+    ? { ...row, x: String(row.x).replace(/\d+$/, (milliseconds) => `${milliseconds.padStart(3, "0")} ${OFFSET}`) }
     : row;
 
 export class ReleasedViewer implements CompatibleViewer {
@@ -163,7 +167,7 @@ export class ReleasedViewer implements CompatibleViewer {
 
   async exportedSheets(file: string): Promise<Record<string, unknown[]>> {
     const sheets = await downloadedSheets(this.page, this.control("Export as xlsx"), file);
-    return Object.fromEntries(Object.entries(sheets).map(([name, rows]) => [name, rows.map(withThreeDigits)]));
+    return Object.fromEntries(Object.entries(sheets).map(([name, rows]) => [name, rows.map(withCurrentTimeFormat)]));
   }
 
   newAlerts(): Promise<string[]> {

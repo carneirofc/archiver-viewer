@@ -33,12 +33,19 @@ interface SheetRow {
 
 const digits = (value: number, count = 2): string => String(value).padStart(count, "0");
 
+/** The offset of the zone from UTC at that time. Without it, an hour that the clocks repeat is written twice. */
+const formatOffset = (date: Date): string => {
+  const minutes = -Math.round(date.getTimezoneOffset());
+  const size = Math.abs(minutes);
+  return `${minutes < 0 ? "-" : "+"}${digits(Math.floor(size / 60))}:${digits(size % 60)}`;
+};
+
 /** Written by hand, because the format of a language depends on what the browser knows about it. */
 const formatTime = (time: number): string => {
   const date = new Date(time);
   const day = `${digits(date.getDate())}/${digits(date.getMonth() + 1)}/${date.getFullYear()}`;
   const clock = [date.getHours(), date.getMinutes(), date.getSeconds()].map((part) => digits(part)).join(":");
-  return `${day}, ${clock}.${digits(date.getMilliseconds(), 3)}`;
+  return `${day}, ${clock}.${digits(date.getMilliseconds(), 3)} ${formatOffset(date)}`;
 };
 
 const knownCode = (code: number): number | undefined => (code === MISSING_CODE ? undefined : code);

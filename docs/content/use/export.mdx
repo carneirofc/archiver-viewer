@@ -7,9 +7,19 @@ description: Save the data on the chart as an Excel file.
 
 The file contains the data on the chart, hidden PVs included. A PV with **Optimize?** on exports averages, and one with **Diff?** on exports differences. A PV that is not updated is exported up to its last update, and an alert names it. One that never loaded is left out.
 
-Times are written as `04/03/2025, 14:00:00.000`, with the day before the month, whatever the language of the browser is. They are texts in the time zone of the computer that saved the file.
+## Times
 
-They end in milliseconds, always with three digits: `.005` is 5 milliseconds after the second. Files saved with 1.5.2 or older have no leading zeros, so there `.5` means 5 milliseconds and not 500.
+Every time is a text such as `04/03/2025, 14:00:00.000 -03:00`, whatever the language of the browser is:
+
+- The day comes before the month.
+- The time is in the time zone of the computer that saved the file. The end is the offset of that zone from UTC at that time, `+00:00` for UTC itself. In the hour that comes twice when the clocks go back, only the offset tells the two apart.
+- The milliseconds always have three digits: `.005` is 5 milliseconds after the second. Files saved with 1.5.2 or older have no leading zeros, so there `.5` means 5 milliseconds and not 500.
+
+### Scripts that read these files
+
+**Scripts for files of version 1.5.2 or older may have to be changed.** Those files have no offset. A script that expects the text to end after the milliseconds can remove the last 7 characters, which are a space and the offset. It is better to use the offset, because it gives the exact time.
+
+In Python, for example, `datetime.strptime(x, "%d/%m/%Y, %H:%M:%S.%f %z")` reads a time with its offset.
 
 ## Long texts
 
