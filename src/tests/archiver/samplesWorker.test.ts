@@ -50,7 +50,7 @@ test("a reply without a series has nothing to hand over", async () => {
 test("a failed request is reported with its kind", async () => {
   answerWith(() => Promise.resolve(new Response("", { status: 500 })));
   scope.receive(request(2));
-  await vi.waitFor(() => expect(scope.replies).toEqual([{ kind: "failed", job: 2, failure: "status" }]));
+  await vi.waitFor(() => expect(scope.replies).toEqual([{ kind: "failed", job: 2, failure: "status", status: 500 }]));
 });
 
 test("a cancelled job stops its request", async () => {

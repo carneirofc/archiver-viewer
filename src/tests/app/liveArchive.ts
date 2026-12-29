@@ -175,8 +175,10 @@ class InPageWorker implements SampleWorker {
     this.jobs.set(job, controller);
     loadSamples(url, controller.signal, this.archive.request).then(
       (samples) => this.reply({ kind: "loaded", job, samples }),
-      (error: unknown) =>
-        this.reply({ kind: "failed", job, failure: error instanceof ArchiverError ? error.failure : "worker" })
+      (error: unknown) => {
+        const { failure, status } = error instanceof ArchiverError ? error : { failure: "worker" as const };
+        this.reply({ kind: "failed", job, failure, status });
+      }
     );
   }
 

@@ -228,7 +228,8 @@ describe("samples", () => {
     ["refused", { body: "Bad Request" }],
     ["refused", { body: "<h1>HTTP Status 400 – Bad Request</h1>" }],
     ["refused", { body: '{"status": "Bad Request"}' }],
-    ["malformed", { body: "<html>" }],
+    ["page", { body: "\n<html>Please log in</html>" }],
+    ["malformed", { body: "Please log in" }],
   ])("a failure is of the kind %s", async (failure, answer) => {
     await expect(archiverWith(fakeFetch({ [url]: answer })).samples(request, open)).rejects.toMatchObject({
       failure,

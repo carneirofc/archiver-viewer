@@ -64,7 +64,7 @@ export function createArchiver(location: ArchiverLocation, loadSamples: LoadSamp
       const reply = await withDeadline(signal, SEARCH_TIMEOUT, async (limited) => {
         const response = await request(url, { signal: limited });
         if (response.status !== 200) {
-          throw new ArchiverError("status", url);
+          throw new ArchiverError("status", url, response.status);
         }
         return parsedOrNull(await response.text());
       });

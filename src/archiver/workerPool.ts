@@ -44,7 +44,7 @@ export function createWorkerPool(
     if (reply.kind === "loaded") {
       job?.resolve(reply.samples);
     } else {
-      job?.reject(new ArchiverError(reply.failure, job.url));
+      job?.reject(new ArchiverError(reply.failure, job.url, reply.status));
     }
   };
 

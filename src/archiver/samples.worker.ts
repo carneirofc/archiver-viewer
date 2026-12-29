@@ -23,7 +23,8 @@ async function load(job: number, url: string): Promise<void> {
     const samples = await loadSamples(url, controller.signal, fetch);
     reply({ kind: "loaded", job, samples }, buffersOf(samples));
   } catch (error) {
-    reply({ kind: "failed", job, failure: error instanceof ArchiverError ? error.failure : "worker" });
+    const { failure, status } = error instanceof ArchiverError ? error : { failure: "worker" as const };
+    reply({ kind: "failed", job, failure, status });
   } finally {
     running.delete(job);
   }

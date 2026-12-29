@@ -45,12 +45,16 @@ test.each<readonly [browser: string, read: () => string]>([
 });
 
 test.each<readonly [reply: string, answer: () => Response, failure: string]>([
-  ["that is cut off", cutReply, "network"],
+  ["that is cut off", cutReply, "interrupted"],
   ["without a text", () => new Response(""), "malformed"],
   ["without a body", () => new Response(null), "malformed"],
   ["with half a text", () => new Response(REPLY.slice(0, 20)), "malformed"],
 ])("a reply %s is not called too large", async (_reply, answer, failure) => {
   await expect(load(answer())).rejects.toMatchObject({ failure });
+});
+
+test("an error of the server has its status", async () => {
+  await expect(load(new Response("", { status: 502 }))).rejects.toMatchObject({ failure: "status", status: 502 });
 });
 
 test("the error of a reply that is too large says what to do", () => {

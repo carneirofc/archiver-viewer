@@ -12,7 +12,7 @@ import {
   type VariableMetadata,
 } from "../domain/variable";
 import { changeVariable, removeVariable, renameVariable, type View } from "../domain/view";
-import { describeError, type Notify } from "./activity";
+import { describeError, explainError, type Notify } from "./activity";
 import type { Clock } from "./clock";
 import type { PatientArchiver } from "./requestQueue";
 import { type Attempt, createRunningLoads } from "./runningLoads";
@@ -167,7 +167,8 @@ export function createSeriesLoader(
   ): void => {
     if (isFirstLoad) {
       setSeries(name, { status: "failed", held: null });
-      notify("error", FIRST_LOAD_TITLE, `Failed to retrieve data for ${name} ${describeWindow(window)}`);
+      const failure = `Failed to retrieve data for ${name} ${describeWindow(window)}`;
+      notify("error", FIRST_LOAD_TITLE, `${failure}. ${explainError(error)}`);
       return;
     }
     const isKnown = cause === "follow" && currentSeries(name).updates === "failed";

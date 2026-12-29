@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import type { SampleRequest } from "../../archiver/addresses";
 import { ArchiverError } from "../../archiver/errors";
 import { seriesOf, viewOf } from "../../app/state";
+import { NoAnswerError } from "../../app/requestQueue";
 import { createViewer, type Viewer } from "../../app/viewer";
 import type { Samples } from "../../core/samples";
 import { samplesOf } from "../core/columns";
@@ -123,6 +124,50 @@ describe("failures", () => {
     app.archiver.answerSamples = everyMinute;
     await app.viewer.retry("A");
     expect(seriesOf(app.state(), "A").status).toBe("plotted");
+  });
+
+  test.each<[string, Error | null, string]>([
+    ["an error of the server", new ArchiverError("status", "/data", 502), "The server answered with HTTP status 502"],
+    [
+      "a name that the archiver may not know",
+      new ArchiverError("status", "/data", 404),
+      "The server answered with HTTP status 404. The archiver may not know this PV",
+    ],
+    [
+      "no connection",
+      new ArchiverError("network", "/data"),
+      "The archiver could not be reached. Check the network, and whether a login has expired",
+    ],
+    ["a reply cut off", new ArchiverError("interrupted", "/data"), "The reply of the archiver was cut off"],
+    [
+      "a login page",
+      new ArchiverError("page", "/data"),
+      "The server sent a web page, such as a login, instead of samples. If it needs a login, reload the page",
+    ],
+    [
+      "a reply that makes no sense",
+      new ArchiverError("malformed", "/data"),
+      "The reply of the archiver is incomplete or cannot be read",
+    ],
+    ["a refusal", new ArchiverError("refused", "/data"), "The archiver refused the request"],
+    [
+      "a reply that is too large",
+      new ArchiverError("tooLarge", "/data"),
+      'The reply of the archiver is too large for this browser. Turn on "Optimize?" or choose a shorter period',
+    ],
+    ["a missing file", new ArchiverError("missingFile", "/data"), "A part of the viewer could not be loaded"],
+    ["a crash", new ArchiverError("worker", "/data"), "A part of the viewer stopped. Press Retry"],
+    ["no answer in time", new NoAnswerError(120_000), "The archiver did not answer in 120 seconds"],
+    ["no samples", null, "The archiver has no samples of A"],
+  ])("the alert of a first load says why: %s", async (_description, error, reason) => {
+    const app = await open(`?pv=A&${TEN_MINUTES}`, (archiver) => {
+      archiver.answerSamples = () => (error === null ? null : Promise.reject(error));
+    });
+    expect(app.alerts()).toHaveLength(1);
+    const [, window, said] =
+      /^Append PV: Fetch data: Failed to retrieve data for A (\[.*?\])\. (.*)$/.exec(app.alerts()[0]) ?? [];
+    expect(window).toContain("2024");
+    expect(said).toBe(reason);
   });
 
   test("missing metadata still asks for samples and then fails", async () => {

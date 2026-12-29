@@ -167,6 +167,7 @@ test("an unknown variable is reported while the others are shown", async ({ view
   await viewer.open(linkTo(period, UNKNOWN, CURRENT));
 
   await expect(viewer.latestAlert).toContainText(`Failed to retrieve data for ${UNKNOWN}`);
+  await expect(viewer.latestAlert).toContainText("HTTP status 404. The archiver may not know this PV");
   await expect(viewer.channel(UNKNOWN)).toContainText("Not loaded");
   await expectSamplesOf(viewer, archiver, CURRENT, period);
 });
