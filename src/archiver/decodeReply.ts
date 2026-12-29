@@ -9,6 +9,10 @@ import {
 } from "../core/samples";
 
 const LATEST_TIME = 8.64e15;
+const HEAD_START = '{ "meta": { "name": "';
+const HEAD_END = '" },\n"data": [';
+const LATEST_HEAD_START = 10;
+const BETWEEN_HEAD_VALUES = /" , "(\w+)": "/;
 const BARE_WORDS = /-?Infinity|NaN/g;
 
 export class MalformedReply extends Error {}
@@ -44,12 +48,49 @@ export function quoteBareWords(text: string): string {
   return pieces.join("");
 }
 
+function isJson(text: string): boolean {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The archiver writes the values of the head, such as the unit "Hg, without escaping them. Only a head in exactly its
+ * form is written again. Everything after it is left alone, so a reply that was cut is still not valid.
+ */
+export function repairHead(text: string): string {
+  const start = text.slice(0, LATEST_HEAD_START + HEAD_START.length).indexOf(HEAD_START);
+  const end = start === -1 ? -1 : text.indexOf(HEAD_END, start);
+  if (end === -1 || isJson(`${text.slice(start, end)}" }}`)) {
+    return text;
+  }
+  const [name, ...rest] = text.slice(start + HEAD_START.length, end).split(BETWEEN_HEAD_VALUES);
+  const values: [string, string][] = [["name", name]];
+  for (let index = 0; index < rest.length; index += 2) {
+    values.push([rest[index], rest[index + 1]]);
+  }
+  const head = JSON.stringify(Object.fromEntries(values));
+  return `${text.slice(0, start)}{ "meta": ${head}${text.slice(end + HEAD_END.indexOf(","))}`;
+}
+
+function parseWithBareWords(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return JSON.parse(quoteBareWords(text));
+  }
+}
+
 function parseReply(text: string): unknown {
   try {
     return JSON.parse(text);
   } catch {
     try {
-      return JSON.parse(quoteBareWords(text));
+      const repaired = repairHead(text);
+      return repaired === text ? JSON.parse(quoteBareWords(text)) : parseWithBareWords(repaired);
     } catch {
       throw new MalformedReply("The reply is not in the format of the archiver");
     }

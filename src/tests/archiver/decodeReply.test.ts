@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { decodeReply, MalformedReply, quoteBareWords } from "../../archiver/decodeReply";
+import { decodeReply, MalformedReply, quoteBareWords, repairHead } from "../../archiver/decodeReply";
 import { sampleAt } from "../../core/samples";
 
 const reply = (...entries: string[]): string =>
@@ -162,5 +162,45 @@ describe("what the archiver says about its connection", () => {
     const silent = (from: number, value: number) => [0, 10, 20].map((secs) => entry(from + secs, `[${value},0,1,1,1]`));
     const marks = lossesOf(...silent(0, 1), ...silent(30, 2), marked(60, "[3,0,3,3,1]", change));
     expect(marks).toEqual([[6, { from: null, isRecorded: false }]]);
+  });
+});
+
+describe("a head that the archiver wrote without escaping its values", () => {
+  const replyWith = (unit: string, ...entries: string[]): string =>
+    `[ \n{ "meta": { "name": "FAKE:Audit:Inch" , "EGU": "${unit}" , "PREC": "1" },\n"data": [ \n${entries.join(",\n")}\n] }\n ]\n`;
+
+  test.each(['"Hg', 'in"', '"', '6" pipe', 'a", b', "a\\c", "tab\there", '"" } ]'])(
+    "the unit %s is read as it is",
+    (unit) => {
+      const samples = decodeReply(replyWith(unit, entry(1, "29.9"), entry(2, "30")));
+      expect(samples?.description).toMatchObject({ unit, precision: 1 });
+      expect([...(samples?.values ?? [])]).toEqual([29.9, 30]);
+    }
+  );
+
+  test("the samples can have bare words and texts with quotes as well", () => {
+    const text = replyWith('"Hg', entry(1, "NaN"), entry(2, '"say \\"NaN\\""'), entry(3, "-Infinity"));
+    expect(valuesOf(text).map(([, value]) => value)).toEqual(["NaN", 'say "NaN"', "-Infinity"]);
+  });
+
+  test("a valid head is not written again", () => {
+    const text = replyWith("a\\\\b \\u00b0", entry(1, "NaN"));
+    expect(repairHead(text)).toBe(text);
+    expect(decodeReply(text)?.description?.unit).toBe("a\\b \u00b0");
+  });
+
+  test("a reply that was cut is not taken for a complete one, wherever it ends", () => {
+    const text = replyWith('"Hg', entry(1, "29.9"), entry(2, "30")).trimEnd();
+    for (let length = 1; length < text.length; length++) {
+      expect(() => decodeReply(text.slice(0, length)), text.slice(0, length)).toThrow(MalformedReply);
+    }
+  });
+
+  test.each([
+    ["another form of the head", '[{"meta":{"name":"A","EGU":""Hg"},"data":[]}]'],
+    ["a broken sample", replyWith("mA", '{ "secs": 1, "val": "a"b" }')],
+    ["text before the reply", `<html>${replyWith('"Hg', entry(1, "5"))}`],
+  ])("%s is not repaired", (_description, text) => {
+    expect(() => decodeReply(text)).toThrow(MalformedReply);
   });
 });

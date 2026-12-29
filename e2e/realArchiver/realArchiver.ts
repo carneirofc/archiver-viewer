@@ -24,6 +24,9 @@ export type Metadata = Record<string, string | undefined>;
 
 export const timeOf = ({ secs, nanos }: ArchivedSample): Date => new Date(secs * 1000 + Math.trunc(nanos / 1e6));
 
+/** The archiver does not escape the unit in the head of a reply. */
+const withoutHead = (text: string): string => text.replace(/"meta": \{.*\},$/m, '"meta": {},');
+
 const withQuotedWords = (text: string): string =>
   text.replace(VALUES, (value) => value.replace(BARE_WORDS, (word) => `"${word}"`));
 
@@ -62,7 +65,7 @@ export class RealArchiver {
 
   async samples(pv: string, { start, end }: Period): Promise<ArchivedSample[]> {
     const text = await this.textOf("data/getData.json", { pv, from: start.toJSON(), to: end.toJSON() });
-    const [series] = JSON.parse(withQuotedWords(text)) as { data: ArchivedSample[] }[];
+    const [series] = JSON.parse(withQuotedWords(withoutHead(text))) as { data: ArchivedSample[] }[];
     return series === undefined ? [] : series.data;
   }
 
