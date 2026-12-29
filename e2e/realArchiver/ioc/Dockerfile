@@ -6,5 +6,5 @@ RUN micromamba create --yes --name ioc --file /tmp/packages.txt \
 
 COPY fake.db /fake.db
 
-# -S runs the IOC without a shell, which would end at once without a terminal.
-ENTRYPOINT ["/opt/conda/envs/ioc/epics/bin/linux-x86_64/softIoc", "-S", "-d", "/fake.db"]
+# softIocPVA also answers over pvAccess. -S runs the IOC without a shell, which would end at once without a terminal.
+ENTRYPOINT ["/opt/conda/envs/ioc/epics/bin/linux-x86_64/softIocPVA", "-S", "-d", "/fake.db"]

@@ -41,7 +41,7 @@ Changes since 1.5.2.
 - Two things are slower: the Excel file of 100,000 samples takes 1.3 s instead of 1.1 s, although the page no longer freezes meanwhile, and with one PV of 800 samples some actions take 2 to 18 ms longer.
 - The start and the end of the window are two date fields instead of one.
 - A longer window turns on **Optimize?** only for PVs that expect more than 800 samples.
-- Search lists the names first and their details afterwards. Paused PVs and waveforms are listed, but cannot be selected. The results are numbered. The rate in Hz follows the sampling method, and is empty when the archiver gives no period.
+- Search lists the names first and their details afterwards. Waveforms are listed, but cannot be selected. A paused PV says so and can be selected, because the archiver still has its samples. The results are numbered. The rate in Hz follows the sampling method, and is empty when the archiver gives no period.
 - View Data colours the row of a sample by its severity in tones that stay readable in both themes, and names the severity.
 - View Data shows every decimal instead of four significant digits.
 - The button that closes View Data says **Close** instead of **Fechar**.
@@ -100,11 +100,14 @@ Changes since 1.5.2.
 - The **NELM** column in the Excel file has the number of elements of a PV. It was always empty.
 - The search and the Excel file show the host name of a PV. It was always empty. The archiver knows none for PVs that hold an enum or a text.
 - A reply that is not from the archiver, such as a login page, is no longer taken for the details of a PV: the second appliance is asked instead. A search that gets one says that the reply is malformed, instead of showing an error of the JSON parser.
-- A link with a paused PV shows its archived samples. The archiver sends no details of a paused PV, which the viewer took for a failure. Its unit is therefore not known, and the cells of the Excel file for what is not known stay empty.
+- A link with a paused PV shows its archived samples. The archiver sends no details of a paused PV, which the viewer took for a failure. Its unit and precision are taken from the reply with its samples, and the cells of the Excel file for what is not known stay empty. Once the PV goes on, the next change of the period gets its details.
 - The **NELM** column in the Excel file is also filled with archivers up to version 2.1, which call the number of elements NELM.
 - A PV that has not connected since the archiver started has its unit and its precision. It had an axis of its own, without a unit.
 - A PV that holds a structure (`DBR_V4_GENERIC_BYTES`) shows an alert that it cannot be drawn. **View Data** and the Excel file have its values, as JSON.
 - With **Optimize?**, **View Data** and the Excel file have the newest average again. The archiver gives an average the time of the middle of its bin. When that was after the end of the window, the average was left out, and the value before it was repeated.
+- With **Optimize?**, the chart and the table of PVs also show the newest average. The chart draws it at the end of the window, and the table gives its time as "until" that end. A window that ends in the future shows the average of now.
+- One text with more than 32,767 characters, such as a large structure, no longer stops the whole export. Excel cannot hold it in one cell, so it is cut, the cell says so, and an alert names the PV.
+- `pnpm run e2e:real` no longer fails by chance when the archiver has a sample in the first millisecond of the tested period.
 - A login page or another page that a server sends instead of `custom/config.json` counts as a file that cannot be read, so no archiver is asked. Before, the viewer took the file for missing, and PV names and searches went to the archiver of its original site. The page of the viewer itself, which many servers send for a missing file, still counts as missing.
 - A page that stays open while a new version is installed says that it is probably older and must be reloaded, when it can no longer load samples or export. Before, PVs were "Not loaded" and the export failed without a reason. When the server of the page does not answer, the alert says that instead.
 - A reply that is too large for the browser, about 6.4 million raw samples in Chrome, is reported as such when a PV is updated or gets a longer period. The alert advises **Optimize?** or a shorter period. Before, it called the reply malformed.

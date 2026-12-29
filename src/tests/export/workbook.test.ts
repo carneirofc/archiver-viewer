@@ -23,7 +23,7 @@ const text = (time: number): string => {
   return `${date.toLocaleString("br-BR")}.${date.toISOString().slice(-4, -1)}`;
 };
 
-const open = (...variables: ExportedVariable[]) => read(buildWorkbook(variables, window), { type: "array" });
+const open = (...variables: ExportedVariable[]) => read(buildWorkbook(variables, window).workbook, { type: "array" });
 const table = (book: ReturnType<typeof open>, sheet: string) =>
   utils.sheet_to_json<unknown[]>(book.Sheets[sheet], { header: 1 });
 
@@ -91,6 +91,50 @@ test("a difference is exported as it is drawn", () => {
       .slice(1)
       .map((row) => row[1])
   ).toEqual([2, 4]);
+});
+
+describe("a text that is longer than a cell", () => {
+  const LONGEST = 32_767;
+  const build = (...variables: ExportedVariable[]) => {
+    const { workbook, cut } = buildWorkbook(variables, window);
+    return { book: read(workbook, { type: "array" }), cut };
+  };
+
+  test("is cut and marked, and its variable is named once", () => {
+    const long = "x".repeat(LONGEST + 1);
+    const { book, cut } = build(
+      exported("A", [
+        [START, long],
+        [START + 1, long],
+      ]),
+      exported("B", [[START, "x".repeat(LONGEST)]])
+    );
+    const cells = table(book, "A").map((row) => row[1]);
+    expect(cells[1]).toHaveLength(LONGEST);
+    expect(cells[1]).toMatch(/^x+ \[cut, the text has 32,768 characters\]$/);
+    expect(cells[2]).toBe(cells[1]);
+    expect(table(book, "B")[1][1]).toBe("x".repeat(LONGEST));
+    expect(cut).toEqual(["A"]);
+  });
+
+  test("is not cut in the middle of a character", () => {
+    const [even, odd] = ["", "x"].map((start) => {
+      const { book } = build(exported("A", [[START, start + "😀".repeat(LONGEST)]]));
+      return String(table(book, "A")[1][1]).split(" [cut")[0];
+    });
+    expect(even).toMatch(/^(😀)+$/u);
+    expect(odd).toMatch(/^x(😀)+$/u);
+  });
+
+  test("is also cut among the details of the variable", () => {
+    const variable = exported("A", []);
+    const { book, cut } = build({
+      ...variable,
+      metadata: { ...variable.metadata, EGU: "m".repeat(LONGEST + 5) },
+    });
+    expect(table(book, "Sheet Info")[1][6]).toHaveLength(LONGEST);
+    expect(cut).toEqual(["A"]);
+  });
 });
 
 describe("sheets", () => {
@@ -186,9 +230,9 @@ describe("the worker", () => {
   test("its workbook is returned and it is stopped", async () => {
     const workbook = new ArrayBuffer(3);
     const worker = fakeWorker(({ onmessage }) =>
-      onmessage?.(new MessageEvent("message", { data: { kind: "built", workbook } }))
+      onmessage?.(new MessageEvent("message", { data: { kind: "built", workbook, cut: ["A"] } }))
     );
-    expect(await createExporter(() => worker, explainMissingFile)(request)).toBe(workbook);
+    expect(await createExporter(() => worker, explainMissingFile)(request)).toMatchObject({ workbook, cut: ["A"] });
     expect(worker.isTerminated).toBe(true);
   });
 
@@ -227,7 +271,10 @@ test("a variable with more samples than a sheet can hold is named", () => {
 });
 
 test("the file is compressed, because a large one cannot be put together otherwise", () => {
-  const methodOfFirstEntry = new DataView(buildWorkbook([exported("A", [[START, 7]])], window)).getUint16(8, true);
+  const methodOfFirstEntry = new DataView(buildWorkbook([exported("A", [[START, 7]])], window).workbook).getUint16(
+    8,
+    true
+  );
   expect(methodOfFirstEntry).toBe(8);
 });
 

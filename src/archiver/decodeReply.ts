@@ -1,4 +1,11 @@
-import { makeSamples, MISSING_CODE, type SampleColumns, type Samples, type SpecialValue } from "../core/samples";
+import {
+  makeSamples,
+  MISSING_CODE,
+  type SampleColumns,
+  type SampleDescription,
+  type Samples,
+  type SpecialValue,
+} from "../core/samples";
 
 const LATEST_TIME = 8.64e15;
 const BARE_WORDS = /-?Infinity|NaN/g;
@@ -102,6 +109,11 @@ function toColumns(entries: readonly unknown[]): SampleColumns {
   };
 }
 
+function descriptionOf(meta: unknown): SampleDescription {
+  const { EGU, PREC } = isRecord(meta) ? meta : {};
+  return { unit: typeof EGU === "string" ? EGU : undefined, precision: numberOf(PREC) };
+}
+
 const isOrdered = (times: Float64Array): boolean =>
   times.every((time, index) => index === 0 || times[index - 1] <= time);
 
@@ -139,5 +151,5 @@ export function decodeReply(text: string): Samples | null {
   if (!isRecord(series) || !Array.isArray(series.data)) {
     throw new MalformedReply("The reply has a series without samples");
   }
-  return makeSamples(inOrder(toColumns(series.data)));
+  return { ...makeSamples(inOrder(toColumns(series.data))), description: descriptionOf(series.meta) };
 }

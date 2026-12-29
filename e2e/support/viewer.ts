@@ -1,6 +1,6 @@
 import { join } from "path";
 import { expect, type Locator, type Page } from "@playwright/test";
-import type { CanvasDrawing } from "./canvasRecorder";
+import type { CanvasDrawing, DrawnText } from "./canvasRecorder";
 import {
   type CompatibleViewer,
   downloadedSheets,
@@ -239,8 +239,12 @@ export class Viewer implements CompatibleViewer {
       .toEqual(expect.objectContaining(expected));
   }
 
+  async axisDrawing(): Promise<DrawnText[]> {
+    return (await this.drawingOf("axes-layer")).texts;
+  }
+
   async axisTexts(): Promise<string[]> {
-    return (await this.drawingOf("axes-layer")).texts.map(({ text }) => text);
+    return (await this.axisDrawing()).map(({ text }) => text);
   }
 
   async timeLabels(): Promise<string[]> {

@@ -106,10 +106,11 @@ describe("explanations", () => {
 });
 
 describe("searching", () => {
-  const NAMES = ["FAKE:A", "FAKE:PAUSED", "FAKE:B"];
+  const NAMES = ["FAKE:A", "FAKE:PAUSED", "FAKE:WAVEFORM", "FAKE:B"];
   const withNames = (archiver: FakeArchiver) => {
     archiver.searchNames = () => Promise.resolve(NAMES);
-    archiver.answerMetadata = (name) => metadataOf(name, { paused: name === "FAKE:PAUSED" });
+    archiver.answerMetadata = (name) =>
+      metadataOf(name, { paused: name === "FAKE:PAUSED", scalar: name !== "FAKE:WAVEFORM" });
   };
 
   test("the whole search works from the keyboard", async () => {
@@ -118,10 +119,14 @@ describe("searching", () => {
     await user.keyboard("FAKE*{Enter}");
     const results = within(await screen.findByRole("dialog", { name: "Search results" }));
     await waitFor(() => expect(results.getByText("Paused")).toBeVisible());
-    await user.keyboard("{ArrowDown} {ArrowDown}");
-    await waitFor(() => expect(results.getByRole("checkbox", { name: "Select FAKE:B" })).toHaveFocus());
-    await user.keyboard(" {Enter}");
-    expect(view().variables.map(({ name }) => name)).toEqual(["FAKE:A", "FAKE:B"]);
+    await user.keyboard("{ArrowDown}");
+    for (const name of ["FAKE:PAUSED", "FAKE:B"]) {
+      await user.keyboard("{ArrowDown}");
+      await waitFor(() => expect(results.getByRole("checkbox", { name: `Select ${name}` })).toHaveFocus());
+      await user.keyboard(" ");
+    }
+    await user.keyboard("{Enter}");
+    expect(view().variables.map(({ name }) => name)).toEqual(["FAKE:PAUSED", "FAKE:B"]);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(plot()).toHaveFocus();
   });
@@ -183,7 +188,7 @@ describe("searching", () => {
   test("Escape closes the list and plots nothing", async () => {
     const { user, view } = await open("", withNames);
     await user.type(screen.getByPlaceholderText("Search ..."), "FAKE*{Enter}");
-    await screen.findByText("3 names, 0 selected");
+    await screen.findByText("4 names, 0 selected");
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(view().variables).toEqual([]);

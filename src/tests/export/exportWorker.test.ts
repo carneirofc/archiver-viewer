@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { read } from "xlsx";
 import type { ExportReply, ExportRequest } from "../../export/protocol";
 import { metadataOf } from "../archiver/metadata";
+import { makeSamples } from "../../core/samples";
 import { samplesOf } from "../core/columns";
 
 const LONGEST_CELL = 32_767;
@@ -37,7 +38,17 @@ test("the workbook is sent back", () => {
   expect(names).toEqual(["FAKE_A", "Sheet Info"]);
 });
 
-test("a workbook that cannot be built is reported", () => {
+test("a text that is too long for a cell does not stop the export", () => {
   send(requestOf("FAKE:A", "A".repeat(LONGEST_CELL + 1)));
-  expect(replies).toEqual([{ kind: "failed", message: expect.stringContaining("Text length") as string }]);
+  expect(replies).toEqual([expect.objectContaining({ kind: "built", cut: ["FAKE:A"] })]);
+});
+
+test("a workbook that cannot be built is reported", () => {
+  const { variables, ...rest } = requestOf("FAKE:A");
+  const count = 1_048_576;
+  const columns = { severities: new Int32Array(count), statuses: new Int32Array(count), specials: new Map() };
+  const times = Float64Array.from({ length: count }, (_, index) => index / count);
+  const samples = makeSamples({ times, values: times, ...columns });
+  send({ ...rest, variables: variables.map((variable) => ({ ...variable, samples })) });
+  expect(replies).toEqual([{ kind: "failed", message: expect.stringContaining("Choose a shorter period") as string }]);
 });

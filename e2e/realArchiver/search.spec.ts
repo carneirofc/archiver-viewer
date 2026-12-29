@@ -1,6 +1,6 @@
 import type { Locator } from "@playwright/test";
 import type { Viewer } from "../support/viewer";
-import { COIL, CURRENT, WAVEFORM } from "./archivedVariables";
+import { COIL, CURRENT, SET_POINT, WAVEFORM } from "./archivedVariables";
 import type { Metadata } from "./realArchiver";
 import { expect, linkTo, test } from "./test";
 
@@ -67,4 +67,21 @@ test("the results of a search are plotted", async ({ viewer, period }) => {
 
   await expect(viewer.channels).toHaveCount(2);
   await expect.poll(() => viewer.plottedColors()).toHaveLength(2);
+});
+
+test("a paused variable is listed as such and plotted", async ({ viewer, archiver, period }) => {
+  await archiver.whilePaused(COIL, async () => {
+    await viewer.open(linkTo(period));
+    await viewer.searchFor("FAKE:Toy-Magnet:*");
+    await expect(cellsOf(viewer, COIL).last()).toHaveText("Paused or without details");
+
+    await viewer.press("Select All");
+    await expect(viewer.results.getByRole("status")).toHaveText("2 names, 2 selected");
+    await viewer.press("Ok");
+    await viewer.settled();
+
+    await viewer.expectEntries([{ name: COIL }, { name: SET_POINT }]);
+    await expect(viewer.latestAlert).toHaveText("No alerts");
+    await expect.poll(() => viewer.plottedColors()).toHaveLength(1);
+  });
 });

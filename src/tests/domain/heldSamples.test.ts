@@ -69,10 +69,74 @@ describe("the end of the listed samples", () => {
     expect(endOfRows(held, reply.window)).toBe(10 * MINUTE);
   });
 
+  test("is the average of now when the window goes on into the future", () => {
+    const reply = { window: { start: 0, end: 60 * MINUTE }, source: averages, samples: tenAverages(3, 9, 15, 21) };
+    const held = replaceHeld(null, { ...reply, requestedAt: 13 * MINUTE });
+    expect(endOfRows(held, reply.window)).toBe(15 * MINUTE);
+  });
+
   test("is the end of the window or of the answers for raw samples", () => {
     const held = hold(tenAverages(9, 9.9, 10.1), 0, 12 * MINUTE);
     expect(endOfRows(held, window)).toBe(window.end);
     expect(endOfRows(held, { start: 0, end: 20 * MINUTE })).toBe(12 * MINUTE);
+  });
+});
+
+describe("the newest average", () => {
+  const SECOND = 1000;
+  const averages = { optimized: true, bins: 10 };
+  const drawn = (samples: Samples, end: number, { start = end - 60 * SECOND, requestedAt = LONG_AFTER } = {}) => {
+    const held = replaceHeld(null, { window: { start, end }, source: averages, samples, requestedAt });
+    return held.drawn === null ? null : [...held.drawn.times];
+  };
+  const seconds = (...times: number[]) => at(...times.map((time) => time * SECOND));
+
+  test("is drawn at the end when its middle is later, and the samples keep their times", () => {
+    const samples = seconds(111, 117, 123);
+    expect(drawn(samples, 122 * SECOND)).toEqual([111_000, 117_000, 122_000]);
+    expect([...samples.times]).toEqual([111_000, 117_000, 123_000]);
+  });
+
+  test("moves on with the end until its middle, and stays there", () => {
+    const ends = [120, 121.5, 122.9].map((end) => drawn(seconds(117, 123), end * SECOND)?.at(-1));
+    expect(ends).toEqual([120_000, 121_500, 122_900]);
+    expect(drawn(seconds(117, 123), 123 * SECOND)).toBeNull();
+  });
+
+  test("is drawn at the time of the request when the window goes on, without the ones that follow", () => {
+    const window = { start: 60 * SECOND, requestedAt: 121 * SECOND };
+    expect(drawn(seconds(111, 117, 123, 129), 120 * SECOND + window.start / 60, window)).toEqual([
+      111_000, 117_000, 121_000,
+    ]);
+  });
+
+  test("is not drawn before its time has begun", () => {
+    expect(drawn(seconds(117, 123), 119.9 * SECOND)).toBeNull();
+  });
+
+  test("can have a width of an odd number of seconds, or of one", () => {
+    expect(drawn(seconds(115.5, 118.5), 118 * SECOND, { start: 88 * SECOND })).toEqual([115_500, 118_000]);
+    expect(drawn(seconds(117.5, 118.5), 118.2 * SECOND, { start: 114 * SECOND })).toEqual([117_500, 118_200]);
+  });
+
+  test.each([
+    ["not in the middle of a bin", seconds(117, 122.4)],
+    ["not one bin after the one before it", seconds(118.2, 123)],
+  ])("is not mistaken for a raw sample %s", (_description, samples) => {
+    expect(drawn(samples, 122 * SECOND)).toBeNull();
+  });
+
+  test("does not exist among raw samples", () => {
+    expect(hold(seconds(117, 123), 62 * SECOND, 122 * SECOND).drawn).toBeNull();
+  });
+
+  test("stays drawn at the end when distant samples are forgotten", () => {
+    const window = { start: 62 * SECOND, end: 122 * SECOND };
+    const samples = seconds(...Array.from({ length: 12 }, (_, index) => 57 + index * 6));
+    const held = replaceHeld(null, { window, source: averages, samples, requestedAt: LONG_AFTER });
+    const kept = withoutDistantSamples(held, { start: 110 * SECOND, end: 122 * SECOND }, "follow", 1);
+    expect(kept.samples.length).toBeLessThan(held.samples.length);
+    expect([...(kept.drawn?.times ?? [])].slice(-2)).toEqual([117_000, 122_000]);
   });
 });
 
@@ -119,6 +183,19 @@ test("the difference is taken from the closest sample, and unknown without one",
   const held = hold(at(100), 100, 200);
   expect(withDifference(held, 160, at(100, 150))).toMatchObject({ reference: 160, offset: 150 });
   expect(withDifference(held, 160, at())).toMatchObject({ reference: 160, offset: null });
+});
+
+test("the description of the newest reply is kept", () => {
+  const described = (unit: string, ...times: number[]) => ({ ...at(...times), description: { unit, precision: 1 } });
+  const held = hold(described("mA", 100, 150), 100, 200);
+  expect(held.description?.unit).toBe("mA");
+  const plan = { kind: "extend", earlier: { start: 50, end: 100 }, later: { start: 150, end: 300 } } as const;
+  const extendWith = (before: Samples, after: Samples) =>
+    extendHeld(held, plan, { before, after, requestedAt: LONG_AFTER }).description?.unit;
+  expect(extendWith(described("A", 60), described("kA", 250))).toBe("kA");
+  expect(extendWith(at(60), at(250))).toBe("mA");
+  const again = { window: { start: 0, end: 50 }, source: RAW, samples: at(40), requestedAt: LONG_AFTER };
+  expect(replaceHeld(held, again).description?.unit).toBe("mA");
 });
 
 describe("samples far from the window", () => {

@@ -37,7 +37,7 @@ The start takes about five minutes. It ends when every PV has a minute of sample
 
 The archiver listens on `127.0.0.1:23171`. To use another port, set `E2E_ARCHIVER_PORT` for the start and for the tests.
 
-The tests are in `e2e/realArchiver`. They ask the archiver itself what it has, and compare the viewer with the reply instead of with fixed values. To add a PV, add a record with `info(archive, "yes")` to `ioc/fake.db`, then stop and start.
+The tests are in `e2e/realArchiver`. They ask the archiver itself what it has, and compare the viewer with the reply instead of with fixed values. To add a PV, add a record with `info(archive, "yes")` to `ioc/fake.db`, then stop and start. With `info(archive, "pva://NAME")`, the archiver gets the PV of that name over pvAccess instead of Channel Access.
 
 Known bugs are tests that call `test.fail` with the reason. The list shows them with a cross, but counts them as passed. When you fix one, its test fails until you remove that line.
 

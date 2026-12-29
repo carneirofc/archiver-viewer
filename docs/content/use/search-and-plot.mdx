@@ -21,7 +21,9 @@ When more names match, the list says that it has only the first 500. Write more 
   alt="The search results for FAKE:Magnet*. The line above the list says: First 500 names, 0 selected. Write more of the name to see others."
 />
 
-Paused PVs, and PVs that hold more than one value, such as waveforms, are listed but cannot be selected. A link that contains a paused PV shows its archived samples. The archiver sends no details of a paused PV, so it has no unit and an axis of its own.
+PVs that hold more than one value, such as waveforms, are listed but cannot be selected.
+
+A paused PV can be selected and shows its archived samples. The archiver sends no details of it, so its row says "Paused or without details". Its unit and precision come with its samples. Once the PV goes on, the next change of the period gets its other details. For the same reason, a paused waveform can be selected too. The chart then shows the first element of each value.
 
 <Picture
   name="search"

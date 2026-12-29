@@ -6,7 +6,7 @@ import { inkOn } from "../../chart/color";
 import { parseColor, toHex } from "../../core/color";
 import type { EpochMs, TimeWindow } from "../../core/timeWindow";
 import { severityName } from "../../domain/alarms";
-import { formatPreciseStamp } from "../../domain/timestamp";
+import { formatDayStamp, formatPreciseStamp } from "../../domain/timestamp";
 import type { Variable } from "../../domain/variable";
 import { Check } from "../controls/Check";
 import { DataDialog } from "./DataDialog";
@@ -217,8 +217,11 @@ const ChannelRow = memo(function ChannelRow({
   const valueText = useCallback(() => read().text, [read]);
   const unitText = useCallback(() => (read().time === null ? "" : scene.unit), [read, scene]);
   const timeText = useCallback(() => {
-    const { time } = read();
-    return time === null ? "" : formatPreciseStamp(time);
+    const { time, isAverageUntil } = read();
+    if (time === null) {
+      return "";
+    }
+    return isAverageUntil ? `until ${formatDayStamp(time)}` : formatPreciseStamp(time);
   }, [read]);
 
   const chooseColor = useCallback((color: string) => void viewer.change(name, { color }), [viewer, name]);

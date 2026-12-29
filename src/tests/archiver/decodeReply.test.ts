@@ -29,6 +29,16 @@ test("numbers, times and codes are read", () => {
   ]);
 });
 
+test.each([
+  ['{ "name": "A", "EGU": "mA", "PREC": "3" }', { unit: "mA", precision: 3 }],
+  ['{ "name": "A", "PREC": "0" }', { unit: undefined, precision: 0 }],
+  ['{ "name": "A", "EGU": 5, "PREC": "" }', { unit: undefined, precision: NaN }],
+  ["null", { unit: undefined, precision: NaN }],
+])("the unit and the precision are read from the head %s", (meta, description) => {
+  expect(decodeReply(`[{ "meta": ${meta}, "data": [${entry(1, "5")}] }]`)?.description).toEqual(description);
+  expect(decodeReply(`[{ "meta": ${meta}, "data": [] }]`)?.description).toEqual(description);
+});
+
 test("an empty reply has no series", () => {
   expect(decodeReply("[]")).toBeNull();
 });

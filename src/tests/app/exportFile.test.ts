@@ -5,6 +5,8 @@ import { samplesOf } from "../core/columns";
 import { ArchiverError } from "../../archiver/errors";
 import { FakeAddress, FakeArchiver, FakeClock, FakePreferences, NOW } from "./fakes";
 
+const built = (...cut: string[]) => ({ workbook: new ArrayBuffer(2), cut });
+
 async function openViewer() {
   const archiver = new FakeArchiver();
   archiver.answerSamples = ({ name }) => (name === "MISSING" ? null : samplesOf([NOW - 1000, 5]));
@@ -21,7 +23,7 @@ async function openViewer() {
 
 test("every plotted variable is exported as it is drawn, hidden ones too", async () => {
   const { viewer } = await openViewer();
-  const build = vi.fn(() => Promise.resolve(new ArrayBuffer(2)));
+  const build = vi.fn(() => Promise.resolve(built()));
   const save = vi.fn();
   await createFileExport(build, save, viewer.notify)(viewer);
   expect(build).toHaveBeenCalledWith({
@@ -35,7 +37,7 @@ test("the newest average is exported when its time is after the end of the windo
   const { archiver, viewer } = await openViewer();
   archiver.answerSamples = () => samplesOf([NOW - 1000, 5], [NOW + 300, 6]);
   await viewer.change("A", { optimized: true });
-  const build = vi.fn(() => Promise.resolve(new ArrayBuffer(2)));
+  const build = vi.fn(() => Promise.resolve(built()));
   await createFileExport(build, vi.fn(), viewer.notify)(viewer);
   const variables = [
     expect.objectContaining({ name: "A", answeredUntil: NOW + 300 }),
@@ -58,8 +60,20 @@ test("a file with a variable that is not updated says so", async () => {
   archiver.answerSamples = ({ name }) =>
     name === "B" ? Promise.reject(new ArchiverError("network", "/data")) : samplesOf([NOW - 1000, 5]);
   await viewer.goToPresent();
-  await createFileExport(() => Promise.resolve(new ArrayBuffer(2)), vi.fn(), viewer.notify)(viewer);
+  await createFileExport(() => Promise.resolve(built()), vi.fn(), viewer.notify)(viewer);
   const { level, title, message } = viewer.state.get().alerts[0];
   expect([level, title]).toEqual(["warning", "Data export"]);
   expect(message).toMatch(/^B is not up to date/);
+});
+
+test.each([
+  [["A"], /^A has a text that is cut in export\.xlsx\. /],
+  [["A", "B"], /^A, B have a text that is cut in export\.xlsx\. /],
+])("the variables %j whose texts were cut are named, and the file is saved", async (names, message) => {
+  const { viewer } = await openViewer();
+  const save = vi.fn();
+  await createFileExport(() => Promise.resolve(built(...names)), save, viewer.notify)(viewer);
+  expect(viewer.state.get().alerts[0]).toMatchObject({ level: "warning", title: "Data export" });
+  expect(viewer.state.get().alerts[0].message).toMatch(message);
+  expect(save).toHaveBeenCalledTimes(1);
 });

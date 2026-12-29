@@ -1,6 +1,7 @@
 import { MOST_MATCHING_NAMES } from "../archiver/addresses";
 import type { Archiver } from "../archiver/archiver";
-import { expectsManySamples, type VariableMetadata } from "../domain/variable";
+import type { MetadataReply } from "../archiver/metadata";
+import { expectsManySamples, UNKNOWN_DETAILS, type VariableMetadata } from "../domain/variable";
 import { describeError, type Notify } from "./activity";
 import { createStore, type Store } from "./store";
 import type { ChosenVariable } from "./viewer";
@@ -11,6 +12,7 @@ const DETAILS_SHOWN_EVERY = 100;
 type Details =
   | { readonly kind: "loading" }
   | { readonly kind: "plottable"; readonly metadata: VariableMetadata }
+  | { readonly kind: "paused"; readonly reason: string; readonly metadata: VariableMetadata }
   | { readonly kind: "unavailable"; readonly reason: string };
 
 export interface SearchResult {
@@ -54,16 +56,18 @@ const newResult = (name: string): SearchResult => ({
 
 export const canBePlotted = ({ details }: SearchResult): boolean => details.kind !== "unavailable";
 
-function detailsOf(metadata: VariableMetadata | null): Details {
-  if (metadata === null) {
-    return { kind: "unavailable", reason: "Paused or without details" };
+function detailsOf(reply: MetadataReply): Details {
+  if (reply.kind === "missing") {
+    return { kind: "unavailable", reason: "Without details" };
   }
-  if (metadata.paused) {
-    return { kind: "unavailable", reason: "Paused" };
+  if (reply.kind === "empty") {
+    return { kind: "paused", reason: "Paused or without details", metadata: UNKNOWN_DETAILS };
   }
-  return metadata.scalar
-    ? { kind: "plottable", metadata }
-    : { kind: "unavailable", reason: "Holds more than one value" };
+  const { metadata } = reply;
+  if (!metadata.scalar) {
+    return { kind: "unavailable", reason: "Holds more than one value" };
+  }
+  return metadata.paused ? { kind: "paused", reason: "Paused", metadata } : { kind: "plottable", metadata };
 }
 
 export function createSearch(
@@ -83,15 +87,14 @@ export function createSearch(
     isSelected: result.isSelected && details.kind !== "unavailable",
     optimized: result.hasChosenOptimize
       ? result.optimized
-      : details.kind === "plottable" && expectsManySamples(details.metadata, windowLength()),
+      : "metadata" in details && expectsManySamples(details.metadata, windowLength()),
   });
 
   const requestDetails = async (name: string, signal: AbortSignal): Promise<Details> => {
     try {
-      const reply = await archiver.metadata(name, signal);
-      return detailsOf(reply.kind === "found" ? reply.metadata : null);
+      return detailsOf(await archiver.metadata(name, signal));
     } catch {
-      return detailsOf(null);
+      return detailsOf({ kind: "missing" });
     }
   };
 

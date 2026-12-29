@@ -9,7 +9,8 @@ const ARCHIVED_FOR = MINUTE;
 const STARTS_WITHIN = 5 * MINUTE;
 const ARCHIVES_WITHIN = 10 * MINUTE;
 const ANSWERS_WITHIN = 10 * SECOND;
-const ARCHIVED_RECORD = /^record\(\w+, "([^"]+)"\) \{\s*info\(archive, "yes"\)/gm;
+const ARCHIVED_RECORD = /^record\(\w+, "([^"]+)"\) \{\s*info\(archive, "(?:yes|(pva:\/\/[^"]+))"\)/gm;
+const PROTOCOL = /^pva:\/\//;
 
 const folder = fileURLToPath(new URL("../e2e/realArchiver/", import.meta.url));
 const port = process.env.E2E_ARCHIVER_PORT || "23171";
@@ -80,11 +81,11 @@ const waitUntil = async (what, milliseconds, findMissing) => {
   }
 };
 
-const archive = (names) =>
+const archive = (addresses) =>
   ask("/mgmt/bpl/archivePV", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(names.map((pv) => ({ pv, samplingmethod: "MONITOR", samplingperiod: "0.1" }))),
+    body: JSON.stringify(addresses.map((pv) => ({ pv, samplingmethod: "MONITOR", samplingperiod: "0.1" }))),
   });
 
 const describeStatuses = async (names) => {
@@ -107,13 +108,15 @@ const describeNamesWithoutSamples = async (names) => {
 };
 
 const start = async () => {
-  const names = [...readFileSync(`${folder}ioc/fake.db`, "utf8").matchAll(ARCHIVED_RECORD)].map(([, name]) => name);
+  const database = readFileSync(`${folder}ioc/fake.db`, "utf8");
+  const addresses = [...database.matchAll(ARCHIVED_RECORD)].map(([, record, address = record]) => address);
+  const names = addresses.map((address) => address.replace(PROTOCOL, ""));
   compose("up", "--detach", "--build");
   await waitUntil("The archiver answers", STARTS_WITHIN, async () => {
     await ask("/mgmt/bpl/getApplianceInfo");
     return "";
   });
-  await archive(names);
+  await archive(addresses);
   await waitUntil(`${names.length} PVs are archived`, ARCHIVES_WITHIN, () => describeStatuses(names));
   await waitUntil("Every PV has a minute of samples", ARCHIVES_WITHIN, () => describeNamesWithoutSamples(names));
   console.log(`The archiver is ready at ${archiver}`);

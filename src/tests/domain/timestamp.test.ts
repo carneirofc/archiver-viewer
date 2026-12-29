@@ -1,11 +1,12 @@
 import { expect, test } from "vitest";
-import { formatPreciseStamp, formatRecent, formatStamp, parseStamp } from "../../domain/timestamp";
+import { formatDayStamp, formatPreciseStamp, formatRecent, formatStamp, parseStamp } from "../../domain/timestamp";
 
 const TIME = new Date(2024, 2, 5, 9, 7, 3, 45).getTime();
 
 test("a time is written as day, month, year and clock", () => {
   expect(formatStamp(TIME)).toBe("05/03/2024 09:07:03");
   expect(formatPreciseStamp(TIME)).toBe("05/03/2024 09:07:03.045");
+  expect(formatDayStamp(TIME)).toBe("05/03 09:07:03");
 });
 
 test.each([

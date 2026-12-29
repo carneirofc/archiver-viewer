@@ -46,7 +46,7 @@ test("the exported workbook has the plotted samples and the metadata", async ({ 
   ]);
 });
 
-test("the table and the workbook end with the newest average, whose time is after the end", async ({
+test("the tables and the workbook end with the newest average, whose time is after the end", async ({
   viewer,
   archiver,
 }, testInfo) => {
@@ -61,6 +61,9 @@ test("the table and the workbook end with the newest average, whose time is afte
     ])
   );
 
+  const cells = viewer.channel(FAST.name).getByRole("cell");
+  await expect(cells.filter({ hasText: "um" })).toHaveText("7.000 um");
+  await expect(cells.filter({ hasText: "until" })).toHaveText("until 10/03 11:10:05");
   const rows = (await viewer.samples(FAST)).slice(-2).map(({ time, value }) => [time, value]);
   expect(rows).toEqual([
     ["10/03/2024, 11:09:45", 1],

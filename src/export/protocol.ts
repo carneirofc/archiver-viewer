@@ -1,5 +1,5 @@
 import type { TimeWindow } from "../core/timeWindow";
-import type { ExportedVariable } from "./workbook";
+import type { BuiltWorkbook, ExportedVariable } from "./workbook";
 
 export interface ExportRequest {
   readonly variables: readonly ExportedVariable[];
@@ -7,4 +7,4 @@ export interface ExportRequest {
 }
 
 export type ExportReply =
-  { readonly kind: "built"; readonly workbook: ArrayBuffer } | { readonly kind: "failed"; readonly message: string };
+  ({ readonly kind: "built" } & BuiltWorkbook) | { readonly kind: "failed"; readonly message: string };

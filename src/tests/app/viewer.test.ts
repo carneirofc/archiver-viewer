@@ -1,5 +1,6 @@
 import { decompressFromEncodedURIComponent } from "lz-string";
 import { describe, expect, test } from "vitest";
+import type { SampleRequest } from "../../archiver/addresses";
 import { ArchiverError } from "../../archiver/errors";
 import { seriesOf, viewOf } from "../../app/state";
 import { createViewer, type Viewer } from "../../app/viewer";
@@ -140,6 +141,67 @@ describe("failures", () => {
     expect(seriesOf(app.state(), "A").status).toBe("plotted");
     expect(app.held("A")?.samples.length).toBe(11);
     expect([app.names(), app.alerts()]).toEqual([["A"], []]);
+  });
+
+  describe("a paused variable", () => {
+    const described = (request: SampleRequest): Samples => ({
+      ...everyMinute(request),
+      description: { unit: "mA", precision: 2 },
+    });
+    const openPaused = () =>
+      open(`?pv=A&${TEN_MINUTES}`, (archiver) => {
+        archiver.answerMetadata = () => ({ kind: "empty" });
+        archiver.answerSamples = described;
+      });
+    const metadata = (app: Awaited<ReturnType<typeof open>>) => seriesOf(app.state(), "A").metadata;
+
+    test("has the unit and the precision that come with its samples", async () => {
+      const app = await openPaused();
+      expect(metadata(app)).toMatchObject({ EGU: "mA", PREC: 2, DBRType: undefined });
+    });
+
+    test("gets its details once it goes on, with the next change of the period", async () => {
+      const app = await openPaused();
+      await app.viewer.step(-1);
+      expect(app.archiver.takeRequests()).toEqual(["metadata A", "A -20..-10"]);
+      expect(metadata(app)).toMatchObject({ EGU: "mA", PREC: 2, DBRType: undefined });
+      app.archiver.answerMetadata = (name) => metadataOf(name, { EGU: undefined, PREC: 4 });
+      await app.viewer.step(1);
+      expect(metadata(app)).toMatchObject({ EGU: "mA", PREC: 4, DBRType: "DBR_SCALAR_DOUBLE" });
+      app.archiver.takeRequests();
+      await app.viewer.step(-1);
+      expect(app.archiver.requests.filter((request) => request.startsWith("metadata"))).toEqual([]);
+    });
+
+    test("stays plotted when the archiver cannot answer about its details", async () => {
+      const app = await openPaused();
+      app.archiver.answerMetadata = () => ({ kind: "missing" });
+      await app.viewer.step(-1);
+      expect(seriesOf(app.state(), "A")).toMatchObject({ status: "plotted", updates: "current" });
+      expect([metadata(app)?.EGU, app.alerts()]).toEqual(["mA", []]);
+    });
+
+    test("is not asked about with every update of auto scroll", async () => {
+      const app = await openPaused();
+      app.viewer.toggleAutoScroll();
+      await app.viewer.settled();
+      app.archiver.takeRequests();
+      await app.clock.pass(5000);
+      await app.clock.pass(5000);
+      const requests = app.archiver.takeRequests();
+      expect(requests.length).toBeGreaterThan(0);
+      expect(requests.filter((request) => request.startsWith("metadata"))).toEqual([]);
+    });
+  });
+
+  test("the details of the archiver win over the description of its samples", async () => {
+    const app = await open(`?pv=A&${TEN_MINUTES}`, (archiver) => {
+      archiver.answerSamples = (request) => ({
+        ...everyMinute(request),
+        description: { unit: "wrong", precision: 9 },
+      });
+    });
+    expect(seriesOf(app.state(), "A").metadata).toMatchObject({ EGU: "mA", PREC: 3 });
   });
 
   test("a structure is loaded, with one warning that the chart cannot draw it", async () => {

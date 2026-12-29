@@ -8,6 +8,8 @@ export interface SeriesScene {
   readonly unit: string;
   readonly color: string;
   readonly samples: Samples;
+  /** The last sample is an average that is drawn at the end, because its bin goes on. */
+  readonly endsWithAverage: boolean;
   readonly offset: number;
   readonly answered: TimeWindow;
   readonly isCurrent: boolean;
