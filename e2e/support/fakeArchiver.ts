@@ -156,6 +156,9 @@ export class FakeArchiver {
     if (!variable || variable.appliance !== appliance) {
       return notFound;
     }
+    if (variable.paused) {
+      return { ...json(null), body: "" };
+    }
     const { type, unit, hostName } = variable;
     const precision = variable.precision.toFixed(1);
     return json({
@@ -166,7 +169,7 @@ export class FakeArchiver {
       precision,
       PREC: precision,
       ...(!TYPES_WITHOUT_LIMITS.has(type) && { units: unit, EGU: unit, hostName }),
-      paused: String(variable.paused),
+      paused: "false",
       applianceIdentity: `${appliance}-appliance`,
       computedEventRate: String(variable.eventRate),
       samplingMethod: "MONITOR",

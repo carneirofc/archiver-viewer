@@ -3,11 +3,21 @@ import { beforeEach, expect, test, vi } from "vitest";
 import * as scenes from "../../app/scene";
 import * as dialogs from "../../ui/channels/DataDialog";
 import { ErrorBoundary } from "../../ui/controls/ErrorBoundary";
+import * as tables from "../../ui/channels/ChannelTable";
+import * as toolbars from "../../ui/command/CommandBar";
+import * as results from "../../ui/command/SearchResults";
+import * as statuses from "../../ui/StatusBar";
+import * as periods from "../../ui/time/PeriodBar";
 import * as rails from "../../ui/time/TimeRail";
 import { recordingContext } from "../chart/recordingContext";
 import { open, rowOf } from "./openApp";
 
 vi.mock("../../app/scene", { spy: true });
+vi.mock("../../ui/channels/ChannelTable", { spy: true });
+vi.mock("../../ui/command/CommandBar", { spy: true });
+vi.mock("../../ui/command/SearchResults", { spy: true });
+vi.mock("../../ui/StatusBar", { spy: true });
+vi.mock("../../ui/time/PeriodBar", { spy: true });
 vi.mock("../../ui/time/TimeRail", { spy: true });
 vi.mock("../../ui/channels/DataDialog", { spy: true });
 
@@ -30,6 +40,31 @@ test("a part of the page that fails leaves the others and can be tried again", a
   rail.mockRestore();
   await user.click(screen.getByRole("button", { name: "Try again" }));
   expect(screen.queryByText("The time range could not be shown.")).toBeNull();
+});
+
+test.each([
+  ["row of periods", () => vi.mocked(periods.PeriodBar)],
+  ["status line", () => vi.mocked(statuses.StatusBar)],
+  ["toolbar", () => vi.mocked(toolbars.CommandBar)],
+  ["table of PVs", () => vi.mocked(tables.ChannelTable)],
+])("the page goes on without the %s", async (name, component) => {
+  const part = component().mockImplementation(broken);
+  await open("?pv=FAKE:A");
+  expect(screen.getByText(`The ${name} could not be shown.`)).toBeVisible();
+  expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(1);
+  expect(screen.getByRole("application", { name: "Plot" })).toBeVisible();
+  part.mockRestore();
+});
+
+test("search results that fail leave the search field", async () => {
+  const list = vi.mocked(results.SearchResults).mockImplementation(broken);
+  const { user } = await open("?pv=FAKE:A");
+  await user.type(screen.getByPlaceholderText("Search ..."), "FAKE:*{Enter}");
+  expect(await screen.findByText("The search results could not be shown.")).toBeVisible();
+  expect(screen.getByPlaceholderText("Search ...")).toBeVisible();
+  expect(rowOf("FAKE:A")).toBeVisible();
+  expect(screen.getByRole("application", { name: "Plot" })).toBeVisible();
+  list.mockRestore();
 });
 
 test("a scene that cannot be built takes only the chart", async () => {

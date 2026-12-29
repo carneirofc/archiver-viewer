@@ -1,6 +1,6 @@
 import { inAnyOrder } from "./support/inAnyOrder";
 import { compressedLink, inTestWindow, plainLink } from "./support/links";
-import { BEAMLINE, CURRENT, INJECTION, PRESSURE, WITHOUT_OPTIMISED_DATA } from "./support/processVariables";
+import { BEAMLINE, CURRENT, INJECTION, PAUSED, PRESSURE, WITHOUT_OPTIMISED_DATA } from "./support/processVariables";
 import { expect, test } from "./support/test";
 import { HOUR, MINUTE, NOW, plus, utc, WINDOW_END, WINDOW_START } from "./support/time";
 
@@ -255,4 +255,16 @@ test("the Back and Forward buttons of the browser show the addresses they visit"
   await page.goForward();
   await viewer.expectRange("10/03/2024, 11:05:00", "10/03/2024, 11:10:00");
   await viewer.expectConfig({ from: utc("14:05:00"), to: utc("14:10:00") });
+});
+
+test("a link with a paused variable plots its samples, also when no appliance has its details", async ({
+  viewer,
+  archiver,
+}) => {
+  await viewer.open(compressedLink(inTestWindow(PAUSED.name)));
+
+  expect(archiver.metadataRequests()).toEqual([`main ${PAUSED.name}`, `beamlines ${PAUSED.name}`]);
+  await expect(viewer.latestAlert).toHaveText("No alerts");
+  expect(await viewer.plottedColors()).toHaveLength(1);
+  expect(await viewer.samples(PAUSED)).toHaveLength(61);
 });

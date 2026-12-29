@@ -11,28 +11,24 @@ const numberOf = (value: unknown): number =>
   typeof value === "string" || typeof value === "number" ? parseFloat(String(value)) : NaN;
 
 export function parseMetadata(text: string): MetadataReply {
-  let reply: unknown;
-  try {
-    reply = JSON.parse(text);
-  } catch {
+  if (text.trim() === "") {
     return { kind: "empty" };
   }
-  if (reply === null) {
-    return { kind: "missing" };
-  }
-  const fields = reply as Record<string, unknown>;
+  const fields = (JSON.parse(text) ?? {}) as Record<string, unknown>;
   const pvName = textOf(fields.pvName);
   if (pvName === undefined) {
-    return { kind: "empty" };
+    return { kind: "missing" };
   }
+  // Without a connection since its start, the archiver leaves out EGU and sends PREC as zero.
+  const hasConnected = fields.EGU !== undefined;
   return {
     kind: "found",
     metadata: {
       pvName,
       DBRType: textOf(fields.DBRType),
-      NELM: numberOf(fields.elementCount),
-      PREC: numberOf(fields.PREC),
-      EGU: textOf(fields.EGU),
+      NELM: numberOf(fields.elementCount ?? fields.NELM),
+      PREC: numberOf(hasConnected ? fields.PREC : (fields.precision ?? fields.PREC)),
+      EGU: textOf(fields.EGU ?? fields.units),
       scalar: fields.scalar === "true",
       applianceIdentity: textOf(fields.applianceIdentity),
       computedEventRate: numberOf(fields.computedEventRate),

@@ -1,6 +1,14 @@
-import { joinSamples, NO_SAMPLES, replaceSamplesFrom, type Samples, samplesWithin } from "../core/samples";
+import {
+  firstIndexAfter,
+  joinSamples,
+  NO_SAMPLES,
+  replaceSamplesFrom,
+  type Samples,
+  samplesWithin,
+} from "../core/samples";
 import { type EpochMs, lengthOf, type TimeWindow } from "../core/timeWindow";
 import { type Freshness, freshnessOf, type Holding, type LoadCause, type LoadPlan, type Source } from "./loadPlan";
+import { UNIT_MILLISECONDS } from "./periods";
 import { valueClosestTo } from "./variableSamples";
 
 const MOST_HELD_SAMPLES = 500_000;
@@ -75,6 +83,18 @@ export const withDifference = (held: HeldSamples, reference: EpochMs, around: Sa
   reference,
   offset: valueClosestTo(around, reference),
 });
+
+/** The archiver stamps an average in the middle of its time, so the newest one can be after the end of the window. */
+export function endOfRows({ source, coverage, samples }: HeldSamples, { end }: TimeWindow): EpochMs {
+  const answeredUntil = Math.min(end, coverage.end);
+  const next = firstIndexAfter(samples, answeredUntil);
+  if (!source.optimized || next === samples.length) {
+    return answeredUntil;
+  }
+  const timeOfAverage = Math.max(UNIT_MILLISECONDS.second, lengthOf(coverage) / source.bins);
+  const hasBegun = samples.times[next] - timeOfAverage / 2 <= answeredUntil;
+  return hasBegun ? samples.times[next] : answeredUntil;
+}
 
 function mostSamples({ coverage }: HeldSamples, window: TimeWindow, cause: LoadCause, variableCount: number): number {
   const isLong = lengthOf(coverage) > MOST_WINDOWS_WHILE_FOLLOWING * lengthOf(window);

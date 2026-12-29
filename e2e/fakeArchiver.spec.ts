@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { FakeArchiver } from "./support/fakeArchiver";
-import { CURRENT, FAST, MODE, type ProcessVariable, WITHOUT_OPTIMISED_DATA } from "./support/processVariables";
+import { CURRENT, FAST, MODE, PAUSED, type ProcessVariable, WITHOUT_OPTIMISED_DATA } from "./support/processVariables";
 import { utc } from "./support/time";
 
 interface Sample {
@@ -48,6 +48,13 @@ test("an enum has no host name and no unit", () => {
   for (const missing of ["hostName", "units", "EGU"]) {
     expect(details).not.toHaveProperty(missing);
   }
+});
+
+test("a paused variable has samples, but its details are an empty reply", () => {
+  const { status, body } = ask("bpl/getMetadata", { pv: PAUSED.name });
+
+  expect([status, body]).toEqual([200, ""]);
+  expect(samplesOf(PAUSED.name, "14:00:00", "14:00:30")).toHaveLength(4);
 });
 
 for (const path of ["bpl/getMetadata", "data/getData.json"]) {

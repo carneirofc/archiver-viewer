@@ -1,7 +1,8 @@
 import { readFile, utils } from "xlsx";
 import { compressedLink, inTestWindow } from "./support/links";
-import { CURRENT, MODE, PRESSURE } from "./support/processVariables";
+import { CURRENT, FAST, MODE, PRESSURE } from "./support/processVariables";
 import { expect, test } from "./support/test";
+import { utc } from "./support/time";
 
 test("the exported workbook has the plotted samples and the metadata", async ({ page, viewer }, testInfo) => {
   await viewer.open(compressedLink(inTestWindow(CURRENT.name, PRESSURE.name, MODE.name)));
@@ -42,6 +43,33 @@ test("the exported workbook has the plotted samples and the metadata", async ({ 
       samplingPeriod: 0.1,
     }),
     expect.objectContaining({ "Sheet Name": "3", "PV Name": MODE.name, DBRType: "DBR_SCALAR_ENUM", NELM: 1 }),
+  ]);
+});
+
+test("the table and the workbook end with the newest average, whose time is after the end", async ({
+  viewer,
+  archiver,
+}, testInfo) => {
+  const lastSeconds = Date.parse(utc("14:10:00")) / 1000;
+  archiver.variables.set(FAST.name, { ...FAST, valueAt: (seconds) => (seconds < lastSeconds ? 1 : 7) });
+  await viewer.open(
+    compressedLink([
+      `pv=optimized_20(${FAST.name})`,
+      `from=${utc("14:00:05")}`,
+      `to=${utc("14:10:05")}`,
+      `ref=${utc("14:00:05")}`,
+    ])
+  );
+
+  const rows = (await viewer.samples(FAST)).slice(-2).map(({ time, value }) => [time, value]);
+  expect(rows).toEqual([
+    ["10/03/2024, 11:09:45", 1],
+    ["10/03/2024, 11:10:15", 7],
+  ]);
+  const sheets = await viewer.exportedSheets(testInfo.outputPath("averages.xlsx"));
+  expect(sheets["FAKE_Demo-Position_Fast-Value"].slice(-2)).toEqual([
+    { x: "10/03/2024, 11:09:45.000", y: 1, status: 0, severity: 0 },
+    { x: "10/03/2024, 11:10:15.000", y: 7, status: 0, severity: 0 },
   ]);
 });
 

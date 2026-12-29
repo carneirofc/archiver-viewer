@@ -1,6 +1,7 @@
 import type { BuildWorkbook } from "../export/exporter";
 import type { ExportedVariable } from "../export/workbook";
 import { NO_SAMPLES } from "../core/samples";
+import { endOfRows } from "../domain/heldSamples";
 import { describeError, type Notify } from "./activity";
 import { plottedView, seriesOf, shownSamples, type ViewerState, viewOf } from "./state";
 import { isBehind } from "./updates";
@@ -25,7 +26,7 @@ function exportedVariables(state: ViewerState): readonly ExportedVariable[] {
             metadata: series.metadata,
             samples: shown?.samples ?? NO_SAMPLES,
             offset: shown?.offset ?? 0,
-            answeredUntil: shown?.coverage.end ?? window.end,
+            answeredUntil: shown === null ? window.end : endOfRows(shown, window),
           },
         ];
   });

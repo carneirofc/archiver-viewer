@@ -36,7 +36,9 @@ async function expectSamplesOf(
   const archived = await archiver.samples(series, period);
   const { PREC } = await archiver.metadata(name);
   expect(archived.length, `samples of ${series} in the archiver`).toBeGreaterThan(0);
-  expect(await viewer.samples({ name })).toEqual(expectedRows(archived, period, PREC));
+  expect(await viewer.samples({ name })).toEqual(
+    expectedRows(archived, period, PREC, { isOptimized: series !== name })
+  );
   return archived;
 }
 
@@ -92,6 +94,20 @@ for (const { type, name } of TYPES.filter(({ isLine }) => isLine)) {
   });
 }
 
+test("the newest average is listed, whose time is after the end of the window", async ({
+  viewer,
+  archiver,
+  period,
+}) => {
+  const width = (period.end.getTime() - period.start.getTime()) / BINS;
+  const end = new Date(Math.floor(period.end.getTime() / width - 1) * width + 2 * SECOND);
+  const shifted = { start: plus(end, -BINS * width), end };
+  await viewer.open(linkTo(shifted, optimized(CURRENT)));
+
+  const averages = await expectSamplesOf(viewer, archiver, CURRENT, shifted, optimized(CURRENT));
+  expect(timeOf(averages[averages.length - 1]) > end).toBe(true);
+});
+
 test("an optimised variable with few samples is shown with raw ones", async ({ viewer, archiver, period }) => {
   await viewer.open(linkTo(period, optimized(CURRENT, 800)));
 
@@ -138,4 +154,16 @@ test("a text with the words Bad Request is shown", async ({ viewer, archiver, pe
   const archived = await expectSamplesOf(viewer, archiver, REFUSAL, period);
   expect(archived.map(({ val }) => val)).toEqual(["Bad Request"]);
   await expect(viewer.latestAlert).toHaveText("No alerts");
+});
+
+test("a paused variable is shown with the samples it has", async ({ viewer, archiver, period }) => {
+  await archiver.whilePaused(COIL, async () => {
+    await viewer.open(linkTo(period, COIL));
+
+    const archived = await archiver.samples(COIL, period);
+    expect(archived.length).toBeGreaterThan(1);
+    expect(await viewer.samples({ name: COIL })).toEqual(expectedRows(archived, period));
+    await expect(viewer.latestAlert).toHaveText("No alerts");
+    await expect.poll(() => viewer.plottedColors()).toHaveLength(1);
+  });
 });

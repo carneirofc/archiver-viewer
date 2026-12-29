@@ -99,6 +99,12 @@ Changes since 1.5.2.
 - A PV whose text values contain the words "Bad Request" loads. The viewer took them for a refusal of the archiver.
 - The **NELM** column in the Excel file has the number of elements of a PV. It was always empty.
 - The search and the Excel file show the host name of a PV. It was always empty. The archiver knows none for PVs that hold an enum or a text.
+- A reply that is not from the archiver, such as a login page, is no longer taken for the details of a PV: the second appliance is asked instead. A search that gets one says that the reply is malformed, instead of showing an error of the JSON parser.
+- A link with a paused PV shows its archived samples. The archiver sends no details of a paused PV, which the viewer took for a failure. Its unit is therefore not known, and the cells of the Excel file for what is not known stay empty.
+- The **NELM** column in the Excel file is also filled with archivers up to version 2.1, which call the number of elements NELM.
+- A PV that has not connected since the archiver started has its unit and its precision. It had an axis of its own, without a unit.
+- A PV that holds a structure (`DBR_V4_GENERIC_BYTES`) shows an alert that it cannot be drawn. **View Data** and the Excel file have its values, as JSON.
+- With **Optimize?**, **View Data** and the Excel file have the newest average again. The archiver gives an average the time of the middle of its bin. When that was after the end of the window, the average was left out, and the value before it was repeated.
 
 ### Security
 

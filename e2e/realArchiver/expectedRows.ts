@@ -23,12 +23,17 @@ function valueOf({ val }: ArchivedSample, decimals: number): number | string {
 
 /**
  * The rows of View Data for a reply of the archiver: its samples, and the last value again at the end.
- * The archiver takes the end as a whole second and stamps an average in the middle of its time,
- * so a reply can have a sample from after the end. The viewer leaves it out.
+ * The archiver can take the end as a whole second and send a sample from after it. The viewer leaves it out.
+ * It keeps the newest average, although the archiver stamps it in the middle of its time, which can be after the end.
  */
-export function expectedRows(reply: ArchivedSample[], { end }: Period, precision = "0"): Sample[] {
+export function expectedRows(
+  reply: ArchivedSample[],
+  { end }: Period,
+  precision = "0",
+  { isOptimized = false } = {}
+): Sample[] {
   const decimals = Number(precision) || DECIMALS_WITHOUT_PRECISION;
-  const samples = reply.filter((sample) => timeOf(sample) <= end);
+  const samples = isOptimized ? reply : reply.filter((sample) => timeOf(sample) <= end);
   const rows = samples.map((sample) => ({
     time: stampOf(timeOf(sample)),
     value: valueOf(sample, decimals),

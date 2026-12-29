@@ -124,13 +124,34 @@ describe("failures", () => {
     expect(seriesOf(app.state(), "A").status).toBe("plotted");
   });
 
-  test.each(["empty", "missing"] as const)("%s metadata still asks for samples and then fails", async (kind) => {
+  test("missing metadata still asks for samples and then fails", async () => {
     const app = start(`?pv=A&${TEN_MINUTES}`, (archiver) => {
-      archiver.answerMetadata = () => ({ kind });
+      archiver.answerMetadata = () => ({ kind: "missing" });
     });
     await app.viewer.open();
     expect(app.archiver.requests).toEqual(["metadata A", "A -10..0"]);
     expect(seriesOf(app.state(), "A").status).toBe("failed");
+  });
+
+  test("a paused variable, which has no details, is plotted with its samples", async () => {
+    const app = await open(`?pv=A&${TEN_MINUTES}`, (archiver) => {
+      archiver.answerMetadata = () => ({ kind: "empty" });
+    });
+    expect(seriesOf(app.state(), "A").status).toBe("plotted");
+    expect(app.held("A")?.samples.length).toBe(11);
+    expect([app.names(), app.alerts()]).toEqual([["A"], []]);
+  });
+
+  test("a structure is loaded, with one warning that the chart cannot draw it", async () => {
+    const app = await open(`?pv=A&${TEN_MINUTES}`, (archiver) => {
+      archiver.answerMetadata = (name) => metadataOf(name, { DBRType: "DBR_V4_GENERIC_BYTES" });
+      archiver.answerSamples = ({ window }) => samplesOf([window.start, '{"x":1,"y":2.5}']);
+    });
+    expect(seriesOf(app.state(), "A").status).toBe("plotted");
+    await app.viewer.step(-1);
+    expect(app.alerts()).toEqual([
+      "Chart: A holds a structure, which cannot be drawn. View Data and the Excel file have its values.",
+    ]);
   });
 
   test("a variable without averages is plotted raw, with a warning", async () => {
@@ -223,6 +244,19 @@ describe("requests that overlap", () => {
     await Promise.all([opening, removing]);
     expect(app.archiver.requests).toEqual(["metadata A", "metadata B", "A -120..-60", "B -120..-60"]);
     expect(seriesOf(app.state(), "A").status).toBe("plotted");
+  });
+
+  test("a variable that is chosen again while it loads is requested once, without an alert", async () => {
+    const app = start();
+    const release = blocked(app);
+    const first = app.viewer.plot(plain("A"));
+    await settled();
+    const second = app.viewer.plot(plain("A"));
+    await settled();
+    release();
+    await Promise.all([first, second]);
+    expect(app.archiver.requests).toEqual(["metadata A", "A -10..0"]);
+    expect([app.names(), app.alerts()]).toEqual([["A"], []]);
   });
 
   test("a variable removed while it loads does not come back", async () => {
@@ -338,6 +372,12 @@ describe("differences", () => {
   test("the value at a reference inside the window is subtracted without a request", async () => {
     const app = await open(`?pv=A_diff&${HOUR_BEFORE}`);
     expect(app.held("A")?.offset).toBe(30);
+  });
+
+  test("a link to the past without a reference takes the end of its window", async () => {
+    const app = await open("?pv=A_diff&from=2024-03-10T13:00:00Z&to=2024-03-10T14:00:00Z");
+    expect(app.view().reference).toBe(NOW - 60 * MINUTE);
+    expect([app.held("A")?.offset, app.alerts().filter((text) => !text.startsWith("Data is being"))]).toEqual([60, []]);
   });
 
   test("a reference outside the window is asked for", async () => {

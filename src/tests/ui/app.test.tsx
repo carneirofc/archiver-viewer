@@ -220,6 +220,39 @@ describe("time", () => {
   });
 });
 
+describe("the length of the window", () => {
+  const amount = () => screen.getByRole("spinbutton", { name: "Interval" });
+  const pressed = () =>
+    within(screen.getByRole("group", { name: "Presets" }))
+      .queryAllByRole("button", { pressed: true })
+      .map(({ textContent }) => textContent);
+
+  test("the presets and the interval always show the one of the chart", async () => {
+    const { user } = await open("");
+    expect([pressed(), amount()]).toEqual([["10m"], expect.objectContaining({ value: "10" })]);
+    await user.clear(amount());
+    await user.type(amount(), "20{Enter}");
+    expect(pressed()).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "10m" }));
+    expect([pressed(), amount()]).toEqual([["10m"], expect.objectContaining({ value: "10" })]);
+    await user.click(screen.getByRole("button", { name: "2.5d" }));
+    expect(pressed()).toEqual(["2.5d"]);
+    expect(amount()).toHaveValue(60);
+    expect(screen.getByRole("combobox", { name: "Interval unit" })).toHaveValue("hour");
+  });
+
+  test.each(["{Enter}", "0{Enter}"])("an interval of %j is refused and moves nothing", async (text) => {
+    const { user, minutes, viewer } = await open("");
+    await user.clear(amount());
+    await user.type(amount(), text);
+    expect(minutes()).toEqual([-10, 0]);
+    expect(amount()).toBeInvalid();
+    expect(viewer.state.get().alerts[0].message).toContain("The interval was not changed");
+    await user.click(screen.getByRole("button", { name: "Backward" }));
+    expect(minutes()).toEqual([-20, -10]);
+  });
+});
+
 describe("fields", () => {
   test("a number written before its unit is used with the unit", async () => {
     const { user, minutes } = await open("");

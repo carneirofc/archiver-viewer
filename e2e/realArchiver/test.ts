@@ -14,6 +14,8 @@ interface Fixtures {
 }
 
 const FEWEST_SAMPLES_IN_A_MINUTE = 58;
+/** Until it writes them, for about ten seconds, the archiver also sends samples from the whole second of the end. */
+const SECONDS_UNTIL_WRITTEN = 15;
 
 export const linkTo = ({ start, end }: Period, ...pvs: string[]): string =>
   compressedLink([
@@ -59,7 +61,7 @@ export const test = base.extend<Fixtures>({
     await expect
       .poll(
         async () => {
-          const end = new Date(Math.floor(Date.now() / SECOND - 5) * SECOND);
+          const end = new Date(Math.floor(Date.now() / SECOND - SECONDS_UNTIL_WRITTEN) * SECOND);
           period = { start: plus(end, -MINUTE), end };
           return (await archiver.samples(CURRENT, period)).length;
         },

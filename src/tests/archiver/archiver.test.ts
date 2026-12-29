@@ -117,6 +117,28 @@ describe("metadata", () => {
     });
   });
 
+  const detailsIn = async (fields: Record<string, string>) => {
+    const body = JSON.stringify({ pvName: "FAKE:Demo", DBRType: "DBR_SCALAR_DOUBLE", scalar: "true", ...fields });
+    const reply = await archiverWith(fakeFetch({ [METADATA]: { body } })).metadata("FAKE:Demo", open);
+    return reply.kind === "found" ? reply.metadata : null;
+  };
+
+  test("an archiver up to version 2.1 calls the number of elements NELM", async () => {
+    expect(await detailsIn({ NELM: "8" })).toMatchObject({ NELM: 8 });
+  });
+
+  test("a variable that has not connected since the archiver started keeps its unit and precision", async () => {
+    // Archiver Appliance 2.5.0 leaves out EGU then, and sends PREC as zero.
+    const disconnected = { units: "mA", precision: "3.0", PREC: "0.0", EAA_COUNT: "0", elementCount: "1" };
+    expect(await detailsIn(disconnected)).toMatchObject({ EGU: "mA", PREC: 3, NELM: 1 });
+    expect(await detailsIn({ units: "mA", precision: "3.0" })).toMatchObject({ EGU: "mA", PREC: 3 });
+  });
+
+  test("a connected variable has the unit and the precision of its record", async () => {
+    const connected = { units: "A", precision: "3.0", EGU: "", PREC: "0.0" };
+    expect(await detailsIn(connected)).toMatchObject({ EGU: "", PREC: 0 });
+  });
+
   test("an enum has no host name and no unit in the reply", async () => {
     const body = JSON.stringify({ pvName: "FAKE:Demo", DBRType: "DBR_SCALAR_ENUM", scalar: "true" });
     const archiver = archiverWith(fakeFetch({ [METADATA]: { body } }));
@@ -130,15 +152,22 @@ describe("metadata", () => {
     ["the main archiver fails", { status: 500, body: "" }],
     ["the main archiver cannot be reached", new Error("offline")],
     ["the main archiver answers null", { body: "null" }],
+    ["the main archiver answers with a login page", { body: "<!doctype html><title>Log in</title>" }],
+    ["the main archiver answers with something else", { body: '{"status": "Not signed in"}' }],
   ])("the beamlines are asked when %s", async (_description, answer) => {
     const archiver = archiverWith(fakeFetch({ [METADATA]: answer, [BEAMLINES_METADATA]: { body: found } }));
     expect((await archiver.metadata("FAKE:Demo", open)).kind).toBe("found");
   });
 
-  test("an empty answer is final", async () => {
-    const request = fakeFetch({ [METADATA]: { body: "" } });
+  test("the beamlines are asked for the details of a paused variable, which the main archiver leaves empty", async () => {
+    const request = fakeFetch({ [METADATA]: { body: "" }, [BEAMLINES_METADATA]: { body: found } });
+    expect((await archiverWith(request).metadata("FAKE:Demo", open)).kind).toBe("found");
+  });
+
+  test("a variable without details anywhere is still known", async () => {
+    const request = fakeFetch({ [METADATA]: { body: "\n" }, [BEAMLINES_METADATA]: { status: 404, body: "" } });
     expect(await archiverWith(request).metadata("FAKE:Demo", open)).toEqual({ kind: "empty" });
-    expect(request).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledTimes(2);
   });
 
   test("a variable that neither knows is missing", async () => {
@@ -219,6 +248,7 @@ describe("searching", () => {
   test.each([
     ["status", { status: 500, body: "" }],
     ["malformed", { body: "{}" }],
+    ["malformed", { body: "<!doctype html><title>Log in</title>" }],
   ])("a failure is of the kind %s", async (failure, answer) => {
     await expect(archiverWith(fakeFetch({ [url]: answer })).searchNames("FAKE:*", open)).rejects.toMatchObject({
       failure,
