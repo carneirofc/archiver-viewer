@@ -109,6 +109,7 @@ Changes since 1.5.2.
 - A page that stays open while a new version is installed says that it is probably older and must be reloaded, when it can no longer load samples or export. Before, PVs were "Not loaded" and the export failed without a reason. When the server of the page does not answer, the alert says that instead.
 - A reply that is too large for the browser, about 6.4 million raw samples in Chrome, is reported as such when a PV is updated or gets a longer period. The alert advises **Optimize?** or a shorter period. Before, it called the reply malformed.
 - The documented nginx example for an archiver behind the server of the page follows a changed address, starts while the name of the archiver is unknown, and waits as long as the viewer does. Servers that use the old example should take over the new one.
+- `docker compose up --build` gives a working page. It builds the image from the source and takes the certificate from `../archiver-viewer-certs`, as the documentation describes. Before, it named an image of the earlier project, had no certificate and published only the port that redirects. The service `archiver-viewer-latest` and the file `.env` with a version are gone.
 
 ### Security
 
