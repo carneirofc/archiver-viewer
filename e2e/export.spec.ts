@@ -41,7 +41,7 @@ test("the exported workbook has the plotted samples and the metadata", async ({ 
       hostName: "fake-host-vacuum",
       samplingPeriod: 0.1,
     }),
-    expect.objectContaining({ "Sheet Name": "3", "PV Name": MODE.name, DBRType: "DBR_SCALAR_ENUM" }),
+    expect.objectContaining({ "Sheet Name": "3", "PV Name": MODE.name, DBRType: "DBR_SCALAR_ENUM", NELM: 1 }),
   ]);
 });
 

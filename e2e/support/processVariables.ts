@@ -6,7 +6,7 @@ export interface ProcessVariable {
   eventRate: number;
   samplingPeriod: number;
   sampleEvery: number;
-  hostname: string;
+  hostName: string;
   scalar: boolean;
   paused: boolean;
   appliance: "main" | "beamlines";
@@ -27,7 +27,7 @@ const defineVariable = (settings: Partial<ProcessVariable> & Pick<ProcessVariabl
   eventRate: 0.1,
   samplingPeriod: 1,
   sampleEvery: 10,
-  hostname: "fake-host-01",
+  hostName: "fake-host-01",
   scalar: true,
   paused: false,
   appliance: "main" as const,
@@ -50,7 +50,7 @@ export const PRESSURE: ProcessVariable = defineVariable({
   unit: "mBar",
   precision: 2,
   samplingPeriod: 0.1,
-  hostname: "fake-host-vacuum",
+  hostName: "fake-host-vacuum",
   valueAt: (seconds) => Number((10 ** (-8 + wave(seconds, 400))).toPrecision(4)),
 });
 
@@ -109,7 +109,7 @@ export const BEAMLINE: ProcessVariable = defineVariable({
   name: "FAKE:Toy-Beamline:Temperature",
   unit: "C",
   appliance: "beamlines",
-  hostname: "fake-host-beamline",
+  hostName: "fake-host-beamline",
   valueAt: (seconds) => rounded(24 + wave(seconds, 500), 3),
 });
 

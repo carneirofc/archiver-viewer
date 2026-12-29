@@ -14,12 +14,9 @@ export async function loadSamples(url: string, signal: AbortSignal, request: typ
   const text = await response.text().catch(() => {
     throw new ArchiverError("network", url);
   });
-  if (text.includes(REFUSAL)) {
-    throw new ArchiverError("refused", url);
-  }
   try {
     return decodeReply(text);
   } catch {
-    throw new ArchiverError("malformed", url);
+    throw new ArchiverError(text.includes(REFUSAL) ? "refused" : "malformed", url);
   }
 }
