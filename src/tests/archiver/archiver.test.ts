@@ -127,6 +127,18 @@ describe("metadata", () => {
     expect(await detailsIn({ NELM: "8" })).toMatchObject({ NELM: 8 });
   });
 
+  test("a variable that has not connected since the archiver started keeps its unit and precision", async () => {
+    // Archiver Appliance 2.5.0 leaves out EGU then, and sends PREC as zero.
+    const disconnected = { units: "mA", precision: "3.0", PREC: "0.0", EAA_COUNT: "0", elementCount: "1" };
+    expect(await detailsIn(disconnected)).toMatchObject({ EGU: "mA", PREC: 3, NELM: 1 });
+    expect(await detailsIn({ units: "mA", precision: "3.0" })).toMatchObject({ EGU: "mA", PREC: 3 });
+  });
+
+  test("a connected variable has the unit and the precision of its record", async () => {
+    const connected = { units: "A", precision: "3.0", EGU: "", PREC: "0.0" };
+    expect(await detailsIn(connected)).toMatchObject({ EGU: "", PREC: 0 });
+  });
+
   test("an enum has no host name and no unit in the reply", async () => {
     const body = JSON.stringify({ pvName: "FAKE:Demo", DBRType: "DBR_SCALAR_ENUM", scalar: "true" });
     const archiver = archiverWith(fakeFetch({ [METADATA]: { body } }));

@@ -19,14 +19,16 @@ export function parseMetadata(text: string): MetadataReply {
   if (pvName === undefined) {
     return { kind: "missing" };
   }
+  // Without a connection since its start, the archiver leaves out EGU and sends PREC as zero.
+  const hasConnected = fields.EGU !== undefined;
   return {
     kind: "found",
     metadata: {
       pvName,
       DBRType: textOf(fields.DBRType),
       NELM: numberOf(fields.elementCount ?? fields.NELM),
-      PREC: numberOf(fields.PREC),
-      EGU: textOf(fields.EGU),
+      PREC: numberOf(hasConnected ? fields.PREC : (fields.precision ?? fields.PREC)),
+      EGU: textOf(fields.EGU ?? fields.units),
       scalar: fields.scalar === "true",
       applianceIdentity: textOf(fields.applianceIdentity),
       computedEventRate: numberOf(fields.computedEventRate),
