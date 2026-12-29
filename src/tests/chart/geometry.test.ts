@@ -6,7 +6,8 @@ import { nearestSeries, valueAt } from "../../chart/nearest";
 import type { Scale } from "../../chart/scale";
 import { type PathSink, traceSteps } from "../../chart/tracePath";
 import { summarizeColumns } from "../../core/columnSummary";
-import { type Row, samplesOf } from "../core/columns";
+import type { Samples } from "../../core/samples";
+import { LOST_UNKNOWN, lostAt, type Row, samplesOf, withLosses } from "../core/columns";
 import { axisOf, seriesOf } from "./scene";
 
 const window = { start: 0, end: 100 };
@@ -95,6 +96,37 @@ describe("the path of a line", () => {
     expect(pathOf([0, 5], [30, "NaN"], [70, 8])).toBe("M0,5 L0.5,5 L0.5,5 L3.5,5 M7.5,8 L10,8");
   });
 
+  const pathWithLoss = (samples: Samples) => {
+    const points: string[] = [];
+    const sink: PathSink = {
+      moveTo: (x, y) => points.push(`M${x},${y}`),
+      lineTo: (x, y) => points.push(`L${x},${y}`),
+    };
+    traceSteps(summarizeColumns(samples, window, 10), (value) => value, { from: 0, to: 10 }, sink);
+    return points.join(" ");
+  };
+
+  test("it ends where the archiver lost the PV and goes on at the next sample", () => {
+    const samples = samplesOf([-5, 5], [70, 8]);
+    expect(pathWithLoss(withLosses(samples, [1, lostAt(32)]))).toBe("M0,5 L3.2,5 M7.5,8 L10,8");
+  });
+
+  test("without the time of the loss it ends at the last sample, which can still be seen", () => {
+    const samples = samplesOf([-5, 5], [20, 6], [70, 8]);
+    expect(pathWithLoss(withLosses(samples, [2, LOST_UNKNOWN]))).toBe("M0,5 L2.5,5 L2.5,6 L3.5,6 M7.5,8 L10,8");
+  });
+
+  test("a loss before the start or until after the end is a gap too", () => {
+    expect(pathWithLoss(withLosses(samplesOf([-50, 5], [70, 8]), [1, lostAt(-20)]))).toBe("M7.5,8 L10,8");
+    expect(pathWithLoss(withLosses(samplesOf([20, 5], [170, 8]), [1, lostAt(60)]))).toBe("M0,5 L2.5,5 L2.5,5 L6,5");
+    expect(pathWithLoss(withLosses(samplesOf([-50, 5], [170, 8]), [1, LOST_UNKNOWN]))).toBe("");
+  });
+
+  test("a sample that is older than the loss was valid until the next one", () => {
+    const samples = samplesOf([0, 5], [50, 8]);
+    expect(pathWithLoss(withLosses(samples, [1, lostAt(60)]))).toBe(pathOf([0, 5], [50, 8]));
+  });
+
   test("it begins and ends where the answers do", () => {
     expect(pathBetween(2, 7, [30, 5], [50, 8])).toBe("M2,5 L3.5,5 L3.5,5 L5.5,5 L5.5,8 L7,8");
     expect(pathBetween(0, 7, [-5, 5])).toBe("M0,5 L7,5");
@@ -145,6 +177,11 @@ describe("the closest series", () => {
     expect(valueAt(seriesOf([]), 50, window)).toBeNull();
   });
 
+  test("it has no value while the archiver had lost it", () => {
+    const series = { ...seriesOf([]), samples: withLosses(samplesOf([0, 5], [70, 8]), [1, lostAt(30)]) };
+    expect([30, 31, 69, 70].map((time) => valueAt(series, time, window))).toEqual([5, null, null, 8]);
+  });
+
   test("it has no value outside the time that was answered", () => {
     const known = seriesOf([[10, 9]], { answered: { start: 5, end: 40 } });
     expect([4, 5, 40, 41].map((time) => valueAt(known, time, window))).toEqual([null, 9, 9, null]);
@@ -174,6 +211,11 @@ describe("alarm runs", () => {
 
   test("codes the archiver did not send are not alarms", () => {
     expect(alarmRuns(samplesOf([10, 0, -1]), window, 100)).toEqual([]);
+  });
+
+  test("an alarm is not carried into the time that the archiver had lost the PV", () => {
+    const samples = withLosses(samplesOf([0, 1, 2], [70, 1, 0]), [1, lostAt(30)]);
+    expect(alarmRuns(samples, window, 10)).toEqual([{ severity: 2, from: 0, to: 3 }]);
   });
 
   test("an alarm is not carried past the time that was answered", () => {

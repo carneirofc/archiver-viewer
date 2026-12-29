@@ -1,4 +1,4 @@
-import { SECOND } from "../support/time";
+import { MINUTE, plus, SECOND } from "../support/time";
 import { CURRENT } from "./archivedVariables";
 import { expectedRows } from "./expectedRows";
 import { expect, linkTo, test } from "./test";
@@ -31,4 +31,26 @@ test("auto scroll shows the new samples of the archiver", async ({ viewer, archi
     archived.slice(0, shown.length)
   );
   await expect(viewer.latestAlert).toHaveText("No alerts");
+});
+
+test("the data is not called recent when the clock of the computer is behind", async ({
+  page,
+  viewer,
+  archiver,
+  period,
+}) => {
+  const lateBy = 100 * SECOND;
+  const nowOfComputer = plus(period.end, -lateBy);
+  const window = { start: plus(nowOfComputer, -MINUTE), end: nowOfComputer };
+  await expect
+    .poll(async () => (await archiver.samples(CURRENT, { start: nowOfComputer, end: period.end })).length, {
+      message: "samples that the computer takes for the future",
+    })
+    .toBeGreaterThan(0);
+  await page.clock.install({ time: nowOfComputer });
+  await viewer.open(linkTo(window, CURRENT));
+
+  const status = page.getByRole("contentinfo");
+  await expect(status).toContainText("The clocks of this computer and of the server differ by about 2 min");
+  await expect(status).not.toContainText("ago");
 });

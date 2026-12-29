@@ -22,6 +22,17 @@ The table below the chart shows the value of every PV at the crosshair, or at th
 
 "No data" means that the archiver has no value of the PV for that time.
 
+## Gaps in a line
+
+A line stops where the archiver lost its connection to the PV, and goes on at the first sample after that. The table of PVs shows no value inside such a gap:
+
+- **Disconnected:** the archiver stored when it lost the connection, and the line ends there. The archiver notices a PV that leaves without a word, as after a network fault, about 30 seconds late. Until then the line shows the last value.
+- **Not known:** nothing says how long the last value was right, so the line ends at the last sample. This is so when the archiver was started again, or the PV was paused and resumed. A PV that rarely changes can have a long gap then, from its last change before that to the first one after it.
+
+With **Optimize?**, the archiver only says that the connection changed during an average. The gap then begins where the averages stop changing, or one average before the mark when the PV is often quiet for as long. **Disconnected** is not said. Zoom in until the chart shows samples to see when the connection was lost.
+
+The archiver writes this into the first sample after the gap. While a PV is still away, the line goes on with the last value, and [a note](./follow-new-data.mdx#a-pv-without-new-samples) appears after a while. **View Data** and exports list the samples as before.
+
 ## Table of samples
 
 **View Data** opens a table with the time, value, severity and status of each sample in the window. **Close** closes it.

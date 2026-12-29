@@ -1,12 +1,13 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { latestReading, type Reading, readingAt, seriesScene } from "../../app/scene";
+import { silentVariables } from "../../app/silence";
 import { type Series, seriesOf, viewOf } from "../../app/state";
 import { describeUpdates, isBehind } from "../../app/updates";
 import { inkOn } from "../../chart/color";
 import { parseColor, toHex } from "../../core/color";
 import type { EpochMs, TimeWindow } from "../../core/timeWindow";
 import { severityName } from "../../domain/alarms";
-import { formatDayStamp, formatPreciseStamp } from "../../domain/timestamp";
+import { formatClockOrDate, formatDayStamp, formatPreciseStamp } from "../../domain/timestamp";
 import type { Variable } from "../../domain/variable";
 import { Check } from "../controls/Check";
 import { DataDialog } from "./DataDialog";
@@ -52,9 +53,10 @@ function listedChannels(variables: readonly Variable[], filter: string): readonl
 }
 
 export function ChannelTable() {
-  const { cursor } = useServices();
+  const { cursor, now } = useServices();
   const { variables, window, reference } = useViewerState(viewOf);
   const series = useViewerState((state) => state.series);
+  const silent = useMemo(() => silentVariables({ variables, window }, series, now()), [variables, window, series, now]);
   const isAtCursor = useStore(cursor, (point) => point !== null);
   const [shownData, setShownData] = useState<string | null>(null);
   const closeData = useCallback(() => setShownData(null), []);
@@ -109,6 +111,7 @@ export function ChannelTable() {
               variable={variable}
               series={seriesOf({ series }, variable.name)}
               reference={reference}
+              silentSince={silent.get(variable.name) ?? null}
               window={window}
               onShowData={setShownData}
             />
@@ -188,6 +191,8 @@ interface ChannelRowProps {
   readonly variable: Variable;
   readonly series: Series;
   readonly reference: EpochMs;
+  /** The time of the last sample, when that is unusually long ago. */
+  readonly silentSince: EpochMs | null;
   readonly window: TimeWindow;
   readonly onShowData: (name: string) => void;
 }
@@ -198,11 +203,14 @@ const ChannelRow = memo(function ChannelRow({
   variable,
   series,
   reference,
+  silentSince,
   window,
   onShowData,
 }: ChannelRowProps) {
   const { viewer, cursor, now } = useServices();
   const { chart } = useTheme();
+  const isAtCursor = useStore(cursor, (point) => silentSince !== null && point !== null);
+  const saysSilent = silentSince !== null && !isAtCursor;
   const { name, visible, difference, optimized, bins } = variable;
   const scene = useMemo(
     () => seriesScene(variable, series, { number, reference }, chart),
@@ -270,15 +278,21 @@ const ChannelRow = memo(function ChannelRow({
       </td>
       {series.status === "plotted" ? (
         <>
-          <td className={`number data ${styles.value} ${scene.isCurrent ? "" : styles.stale}`}>
+          <td className={`number data ${styles.value} ${scene.isCurrent && !saysSilent ? "" : styles.stale}`}>
             <LiveText text={valueText} subscribe={cursor.subscribe} />{" "}
             <LiveText className="quiet" text={unitText} subscribe={cursor.subscribe} />
           </td>
           {scene.isCurrent ? (
             <>
-              <td className="sample-time data quiet">
-                <LiveText text={timeText} subscribe={cursor.subscribe} />
-              </td>
+              {saysSilent ? (
+                <td className="sample-time quiet" title={formatPreciseStamp(silentSince)}>
+                  No new sample since {formatClockOrDate(silentSince, now())}
+                </td>
+              ) : (
+                <td className="sample-time data quiet">
+                  <LiveText text={timeText} subscribe={cursor.subscribe} />
+                </td>
+              )}
               <td>
                 <LiveSeverity read={read} />
               </td>

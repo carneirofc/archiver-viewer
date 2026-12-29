@@ -18,13 +18,30 @@ It turns off, with a message, when you leave the present: by dragging the chart 
 
 The line at the bottom says until when the chart has data, and how old that is. With several PVs, it is the time of the one that is furthest behind.
 
+The age is measured with the clock of your computer, which the viewer compares with the clock of the server of the page every 5 minutes. When they differ by more than a minute, or the server sends no time, the line gives the time without an age. A computer whose clock is behind asks for the time that it takes for the present, so it does not show the newest samples.
+
 Next to it, a warning appears when something is wrong:
 
-| Warning                  | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| "1 of 3 PVs not loaded"  | The first load of a PV failed                                                                                                                                                                                                                                                                                                                                                                                            |
-| "1 of 3 PVs not updated" | A PV was loaded, but its latest update failed or is late                                                                                                                                                                                                                                                                                                                                                                 |
-| "No new sample since …"  | The archiver answers, but has no newer sample of any PV in the list. This is noticed after one to six minutes with PVs that change every few seconds, and later with averages over long periods. The archiver has to know the usual rate of a PV that had samples until then. It is not said while a PV loads, or is so far behind that it may have newer samples, nor for a period that ended more than two minutes ago |
+| Warning                                                               | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| "The clocks of this computer and of the server differ by about 5 min" | One of the two is wrong. If it is the computer, correct its clock, and then press **Now**                                                                                                                                                                                                                                                                                                                                |
+| "1 of 3 PVs not loaded"                                               | The first load of a PV failed                                                                                                                                                                                                                                                                                                                                                                                            |
+| "1 of 3 PVs not updated"                                              | A PV was loaded, but its latest update failed or is late                                                                                                                                                                                                                                                                                                                                                                 |
+| "No new sample since …"                                               | The archiver answers, but has no newer sample of any PV in the list. This is noticed after one to six minutes with PVs that change every few seconds, and later with averages over long periods. The archiver has to know the usual rate of a PV that had samples until then. It is not said while a PV loads, or is so far behind that it may have newer samples, nor for a period that ended more than two minutes ago |
+
+## A PV without new samples
+
+"No new sample since 10:49:48" in the row of a PV, and "1 of 3 PVs without a new sample" at the bottom, mean that the PV has been quiet for much longer than usual, while the archiver has newer samples of other PVs. Its value is grey. This is a note and not an alarm: the device can be away, or the value has just not changed.
+
+The note appears when the last sample is older than all of these:
+
+- 2 minutes
+- 5 times the longest distance between two of the loaded samples
+- 20 times the usual distance, from the rate and the sampling period that the archiver knows
+
+With fewer than 20 loaded distances, it takes 100 times the usual distance instead. A PV that the archiver knows for at most two samples a minute never gets the note then. So a PV with one sample a second gets it after 2 minutes, and one with a sample every 10 seconds after 3 to 17 minutes. A set point that rarely changes gets none.
+
+The note is not shown for a period that ended more than two minutes ago.
 
 ## When a PV is not up to date
 

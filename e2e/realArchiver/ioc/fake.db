@@ -73,6 +73,7 @@ record(calc, "FAKE:Toy-Vacuum:Not-Finite") {
   field(SCAN, "1 second")
   field(INPA, "FAKE:Demo-Beam:Current")
   field(CALC, "(A%5=0)?NaN:((A%5=1)?Inf:((A%5=2)?-Inf:A))")
+  field(EGU, "\"Hg")
   field(PREC, "1")
 }
 

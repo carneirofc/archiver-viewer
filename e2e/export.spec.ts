@@ -25,7 +25,7 @@ test("the exported workbook has the plotted samples and the metadata", async ({ 
 
   const current = sheetOf("FAKE_Demo-Beam_Stored-Current");
   expect(current).toHaveLength(61);
-  expect(current[1]).toEqual({ x: "10/03/2024, 11:00:10.000", y: 101.04, status: 0, severity: 0 });
+  expect(current[1]).toEqual({ x: "10/03/2024, 11:00:10.000 -03:00", y: 101.04, status: 0, severity: 0 });
   expect(sheetOf("3").map(({ y }) => y)).toEqual(
     Array.from({ length: 61 }, (_, index) => MODE.valueAt(Date.UTC(2024, 2, 10, 14) / 1000 + index * 10))
   );
@@ -71,8 +71,8 @@ test("the tables and the workbook end with the newest average, whose time is aft
   ]);
   const sheets = await viewer.exportedSheets(testInfo.outputPath("averages.xlsx"));
   expect(sheets["FAKE_Demo-Position_Fast-Value"].slice(-2)).toEqual([
-    { x: "10/03/2024, 11:09:45.000", y: 1, status: 0, severity: 0 },
-    { x: "10/03/2024, 11:10:15.000", y: 7, status: 0, severity: 0 },
+    { x: "10/03/2024, 11:09:45.000 -03:00", y: 1, status: 0, severity: 0 },
+    { x: "10/03/2024, 11:10:15.000 -03:00", y: 7, status: 0, severity: 0 },
   ]);
 });
 
@@ -85,7 +85,7 @@ test.describe("in a browser with another language", () => {
     const sheets = await viewer.exportedSheets(testInfo.outputPath("times.xlsx"));
     const rows = sheets["FAKE_Demo-Beam_Stored-Current"] as { x: string }[];
     const times = rows.map(({ x }) => x);
-    expect(times.slice(0, 2)).toEqual(["10/03/2024, 11:00:00.000", "10/03/2024, 11:00:10.000"]);
+    expect(times.slice(0, 2)).toEqual(["10/03/2024, 11:00:00.000 -03:00", "10/03/2024, 11:00:10.000 -03:00"]);
   });
 });
 

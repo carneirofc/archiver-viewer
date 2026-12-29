@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { CLOCKS_AGREE, type ClockState } from "../../app/clockCheck";
 import { describePicture } from "../../app/pictureAge";
+import { silentVariables } from "../../app/silence";
+import { viewOf } from "../../app/state";
 import { NOW } from "./fakes";
-import { followLive, openLive, pass, SECOND, setClocks } from "./liveArchive";
+import { followLive, type LiveArchive, openLive, pass, SECOND, setClocks } from "./liveArchive";
 
 const A = "FAKE:Demo-Beam:Current";
 const B = "FAKE:Demo-Beam:Energy";
@@ -11,7 +14,7 @@ afterEach(() => void vi.useRealTimers());
 
 type App = Awaited<ReturnType<typeof openLive>>;
 
-const pictureOf = (app: App) => describePicture(app.state(), Date.now());
+const pictureOf = (app: App, clocks: ClockState = CLOCKS_AGREE) => describePicture(app.state(), Date.now(), clocks);
 
 async function countSilentLooks(app: App, seconds: number, step = 5): Promise<number> {
   let silent = 0;
@@ -48,7 +51,7 @@ describe("how old the picture is", () => {
 
   test("a variable that was never loaded is counted", async () => {
     const app = await openLive([A, B], { prepare: (archive) => (archive.samplesAnswer = () => 503) });
-    expect(pictureOf(app)).toEqual({ text: "", warning: "2 of 2 PVs not loaded" });
+    expect(pictureOf(app)).toEqual({ text: "", warning: "2 of 2 PVs not loaded", note: null });
   });
 
   test("it is not counted as not updated as well", async () => {
@@ -76,6 +79,28 @@ describe("how old the picture is", () => {
     const app = await openLive([A]);
     await pass(seconds);
     expect(pictureOf(app)?.text).toContain(`, ${text} ago`);
+  });
+});
+
+describe("a clock that cannot be trusted", () => {
+  test("the age is not told while the time of the server is not known", async () => {
+    const app = await openLive([A]);
+    expect(pictureOf(app, null)).toMatchObject({
+      text: expect.stringMatching(/^Data until \d\d\/03\/2024 \d\d:00:00$/) as string,
+      warning: null,
+    });
+  });
+
+  test.each([
+    [61 * SECOND, "1 min"],
+    [(3 * 3600 - 1) * SECOND, "3 h"],
+    [1033 * 86_400 * SECOND, "1033 d"],
+  ])("with a difference of %d ms the age is not told, and a warning says so", async (difference, written) => {
+    const app = await openLive([A]);
+    expect(pictureOf(app, { difference })).toMatchObject({
+      text: expect.stringMatching(/:00:00$/) as string,
+      warning: `The clocks of this computer and of the server differ by about ${written}`,
+    });
   });
 });
 
@@ -419,4 +444,66 @@ test("a window that was hidden is updated when it is seen again", async () => {
   expect(app.archive.askedFor(A, since)).toEqual([]);
   await pass(0.2);
   expect(app.archive.askedFor(A, since)).toHaveLength(1);
+});
+
+describe("one variable without new samples, while others have them", () => {
+  const DAY = 86_400;
+  const noteAfter = async (seconds: number, prepare?: (archive: LiveArchive) => void, stops = true, listed = B) => {
+    const app = await followLive([A, listed], { prepare });
+    const stopped = Date.now();
+    if (stops) {
+      app.archive.stopOf = (name) => (name === B ? stopped : Infinity);
+    }
+    await pass(seconds);
+    const { variables, window } = viewOf(app.state());
+    return { app, silent: [...silentVariables({ variables, window }, app.state().series, Date.now()).keys()] };
+  };
+  const everyOfB =
+    (period: number, rate = SECOND / period) =>
+    (archive: LiveArchive) => {
+      archive.periodOf = (name) => (name === B ? period : SECOND);
+      archive.rateOf = (name) => (name === B ? rate : 1);
+    };
+
+  test("a note says how many, and it is not a warning", async () => {
+    const { app, silent } = await noteAfter(150);
+    expect(silent).toEqual([B]);
+    expect(pictureOf(app)).toMatchObject({ warning: null, note: "1 of 2 PVs without a new sample" });
+    app.archive.stopOf = () => Infinity;
+    await pass(6);
+    expect(pictureOf(app)?.note).toBeNull();
+  });
+
+  test("it is not said within two minutes", async () => {
+    expect((await noteAfter(110)).silent).toEqual([]);
+  });
+
+  test("it is still said when the last samples have left the window", async () => {
+    expect((await noteAfter(2 * 3600)).silent).toEqual([B]);
+  });
+
+  test("averages that the archiver repeats are not new samples", async () => {
+    const { app, silent } = await noteAfter(
+      300,
+      (archive) => (archive.repeatsAverages = true),
+      true,
+      `optimized_600(${B})`
+    );
+    expect(app.held(B)?.samples.times.at(-1)).toBeGreaterThan(Date.now() - 60 * SECOND);
+    expect(silent).toEqual([B]);
+  });
+
+  test.each([
+    ["changes every ten minutes", 600 * SECOND, 1 / 600],
+    ["never changes, and was counted once by the archiver", DAY * SECOND, 1 / 60],
+    ["has an unknown rate", 600 * SECOND, 0],
+  ])("it is not said of a variable that %s", async (_what, period, rate) => {
+    expect((await noteAfter(1100, everyOfB(period, rate), false)).silent).toEqual([]);
+  });
+
+  test("a slower variable gets it later", async () => {
+    const prepare = everyOfB(20 * SECOND);
+    expect((await noteAfter(300, prepare)).silent).toEqual([]);
+    expect((await noteAfter(500, prepare)).silent).toEqual([B]);
+  });
 });

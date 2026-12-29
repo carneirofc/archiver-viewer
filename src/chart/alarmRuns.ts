@@ -1,4 +1,4 @@
-import { heldIndexAt, type SampleColumns } from "../core/samples";
+import { gapBefore, heldIndexAt, type SampleColumns } from "../core/samples";
 import type { EpochMs, TimeWindow } from "../core/timeWindow";
 
 export interface AlarmRun {
@@ -24,7 +24,8 @@ function severityByColumn(
     if (severity <= 0) {
       continue;
     }
-    const until = index + 1 < times.length ? Math.min(end, times[index + 1]) : Math.min(end, answeredUntil);
+    const next = gapBefore(samples, index + 1)?.start ?? times[index + 1];
+    const until = Math.min(end, index + 1 < times.length ? next : answeredUntil);
     if (until < start) {
       continue;
     }

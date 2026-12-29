@@ -3,6 +3,7 @@ import {
   closestIndex,
   firstIndexAfter,
   firstIndexFrom,
+  gapBefore,
   heldIndexAt,
   joinSamples,
   NO_SAMPLES,
@@ -11,7 +12,7 @@ import {
   samplesWithin,
   sliceSamples,
 } from "../../core/samples";
-import { samplesOf } from "./columns";
+import { LOST_UNKNOWN, lostAt, samplesOf, withLosses } from "./columns";
 
 const samples = samplesOf([10, 1], [20, 2], [20, 3], [30, "off", 2, 7], [40, null, 3, 9]);
 
@@ -133,5 +134,24 @@ describe("a reply that repeats the end", () => {
   test("a held sample that the reply no longer has disappears with its text", () => {
     const joined = replaceSamplesFrom(samplesOf([1, 1], [5, "off"], [9, 9]), 4, samplesOf([1, 1], [9, 9]));
     expect([Array.from(joined.times), joined.specials.size]).toEqual([[1, 9], 0]);
+  });
+});
+
+describe("a sample after a loss", () => {
+  const samples = withLosses(samplesOf([1, 5], [2, 6], [9, 7]), [2, lostAt(4)]);
+
+  test("has a gap before it, from the loss on", () => {
+    expect(gapBefore(samples, 2)).toEqual({ start: 4, end: 9, isRecorded: true });
+    expect(gapBefore(withLosses(samples, [2, LOST_UNKNOWN]), 2)).toEqual({ start: 2, end: 9, isRecorded: false });
+    expect(gapBefore(samples, 1)).toBeNull();
+    expect(gapBefore(withLosses(samples, [0, LOST_UNKNOWN]), 0)).toBeNull();
+  });
+
+  test("keeps it when samples are cut and joined", () => {
+    const gap = { start: 4, end: 9, isRecorded: true };
+    expect(gapBefore(sliceSamples(samples, 1, 3), 1)).toEqual(gap);
+    expect(gapBefore(joinSamples(samplesOf([0, 1]), samples), 3)).toEqual(gap);
+    expect(gapBefore(joinSamples(samples, samplesOf([10, 1])), 2)).toEqual(gap);
+    expect(gapBefore(replaceSamplesFrom(samplesOf([1, 5], [2, 6]), 2, sliceSamples(samples, 1, 3)), 2)).toEqual(gap);
   });
 });

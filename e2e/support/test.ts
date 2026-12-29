@@ -45,6 +45,15 @@ export const test = base.extend<Fixtures>({
   viewer: async ({ page, archiver, uncaughtErrors }, use) => {
     await page.addInitScript(recordCanvasDrawing);
     await page.clock.install({ time: NOW });
+    // The server of the page has the time of the real world, which the clock of the page left.
+    await page.route("/", async (route) => {
+      if (route.request().method() !== "HEAD") {
+        await route.fallback();
+        return;
+      }
+      const now = await page.evaluate(() => Date.now());
+      await route.fulfill({ headers: { date: new Date(now).toUTCString() } });
+    });
     await use(new Viewer(page, archiver));
   },
   compatibleViewer: async ({ page, archiver, viewer }, use) => {

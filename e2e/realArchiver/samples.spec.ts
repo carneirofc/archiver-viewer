@@ -85,6 +85,14 @@ test("a constant is shown with its only sample, from before the window", async (
   await expect(viewer.latestAlert).toHaveText("No alerts");
 });
 
+test("a variable with a double quote in its unit is shown", async ({ viewer, archiver, period }) => {
+  expect((await archiver.metadata(NOT_FINITE)).EGU).toBe('"Hg');
+  await viewer.open(linkTo(period, NOT_FINITE));
+
+  await expectSamplesOf(viewer, archiver, NOT_FINITE, period);
+  await viewer.expectEntries([{ name: NOT_FINITE, unit: '"Hg' }]);
+});
+
 test("samples have the severity and the status of their alarm", async ({ viewer, archiver, period }) => {
   await viewer.open(linkTo(period, CURRENT, NOT_FINITE));
 

@@ -156,3 +156,28 @@ test("a difference that is not known yet is not shown as the plain value", async
   expect(rowOf(A)).not.toHaveTextContent("7.000");
   expect(rowOf(A)).toHaveTextContent("Not updated");
 });
+
+describe("a variable that has been silent for unusually long", () => {
+  const everySecond = ({ window }: SampleRequest, stop = Infinity): Samples => {
+    const [first, last] = [window.start, Math.min(window.end, stop)].map((time) => Math.floor(time / 1000));
+    return samplesOf(
+      ...Array.from({ length: last - first + 1 }, (_, index) => [(first + index) * 1000, index] as const)
+    );
+  };
+
+  test("its row says since when, as a note, until the crosshair is on the chart", async () => {
+    const app = await open(`?pv=${A}&pv=${B}`, (archiver) => {
+      archiver.answerSamples = (request) => everySecond(request);
+    });
+    await app.startFollowing();
+    app.archiver.answerSamples = (request) => everySecond(request, request.name === A ? NOW : Infinity);
+    await app.passTicks(60);
+    expect(rowOf(A)).toHaveTextContent(/No new sample since \d\d:00:00/);
+    expect(within(rowOf(A)).queryByRole("button", { name: `Retry ${A}` })).toBeNull();
+    expect(rowOf(B)).not.toHaveTextContent("No new sample");
+    expect(screen.getByText("1 of 2 PVs without a new sample")).toBeVisible();
+    expect(screen.queryByText(/not updated/i)).toBeNull();
+    act(() => app.services.cursor.set(() => ({ time: NOW - MINUTE, x: 0, y: 0, nearest: null })));
+    expect(rowOf(A)).not.toHaveTextContent("No new sample");
+  });
+});

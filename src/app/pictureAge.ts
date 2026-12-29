@@ -2,6 +2,8 @@ import type { Samples } from "../core/samples";
 import { type EpochMs, lengthOf } from "../core/timeWindow";
 import { UNIT_MILLISECONDS } from "../domain/periods";
 import { formatRecent, formatStamp } from "../domain/timestamp";
+import type { ClockState } from "./clockCheck";
+import { silentVariables } from "./silence";
 import { type Series, seriesOf, type ViewerState, viewOf } from "./state";
 import { isBehind } from "./updates";
 
@@ -17,6 +19,8 @@ const STILL_NOW = 2 * MINUTE;
 export interface Picture {
   readonly text: string;
   readonly warning: string | null;
+  /** What may be all right, such as a PV that has had no new sample for long. */
+  readonly note: string | null;
 }
 
 interface Answer {
@@ -27,19 +31,17 @@ interface Answer {
   readonly averageLength: number;
 }
 
-function formatAge(milliseconds: number): string {
-  const age = Math.max(0, milliseconds);
-  if (age < RECENT) {
-    return "less than 10 s ago";
-  }
+function formatDuration(milliseconds: number, round = Math.floor): string {
   const units: readonly (readonly [number, string])[] = [
     [DAY, "d"],
     [HOUR, "h"],
     [MINUTE, "min"],
   ];
-  const [length, name] = units.find(([unit]) => age >= unit) ?? [SECOND, "s"];
-  return `${Math.floor(age / length)} ${name} ago`;
+  const [length, name] = units.find(([unit]) => milliseconds >= unit) ?? [SECOND, "s"];
+  return `${round(milliseconds / length)} ${name}`;
 }
+
+const formatAge = (age: number): string => (age < RECENT ? "less than 10 s ago" : `${formatDuration(age)} ago`);
 
 function usualGapOf({ metadata }: Series): number | null {
   const rate = metadata?.computedEventRate ?? 0;
@@ -99,7 +101,8 @@ function describeSilence(answers: readonly Answer[], now: EpochMs): readonly str
   return isSilent ? [`No new sample since ${formatRecent(newest, now)}`] : [];
 }
 
-export function describePicture(state: ViewerState, now: EpochMs): Picture | null {
+/** The age is measured with the clock of the computer, so it is only told while the server agrees with that clock. */
+export function describePicture(state: ViewerState, now: EpochMs, clocks: ClockState): Picture | null {
   const { variables } = viewOf(state);
   if (variables.length === 0) {
     return null;
@@ -109,7 +112,11 @@ export function describePicture(state: ViewerState, now: EpochMs): Picture | nul
     const count = all.filter(isCounted).length;
     return count === 0 ? [] : [`${count} of ${all.length} PVs ${text}`];
   };
+  const difference = clocks?.difference ?? 0;
   const problems = [
+    ...(difference > 0
+      ? [`The clocks of this computer and of the server differ by about ${formatDuration(difference, Math.round)}`]
+      : []),
     ...countOf(({ status }) => status === "failed", "not loaded"),
     ...countOf((series) => series.status === "plotted" && isBehind(series), "not updated"),
   ];
@@ -117,8 +124,11 @@ export function describePicture(state: ViewerState, now: EpochMs): Picture | nul
   const isLoading = all.some(({ status, updates }) => status === "loading" || updates === "loading");
   const silence = isLoading ? [] : describeSilence(answers, now);
   const until = Math.min(...answers.map((answer) => answer.until));
+  const silent = silentVariables(viewOf(state), state.series, now).size;
+  const age = clocks === null || difference > 0 ? "" : `, ${formatAge(now - until)}`;
   return {
-    text: answers.length === 0 ? "" : `Data until ${formatStamp(until)}, ${formatAge(now - until)}`,
+    text: answers.length === 0 ? "" : `Data until ${formatStamp(until)}${age}`,
     warning: [...problems, ...silence].join(". ") || null,
+    note: silent === 0 ? null : `${silent} of ${all.length} PVs without a new sample`,
   };
 }

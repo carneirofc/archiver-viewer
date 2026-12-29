@@ -246,6 +246,18 @@ describe("the length of the window", () => {
     expect(screen.getByRole("combobox", { name: "Interval unit" })).toHaveValue("hour");
   });
 
+  test("a date that the clocks skip is refused, and the message says why", async () => {
+    const { user, minutes, viewer } = await open("");
+    const end = screen.getByRole("textbox", { name: "End" });
+    await user.clear(end);
+    await user.type(end, "04/11/2018 00:30:00{Enter}");
+    expect(minutes()).toEqual([-10, 0]);
+    expect(end).toBeInvalid();
+    expect(viewer.state.get().alerts[0].message).toBe(
+      "End was not changed. 04/11/2018 00:30:00 does not exist, because the clocks go forward at that time."
+    );
+  });
+
   test.each(["{Enter}", "0{Enter}"])("an interval of %j is refused and moves nothing", async (text) => {
     const { user, minutes, viewer } = await open("");
     await user.clear(amount());

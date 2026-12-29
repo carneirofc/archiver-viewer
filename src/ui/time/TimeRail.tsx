@@ -1,6 +1,6 @@
 import { viewOf } from "../../app/state";
 import type { EpochMs } from "../../core/timeWindow";
-import { formatStamp, parseStamp } from "../../domain/timestamp";
+import { formatStamp, isSkippedByClocks, parseStamp } from "../../domain/timestamp";
 import type { Anchor } from "../../domain/view";
 import { DraftField } from "../controls/DraftField";
 import { useServices } from "../services";
@@ -20,7 +20,9 @@ function TimeField({ name, title, time, onSubmit }: TimeFieldProps) {
   const submit = (text: string): boolean => {
     const written = parseStamp(text);
     if (written === null || written > now()) {
-      const rule = "Write a past time as day/month/year hour:minute:second.";
+      const rule = isSkippedByClocks(text)
+        ? `${text.trim()} does not exist, because the clocks go forward at that time.`
+        : "Write a past time as day/month/year hour:minute:second.";
       viewer.notify("warning", name, `${name} was not changed. ${rule}`);
       return false;
     }

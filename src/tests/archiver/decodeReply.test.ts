@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { decodeReply, MalformedReply, quoteBareWords } from "../../archiver/decodeReply";
+import { decodeReply, MalformedReply, quoteBareWords, repairHead } from "../../archiver/decodeReply";
 import { sampleAt } from "../../core/samples";
 
 const reply = (...entries: string[]): string =>
@@ -113,4 +113,94 @@ test.each([
 ])("the description counts the elements of %s", (_values, values, elements) => {
   const data = values.map((value, index) => entry(index, value)).join();
   expect(decodeReply(`[{ "meta": {}, "data": [${data}] }]`)?.description?.elements).toBe(elements);
+});
+
+describe("what the archiver says about its connection", () => {
+  const marked = (secs: number, val: string, fields: object): string =>
+    `${entry(secs, val).slice(0, -2)}, "fields": ${JSON.stringify(fields)} }`;
+  const lossesOf = (...entries: string[]) => [...(decodeReply(reply(...entries))?.losses ?? [])];
+
+  test("the first sample after a loss has the time of the loss", () => {
+    const fields = { cnxlostepsecs: "4", cnxregainedepsecs: "9" };
+    expect(lossesOf(entry(1, "5"), marked(8, "6", fields))).toEqual([[1, { from: 4000, isRecorded: true }]]);
+  });
+
+  test.each([
+    { cnxlostepsecs: "0", startup: "true", cnxregainedepsecs: "9" },
+    { cnxlostepsecs: "4", startup: "true", cnxregainedepsecs: "9" },
+    { cnxlostepsecs: "0", cnxregainedepsecs: "9" },
+    { cnxlostepsecs: "soon", cnxregainedepsecs: "9" },
+  ])("without a usable time, nothing is known since the sample before: %o", (fields) => {
+    expect(lossesOf(entry(1, "5"), marked(8, "6", fields))).toEqual([[1, { from: null, isRecorded: false }]]);
+  });
+
+  test("other fields do not mean a loss", () => {
+    expect(lossesOf(marked(1, "5", { DESC: "a", HIHI: "9" }))).toEqual([]);
+  });
+
+  test("a mark moves with its sample when they are sorted", () => {
+    const fields = { cnxlostepsecs: "4", cnxregainedepsecs: "9" };
+    expect(lossesOf(marked(8, "6", fields), entry(1, "5"))).toEqual([[1, { from: 4000, isRecorded: true }]]);
+  });
+
+  const change = { connectionChange: "true" };
+  const steady = Array.from({ length: 5 }, (_, index) => entry(10 * index, `[${index},1,0,9,10]`));
+
+  test("averages that repeat before a mark are bins without samples", () => {
+    const silent = [50, 60, 70].map((secs) => entry(secs, "[4,1,0,9,10]"));
+    const marks = lossesOf(...steady, ...silent, marked(80, "[7,1,0,9,3]", change));
+    expect(marks).toEqual([[8, { from: 50_000, isRecorded: false }]]);
+  });
+
+  test("a mark that the archiver repeats for bins without samples counts once", () => {
+    const repeated = [60, 70].map((secs) => marked(secs, "[7,1,0,9,3]", change));
+    const marks = lossesOf(...steady, marked(50, "[7,1,0,9,3]", change), ...repeated);
+    expect(marks).toEqual([[5, { from: null, isRecorded: false }]]);
+  });
+
+  test("a PV that is silent for as long at other times may have been connected", () => {
+    const silent = (from: number, value: number) => [0, 10, 20].map((secs) => entry(from + secs, `[${value},0,1,1,1]`));
+    const marks = lossesOf(...silent(0, 1), ...silent(30, 2), marked(60, "[3,0,3,3,1]", change));
+    expect(marks).toEqual([[6, { from: null, isRecorded: false }]]);
+  });
+});
+
+describe("a head that the archiver wrote without escaping its values", () => {
+  const replyWith = (unit: string, ...entries: string[]): string =>
+    `[ \n{ "meta": { "name": "FAKE:Audit:Inch" , "EGU": "${unit}" , "PREC": "1" },\n"data": [ \n${entries.join(",\n")}\n] }\n ]\n`;
+
+  test.each(['"Hg', 'in"', '"', '6" pipe', 'a", b', "a\\c", "tab\there", '"" } ]'])(
+    "the unit %s is read as it is",
+    (unit) => {
+      const samples = decodeReply(replyWith(unit, entry(1, "29.9"), entry(2, "30")));
+      expect(samples?.description).toMatchObject({ unit, precision: 1 });
+      expect([...(samples?.values ?? [])]).toEqual([29.9, 30]);
+    }
+  );
+
+  test("the samples can have bare words and texts with quotes as well", () => {
+    const text = replyWith('"Hg', entry(1, "NaN"), entry(2, '"say \\"NaN\\""'), entry(3, "-Infinity"));
+    expect(valuesOf(text).map(([, value]) => value)).toEqual(["NaN", 'say "NaN"', "-Infinity"]);
+  });
+
+  test("a valid head is not written again", () => {
+    const text = replyWith("a\\\\b \\u00b0", entry(1, "NaN"));
+    expect(repairHead(text)).toBe(text);
+    expect(decodeReply(text)?.description?.unit).toBe("a\\b \u00b0");
+  });
+
+  test("a reply that was cut is not taken for a complete one, wherever it ends", () => {
+    const text = replyWith('"Hg', entry(1, "29.9"), entry(2, "30")).trimEnd();
+    for (let length = 1; length < text.length; length++) {
+      expect(() => decodeReply(text.slice(0, length)), text.slice(0, length)).toThrow(MalformedReply);
+    }
+  });
+
+  test.each([
+    ["another form of the head", '[{"meta":{"name":"A","EGU":""Hg"},"data":[]}]'],
+    ["a broken sample", replyWith("mA", '{ "secs": 1, "val": "a"b" }')],
+    ["text before the reply", `<html>${replyWith('"Hg', entry(1, "5"))}`],
+  ])("%s is not repaired", (_description, text) => {
+    expect(() => decodeReply(text)).toThrow(MalformedReply);
+  });
 });

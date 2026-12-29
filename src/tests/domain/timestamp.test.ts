@@ -1,5 +1,12 @@
 import { expect, test } from "vitest";
-import { formatDayStamp, formatPreciseStamp, formatRecent, formatStamp, parseStamp } from "../../domain/timestamp";
+import {
+  formatDayStamp,
+  formatPreciseStamp,
+  formatRecent,
+  formatStamp,
+  isSkippedByClocks,
+  parseStamp,
+} from "../../domain/timestamp";
 
 const TIME = new Date(2024, 2, 5, 9, 7, 3, 45).getTime();
 
@@ -30,3 +37,15 @@ test.each(["", "yesterday", "31/02/2024 10:00", "05/13/2024 10:00", "05/03/2024 
     expect(parseStamp(text)).toBeNull();
   }
 );
+
+test("a time that the clocks skip is not changed silently to another one", () => {
+  expect(parseStamp("04/11/2018 00:30")).toBeNull();
+  expect(isSkippedByClocks("04/11/2018 00:30")).toBe(true);
+  expect(parseStamp("04/11/2018 01:00")).toBe(Date.UTC(2018, 10, 4, 3));
+  expect(isSkippedByClocks("04/11/2018 01:00")).toBe(false);
+  expect(isSkippedByClocks("31/02/2024 10:00")).toBe(false);
+});
+
+test("a time that the clocks repeat is the first one", () => {
+  expect(parseStamp("17/02/2018 23:30")).toBe(Date.UTC(2018, 1, 18, 1, 30));
+});

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { makeSamples, type Samples } from "../../core/samples";
+import { gapBefore, makeSamples, type Samples } from "../../core/samples";
 import {
   endOfRows,
   extendHeld,
@@ -8,7 +8,7 @@ import {
   withDifference,
   withoutDistantSamples,
 } from "../../domain/heldSamples";
-import { samplesOf } from "../core/columns";
+import { samplesOf, withLosses } from "../core/columns";
 
 const HOUR = 3_600_000;
 const LONG_AFTER = 1000 * HOUR;
@@ -124,6 +124,21 @@ describe("the newest average", () => {
     ["not one bin after the one before it", seconds(118.2, 123)],
   ])("is not mistaken for a raw sample %s", (_description, samples) => {
     expect(drawn(samples, 122 * SECOND)).toBeNull();
+  });
+
+  test("goes on without the averages that the archiver repeated in a gap, which stay in the list", () => {
+    const loss = { from: 105 * SECOND, isRecorded: false };
+    const samples = withLosses(seconds(93, 99, 105, 111, 117), [4, loss]);
+    const held = replaceHeld(null, {
+      window: { start: 60 * SECOND, end: 120 * SECOND },
+      source: averages,
+      samples,
+      requestedAt: LONG_AFTER,
+    });
+    expect([...(held.drawn?.times ?? [])]).toEqual([93_000, 99_000, 117_000]);
+    expect(held.drawn && gapBefore(held.drawn, 2)).toEqual({ start: 105_000, end: 117_000, isRecorded: false });
+    expect(held.endsWithAverage).toBe(false);
+    expect(timesOf(held)).toHaveLength(5);
   });
 
   test("does not exist among raw samples", () => {

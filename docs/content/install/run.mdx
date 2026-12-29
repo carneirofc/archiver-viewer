@@ -17,6 +17,8 @@ docker run --rm -p 8080:8080 ghcr.io/carneirofc/archiver-viewer-next:next
 
 Open [127.0.0.1:8080](http://127.0.0.1:8080). The image is built for `linux/amd64`.
 
+The container runs without root, and writes only to `/tmp`. For a read-only file system, add `--read-only --tmpfs /tmp`.
+
 The name has `next` twice: `archiver-viewer-next` is the repository, and `:next` is the tag that follows the latest preview. To stay on one version, replace the tag with a version from the [releases page](https://github.com/carneirofc/archiver-viewer-next/releases). Preview versions are named `1.6.0-next.N`, and their Git tags start with `v`, but the image tags do not.
 
 The old address, `ghcr.io/carneirofc/archiver-viewer`, gets no new previews. Its last one is `1.6.0-next.16`. If you use it, change to the new address.

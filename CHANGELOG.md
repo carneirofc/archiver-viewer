@@ -48,6 +48,8 @@ Changes since 1.5.2.
 - Lines too dark for the background are drawn lighter. The address keeps the chosen colour.
 - **Export as xlsx** is unavailable while no PV is plotted.
 - Dragging the chart into the past, or choosing dates, ends **Auto scroll** with a message.
+- **Scripts that read the Excel file may have to change:** every time in it now ends with its offset from UTC, as in `04/03/2025, 14:00:00.000 -03:00` instead of `04/03/2025, 14:00:00.000`. Without it, the hour that the clocks repeat was written twice, and a file did not say its time zone. The export page of the docs says how to read these times.
+- The preview container is built on the same nginx image as the container of releases, so both get the same security fixes. It still runs without root, on port 8080.
 
 ### Removed
 
@@ -113,12 +115,17 @@ Changes since 1.5.2.
 - A reply that is too large for the browser, about 6.4 million raw samples in Chrome, is reported as such when a PV is updated or gets a longer period. The alert advises **Optimize?** or a shorter period. Before, it called the reply malformed. This is also so when the browser stops reading, as Chrome does after about 1 GB.
 - The documented nginx example for an archiver behind the server of the page follows a changed address, starts while the name of the archiver is unknown, and waits as long as the viewer does. Servers that use the old example should take over the new one.
 - `docker compose up --build` gives a working page. It builds the image from the source and takes the certificate from `../archiver-viewer-certs`, as the documentation describes. Before, it named an image of the earlier project, had no certificate and published only the port that redirects. The service `archiver-viewer-latest` and the file `.env` with a version are gone.
-- Times in the Excel file have the same format in every browser, `04/03/2025, 14:00:00.000`. In a browser with another language, the month could come first or the hours could end at 12. Files from a browser in Brazilian Portuguese stay as they are.
+- Times in the Excel file have the same format in every browser, with the day before the month. In a browser with another language, the month could come first or the hours could end at 12.
 - The alert of a PV that could not be loaded ends with the reason: the HTTP status of the server, no connection, a reply that is cut off, a login page, no answer in time, too much data for the browser, or no samples. Before, all of these looked the same.
 - A PV shows its samples although its details fail to load or are slow. Before, it was "Not loaded" and its samples were dropped. Its unit and precision are taken from the reply with its samples until the details arrive. The viewer asks for them again after 30 seconds, and then less and less often. A PV that the archiver does not know is reported as before.
 - The search says "Details could not be loaded" when the archiver failed or was too slow, and such a PV can be selected, because its samples may still arrive. Plotting it asks for the details again. Before, it could not be selected.
 - A link with a PV that holds several values at a time, such as a waveform, shows an alert that the chart, **View Data** and the Excel file have only the first of them. Before, nothing said so.
 - **Auto scroll** no longer makes the archiver read a long period of averages again and again. A PV with **Optimize?** on rests after a slow answer, for a minute at most and never longer than one average covers. With averages over a year that took 7 seconds, one PV kept the archiver busy for 70 % of the time, and now for 15 %. Short periods and PVs with quick answers are updated every 5 seconds as before.
+- A line stops where the archiver lost its connection to the PV, and the table of PVs says "disconnected" or "not known" there. The last value was drawn through the gap as if it were current. View Data and the Excel file have the same samples as before.
+- A PV without a new sample for much longer than usual, while others go on, has a note: "No new sample since 11:03:23". Beside live PVs, it looked as current as they did. The docs have the limits.
+- A PV with a double quote or a backslash in its unit, such as `"Hg`, loads. The archiver sends its samples with a head that is not valid JSON.
+- A start, an end or a Diff Time that does not exist, because the clocks go forward then, is refused with a message. It was changed to another time without one.
+- Old data is no longer called recent when the clock of the computer is wrong. The viewer compares it with the clock of the server of the page. When they differ by more than a minute, a warning says so and the age of the data is not told. It is not told either when that server sends no time.
 
 ### Security
 

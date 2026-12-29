@@ -8,11 +8,16 @@ fi
 
 image="$1"
 address="http://localhost:8080"
-container="$(docker run --detach --publish 127.0.0.1:8080:8080 "$image")"
+container="$(docker run --detach --publish 127.0.0.1:8080:8080 \
+  --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges "$image")"
 trap 'docker rm --force "$container" >/dev/null' EXIT
 
 page="$(curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 "$address/")"
 grep --quiet "Archiver Viewer" <<<"$page"
+if [ "$(docker exec "$container" id -u)" = 0 ]; then
+  echo "$image runs as root" >&2
+  exit 1
+fi
 script="$(grep --only-matching --extended-regexp 'assets/index-[^"]+\.js' <<<"$page")"
 curl --fail --silent --show-error --output /dev/null "$address/$script"
 
