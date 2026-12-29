@@ -70,7 +70,7 @@ export const FAST: ProcessVariable = defineVariable({
   valueAt: (seconds) => rounded(20 * wave(seconds, 150), 3),
 });
 
-const PAUSED: ProcessVariable = defineVariable({
+export const PAUSED: ProcessVariable = defineVariable({
   name: "FAKE:Toy-Vacuum:Paused-Value",
   unit: "mBar",
   paused: true,

@@ -124,13 +124,22 @@ describe("failures", () => {
     expect(seriesOf(app.state(), "A").status).toBe("plotted");
   });
 
-  test.each(["empty", "missing"] as const)("%s metadata still asks for samples and then fails", async (kind) => {
+  test("missing metadata still asks for samples and then fails", async () => {
     const app = start(`?pv=A&${TEN_MINUTES}`, (archiver) => {
-      archiver.answerMetadata = () => ({ kind });
+      archiver.answerMetadata = () => ({ kind: "missing" });
     });
     await app.viewer.open();
     expect(app.archiver.requests).toEqual(["metadata A", "A -10..0"]);
     expect(seriesOf(app.state(), "A").status).toBe("failed");
+  });
+
+  test("a paused variable, which has no details, is plotted with its samples", async () => {
+    const app = await open(`?pv=A&${TEN_MINUTES}`, (archiver) => {
+      archiver.answerMetadata = () => ({ kind: "empty" });
+    });
+    expect(seriesOf(app.state(), "A").status).toBe("plotted");
+    expect(app.held("A")?.samples.length).toBe(11);
+    expect([app.names(), app.alerts()]).toEqual([["A"], []]);
   });
 
   test("a variable without averages is plotted raw, with a warning", async () => {

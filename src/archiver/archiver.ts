@@ -74,14 +74,16 @@ export function createArchiver(location: ArchiverLocation, loadSamples: LoadSamp
       return reply.filter((name) => typeof name === "string");
     },
     async metadata(name, signal) {
+      let answer: MetadataReply = { kind: "missing" };
       for (const url of metadataUrls(location, name)) {
-        // biome-ignore lint/performance/noAwaitInLoops: the next address is asked only if the PV is missing at this one
+        // biome-ignore lint/performance/noAwaitInLoops: the next address is asked only if this one has no details
         const reply = await requestMetadata(url, signal);
-        if (reply.kind !== "missing") {
+        if (reply.kind === "found") {
           return reply;
         }
+        answer = answer.kind === "empty" ? answer : reply;
       }
-      return { kind: "missing" };
+      return answer;
     },
     samples: (sampleRequest, signal) => loadSamples(samplesUrl(address, sampleRequest), signal),
   };

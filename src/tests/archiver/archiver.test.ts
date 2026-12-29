@@ -137,10 +137,15 @@ describe("metadata", () => {
     expect((await archiver.metadata("FAKE:Demo", open)).kind).toBe("found");
   });
 
-  test("an empty answer is final", async () => {
-    const request = fakeFetch({ [METADATA]: { body: "" } });
+  test("the beamlines are asked for the details of a paused variable, which the main archiver leaves empty", async () => {
+    const request = fakeFetch({ [METADATA]: { body: "" }, [BEAMLINES_METADATA]: { body: found } });
+    expect((await archiverWith(request).metadata("FAKE:Demo", open)).kind).toBe("found");
+  });
+
+  test("a variable without details anywhere is still known", async () => {
+    const request = fakeFetch({ [METADATA]: { body: "\n" }, [BEAMLINES_METADATA]: { status: 404, body: "" } });
     expect(await archiverWith(request).metadata("FAKE:Demo", open)).toEqual({ kind: "empty" });
-    expect(request).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledTimes(2);
   });
 
   test("a variable that neither knows is missing", async () => {

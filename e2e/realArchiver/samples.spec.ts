@@ -139,3 +139,15 @@ test("a text with the words Bad Request is shown", async ({ viewer, archiver, pe
   expect(archived.map(({ val }) => val)).toEqual(["Bad Request"]);
   await expect(viewer.latestAlert).toHaveText("No alerts");
 });
+
+test("a paused variable is shown with the samples it has", async ({ viewer, archiver, period }) => {
+  await archiver.whilePaused(COIL, async () => {
+    await viewer.open(linkTo(period, COIL));
+
+    const archived = await archiver.samples(COIL, period);
+    expect(archived.length).toBeGreaterThan(1);
+    expect(await viewer.samples({ name: COIL })).toEqual(expectedRows(archived, period));
+    await expect(viewer.latestAlert).toHaveText("No alerts");
+    await expect.poll(() => viewer.plottedColors()).toHaveLength(1);
+  });
+});

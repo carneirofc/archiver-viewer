@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { read, utils } from "xlsx";
+import { type CellObject, read, utils } from "xlsx";
 import { makeSamples, MISSING_CODE } from "../../core/samples";
 import { createExporter, type ExportWorker } from "../../export/exporter";
 import type { ExportRequest } from "../../export/protocol";
@@ -155,6 +155,16 @@ describe("sheets", () => {
       ],
     ]);
   });
+});
+
+test("what is not known about a variable stays blank in the information", () => {
+  const { metadata } = exported("A", []);
+  const unknown = { ...metadata, DBRType: undefined, NELM: NaN, PREC: NaN };
+  const sheet = open({ ...exported("A", []), metadata: unknown }).Sheets["Sheet Info"];
+  const valuesOfRow = (row: number) =>
+    ["D", "E", "F", "G"].map((column) => (sheet[`${column}${row}`] as CellObject | undefined)?.v);
+  expect(valuesOfRow(1)).toEqual(["DBRType", "NELM", "PREC", "EGU"]);
+  expect(valuesOfRow(2)).toEqual([undefined, undefined, undefined, "mA"]);
 });
 
 describe("the worker", () => {

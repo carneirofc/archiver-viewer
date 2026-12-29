@@ -100,6 +100,7 @@ Changes since 1.5.2.
 - The **NELM** column in the Excel file has the number of elements of a PV. It was always empty.
 - The search and the Excel file show the host name of a PV. It was always empty. The archiver knows none for PVs that hold an enum or a text.
 - A reply that is not from the archiver, such as a login page, is no longer taken for the details of a PV: the second appliance is asked instead. A search that gets one says that the reply is malformed, instead of showing an error of the JSON parser.
+- A link with a paused PV shows its archived samples. The archiver sends no details of a paused PV, which the viewer took for a failure. Its unit is therefore not known, and the cells of the Excel file for what is not known stay empty.
 
 ### Security
 

@@ -2,7 +2,7 @@ import { lengthOf, type TimeWindow } from "../core/timeWindow";
 import { type HeldSamples, withoutDistantSamples } from "../domain/heldSamples";
 import { amend } from "../domain/history";
 import { type LoadCause, planLoad } from "../domain/loadPlan";
-import { expectsManySamples, type Variable, type VariableMetadata } from "../domain/variable";
+import { expectsManySamples, UNKNOWN_DETAILS, type Variable, type VariableMetadata } from "../domain/variable";
 import { changeVariable, removeVariable, renameVariable, type View } from "../domain/view";
 import { describeError, type Notify } from "./activity";
 import type { Clock } from "./clock";
@@ -77,11 +77,13 @@ export function createSeriesLoader(
     }
     const reply = await archiver.metadata(name, signal);
     signal.throwIfAborted();
-    if (reply.kind !== "found") {
+    if (reply.kind === "missing") {
       return null;
     }
-    setSeries(name, { metadata: reply.metadata });
-    return reply.metadata;
+    // The archiver sends no details of a paused PV, but it has the samples.
+    const metadata = reply.kind === "found" ? reply.metadata : UNKNOWN_DETAILS;
+    setSeries(name, { metadata });
+    return metadata;
   };
 
   const optimizeIfUndecided = (name: string, metadata: VariableMetadata | null): void => {

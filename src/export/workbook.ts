@@ -40,6 +40,11 @@ const formatTime = (time: number): string => {
 
 const knownCode = (code: number): number | undefined => (code === MISSING_CODE ? undefined : code);
 
+const withoutUnknownNumbers = (metadata: VariableMetadata): object =>
+  Object.fromEntries(
+    Object.entries(metadata).map(([field, value]) => [field, Number.isNaN(value) ? undefined : (value as unknown)])
+  );
+
 const written = (count: number): string => count.toLocaleString("en-US");
 
 function rowsOf({ name, samples, offset, answeredUntil }: ExportedVariable, window: TimeWindow): SampleRows {
@@ -77,7 +82,7 @@ export function buildWorkbook(variables: readonly ExportedVariable[], window: Ti
   const information = variables.map((variable, index) => {
     const name = names[index];
     utils.book_append_sheet(book, utils.json_to_sheet(sheetRows(sheets[index])), name);
-    return { "Sheet Name": name, "PV Name": variable.name, ...variable.metadata };
+    return { "Sheet Name": name, "PV Name": variable.name, ...withoutUnknownNumbers(variable.metadata) };
   });
   utils.book_append_sheet(book, utils.json_to_sheet(information), INFORMATION_SHEET);
   return write(book, { type: "array", bookType: "xlsx", compression: true }) as ArrayBuffer;
