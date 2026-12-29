@@ -15,4 +15,22 @@ page="$(curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-
 grep --quiet "Archiver Viewer" <<<"$page"
 script="$(grep --only-matching --extended-regexp 'assets/index-[^"]+\.js' <<<"$page")"
 curl --fail --silent --show-error --output /dev/null "$address/$script"
+
+headers_of() {
+  curl --silent --show-error --head "$address$1"
+}
+
+for path in / "/$script" /assets/missing.js /custom/missing.json; do
+  headers="$(headers_of "$path")"
+  if ! grep --quiet --ignore-case "^X-Content-Type-Options: nosniff" <<<"$headers"; then
+    echo "$path has no X-Content-Type-Options header" >&2
+    exit 1
+  fi
+  if grep --quiet --ignore-case "^Server: nginx/" <<<"$headers"; then
+    echo "$path shows the version of nginx" >&2
+    exit 1
+  fi
+done
+grep --quiet --ignore-case "^Cache-Control: no-cache" <<<"$(headers_of /)"
+grep --quiet --ignore-case "^Cache-Control: .*immutable" <<<"$(headers_of "/$script")"
 echo "$image serves the viewer"

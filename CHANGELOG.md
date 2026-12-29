@@ -112,6 +112,7 @@ Changes since 1.5.2.
 ### Security
 
 - SheetJS, which writes the Excel files, is updated from 0.18.5 to 0.20.3. The two known vulnerabilities of the old version affect programs that read Excel files, which the viewer does not do.
+- The containers no longer tell the version of nginx, and send `X-Content-Type-Options: nosniff` with every answer, so a browser never takes a file for another type than the server says.
 
 ## 1.5.2 - 2026-08-19
 
