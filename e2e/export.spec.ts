@@ -76,6 +76,19 @@ test("the tables and the workbook end with the newest average, whose time is aft
   ]);
 });
 
+test.describe("in a browser with another language", () => {
+  test.use({ locale: "en-US" });
+
+  test("the workbook has the same times", async ({ viewer }, testInfo) => {
+    await viewer.open(compressedLink(inTestWindow(CURRENT.name)));
+
+    const sheets = await viewer.exportedSheets(testInfo.outputPath("times.xlsx"));
+    const rows = sheets["FAKE_Demo-Beam_Stored-Current"] as { x: string }[];
+    const times = rows.map(({ x }) => x);
+    expect(times.slice(0, 2)).toEqual(["10/03/2024, 11:00:00.000", "10/03/2024, 11:00:10.000"]);
+  });
+});
+
 test("an empty viewer has nothing to export", async ({ viewer }) => {
   await viewer.open(compressedLink(inTestWindow()));
 

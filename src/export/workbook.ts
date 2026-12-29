@@ -31,18 +31,14 @@ interface SheetRow {
   readonly severity: number | undefined;
 }
 
-const DATE_FORMAT = new Intl.DateTimeFormat("br-BR", {
-  year: "numeric",
-  month: "numeric",
-  day: "numeric",
-  hour: "numeric",
-  minute: "numeric",
-  second: "numeric",
-});
+const digits = (value: number, count = 2): string => String(value).padStart(count, "0");
 
+/** Written by hand, because the format of a language depends on what the browser knows about it. */
 const formatTime = (time: number): string => {
   const date = new Date(time);
-  return `${DATE_FORMAT.format(date)}.${String(date.getMilliseconds()).padStart(3, "0")}`;
+  const day = `${digits(date.getDate())}/${digits(date.getMonth() + 1)}/${date.getFullYear()}`;
+  const clock = [date.getHours(), date.getMinutes(), date.getSeconds()].map((part) => digits(part)).join(":");
+  return `${day}, ${clock}.${digits(date.getMilliseconds(), 3)}`;
 };
 
 const knownCode = (code: number): number | undefined => (code === MISSING_CODE ? undefined : code);

@@ -7,7 +7,9 @@ description: Save the data on the chart as an Excel file.
 
 The file contains the data on the chart, hidden PVs included. A PV with **Optimize?** on exports averages, and one with **Diff?** on exports differences. A PV that is not updated is exported up to its last update, and an alert names it. One that never loaded is left out.
 
-Times end in milliseconds, always with three digits: `.005` is 5 milliseconds after the second. Files saved with 1.5.2 or older have no leading zeros, so there `.5` means 5 milliseconds and not 500.
+Times are written as `04/03/2025, 14:00:00.000`, with the day before the month, whatever the language of the browser is. They are texts in the time zone of the computer that saved the file.
+
+They end in milliseconds, always with three digits: `.005` is 5 milliseconds after the second. Files saved with 1.5.2 or older have no leading zeros, so there `.5` means 5 milliseconds and not 500.
 
 ## Long texts
 
