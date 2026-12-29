@@ -10,6 +10,8 @@ description: Keep the chart at the present, and see whether what it shows is up 
   label="With Auto scroll on, the chart moves to the present twice and new samples appear on the right."
 />
 
+A PV with **Optimize?** on is updated less often when the archiver needs long for its averages, as for a period of months. It then rests for ten times as long as its last answer took, but not longer than one average covers, and for a minute at most, or twice the time of an answer that takes longer than 17 seconds. The chart looks the same meanwhile, because one average is about as wide as a line. **Now** loads the PV at once.
+
 It turns off, with a message, when you leave the present: by dragging the chart into the past, with a zoom, a new date, **Backward**, **Forward**, **Undo**, **Redo** or the Back button of the browser. A preset of `1h` or longer also turns it off, and so does an interval shorter than 30 seconds.
 
 ## Age of the data

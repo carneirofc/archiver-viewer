@@ -52,4 +52,4 @@ A search asks for the details of every name it finds, one request for each and 2
 
 When the details of a plotted PV fail, the viewer asks again after 30 seconds, and then after 1, 2, 4 and 8 minutes, and every 10 minutes from then on. It asks about one PV at a time and stops at the first that fails again, so an archiver in trouble gets one such request for all PVs.
 
-With [Auto scroll](../use/follow-new-data.mdx) on, each open viewer sends one request for samples of each PV every 5 seconds.
+With [Auto scroll](../use/follow-new-data.mdx) on, each open viewer sends one request for samples of each PV every 5 seconds. For averages, which the archiver calculates from all samples of the period, it waits longer when the answers are slow, so that one PV keeps the archiver busy for about a tenth of the time.

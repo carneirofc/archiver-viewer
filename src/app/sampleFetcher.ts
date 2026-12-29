@@ -52,9 +52,10 @@ export function createSampleFetcher(archiver: PatientArchiver, clock: Clock): Sa
     name: string,
     window: TimeWindow,
     source: Source,
-    { cause, signal }: FetchReason
+    { cause, signal }: FetchReason,
+    onReply?: (replyTime: number) => void
   ): Promise<Samples> => {
-    const samples = await archiver.samples({ name, window, source }, signal, LIMITS[cause]);
+    const samples = await archiver.samples({ name, window, source }, signal, LIMITS[cause], onReply);
     if (samples === null || (source.optimized && samples.length === 0)) {
       throw new NoSeriesError(`The archiver has no samples of ${name}`);
     }
@@ -92,8 +93,11 @@ export function createSampleFetcher(archiver: PatientArchiver, clock: Clock): Sa
       return extended;
     }
     const requestedAt = clock.now();
-    const samples = await request(name, window, source, reason);
-    return replaceHeld(held, { window, source, samples, requestedAt });
+    let replyTime = 0;
+    const samples = await request(name, window, source, reason, (time) => {
+      replyTime = time;
+    });
+    return replaceHeld(held, { window, source, samples, requestedAt, replyTime });
   };
 
   return {

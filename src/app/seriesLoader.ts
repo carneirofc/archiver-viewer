@@ -1,6 +1,6 @@
 import type { MetadataReply } from "../archiver/metadata";
 import { lengthOf, type TimeWindow } from "../core/timeWindow";
-import { type HeldSamples, withoutDistantSamples } from "../domain/heldSamples";
+import { type HeldSamples, sufficeFor, withoutDistantSamples } from "../domain/heldSamples";
 import { amend } from "../domain/history";
 import { type LoadCause, planLoad } from "../domain/loadPlan";
 import {
@@ -215,7 +215,8 @@ export function createSeriesLoader(
 
   const showLoaded = (name: string, held: HeldSamples, { cause, isLate }: Attempt): void => {
     const metadata = completedWith(currentSeries(name).metadata ?? UNKNOWN_DETAILS, held.description);
-    const reachesEnd = held.coverage.end >= currentView().window.end;
+    const { window } = currentView();
+    const reachesEnd = held.coverage.end >= window.end || sufficeFor(held, window);
     const updates = cause === "follow" && isLate() && !reachesEnd ? "late" : "current";
     setSeries(name, { metadata, status: "plotted", updates, held });
     noticeMissingReference(name, held, cause);
@@ -317,9 +318,25 @@ export function createSeriesLoader(
   const isGivenUp = (name: string, cause: LoadCause): boolean =>
     cause === "follow" && currentSeries(name).status === "failed";
 
+  /** Whether Auto scroll can leave out a PV this time. One with a problem or a load that runs is never left out. */
+  const isResting = (name: string, cause: LoadCause): boolean => {
+    const series = currentSeries(name);
+    const variable = variableNamed(name);
+    const { held, status, updates } = series;
+    if (cause !== "follow" || held === null || variable === undefined) {
+      return false;
+    }
+    const { window, reference } = currentView();
+    const { source } = held;
+    const isAsChosen = source.optimized === variable.optimized && source.bins === variable.bins;
+    const isShown = status === "plotted" && updates === "current" && shownSamples(series, variable, reference) !== null;
+    return isShown && isAsChosen && sufficeFor(held, window);
+  };
+
   const load = async (names: readonly string[], cause: LoadCause): Promise<void> => {
     forgetRemoved();
-    await Promise.all(names.filter((name) => !isGivenUp(name, cause)).map((name) => start(name, cause)));
+    const due = names.filter((name) => !isGivenUp(name, cause) && !isResting(name, cause));
+    await Promise.all(due.map((name) => start(name, cause)));
   };
 
   return {

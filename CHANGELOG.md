@@ -118,6 +118,7 @@ Changes since 1.5.2.
 - A PV shows its samples although its details fail to load or are slow. Before, it was "Not loaded" and its samples were dropped. Its unit and precision are taken from the reply with its samples until the details arrive. The viewer asks for them again after 30 seconds, and then less and less often. A PV that the archiver does not know is reported as before.
 - The search says "Details could not be loaded" when the archiver failed or was too slow, and such a PV can be selected, because its samples may still arrive. Plotting it asks for the details again. Before, it could not be selected.
 - A link with a PV that holds several values at a time, such as a waveform, shows an alert that the chart, **View Data** and the Excel file have only the first of them. Before, nothing said so.
+- **Auto scroll** no longer makes the archiver read a long period of averages again and again. A PV with **Optimize?** on rests after a slow answer, for a minute at most and never longer than one average covers. With averages over a year that took 7 seconds, one PV kept the archiver busy for 70 % of the time, and now for 15 %. Short periods and PVs with quick answers are updated every 5 seconds as before.
 
 ### Security
 

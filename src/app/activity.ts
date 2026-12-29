@@ -57,7 +57,8 @@ export function createActivity(store: Store<ViewerState>, clock: Clock): Activit
     countRequests: (archiver) => ({
       searchNames: (text, signal) => counted(signal, () => archiver.searchNames(text, signal)),
       metadata: (name, signal) => counted(signal, () => archiver.metadata(name, signal)),
-      samples: (request, signal, limits) => counted(signal, () => archiver.samples(request, signal, limits)),
+      samples: (request, signal, limits, onReply) =>
+        counted(signal, () => archiver.samples(request, signal, limits, onReply)),
     }),
   };
 }

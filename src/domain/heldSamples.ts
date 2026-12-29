@@ -16,6 +16,10 @@ import { valueClosestTo } from "./variableSamples";
 const MOST_HELD_SAMPLES = 500_000;
 const MOST_HELD_OF_ALL = 10_000_000;
 const MOST_WINDOWS_WHILE_FOLLOWING = 3;
+/** Following keeps the archiver busy with one PV for a tenth of the time, as long as the PV stays recent enough. */
+const REST_PER_REPLY = 10;
+const LONGEST_REST_WITH_REPLY = 50 * UNIT_MILLISECONDS.second;
+const LEAST_REST_PER_SLOW_REPLY = 2;
 
 export interface HeldSamples extends Holding {
   readonly samples: Samples;
@@ -23,6 +27,8 @@ export interface HeldSamples extends Holding {
   readonly drawn: Samples | null;
   /** The time that one average covers, or 0 for raw samples. */
   readonly averageLength: number;
+  /** The time that the archiver took for the whole window. */
+  readonly replyTime: number;
   readonly description: SampleDescription | undefined;
   readonly reference: EpochMs | null;
   readonly offset: number | null;
@@ -33,6 +39,7 @@ export interface WindowReply {
   readonly source: Source;
   readonly samples: Samples;
   readonly requestedAt: EpochMs;
+  readonly replyTime?: number;
 }
 
 export interface MissingParts {
@@ -78,7 +85,7 @@ function withNewestAtEnd(samples: Samples, averageLength: number, end: EpochMs):
 }
 
 export function replaceHeld(held: HeldSamples | null, reply: WindowReply): HeldSamples {
-  const { window, source, requestedAt } = reply;
+  const { window, source, requestedAt, replyTime = 0 } = reply;
   const samples = reply.samples.length === 0 ? knownSamples(held, window) : reply.samples;
   const start = source.optimized || samples.length === 0 ? window.start : Math.min(window.start, samples.times[0]);
   const end = Math.min(window.end, requestedAt);
@@ -90,6 +97,7 @@ export function replaceHeld(held: HeldSamples | null, reply: WindowReply): HeldS
     samples,
     drawn: withNewestAtEnd(samples, averageLength, end),
     averageLength,
+    replyTime,
     description: reply.samples.description ?? held?.description,
     reference: null,
     offset: 0,
@@ -116,6 +124,21 @@ export function extendHeld(
   const samples = replaceSamplesFrom(known, later.start, after);
   const coverage = { start, end: Math.min(later.end, requestedAt) };
   return { ...held, ...freshnessAfter(held, later, requestedAt, samples), coverage, samples, description };
+}
+
+/**
+ * How long averages do for a window that follows the present. The archiver reads all samples of the window for them, so
+ * that is longer after a slow reply. Until one more average fits, about a pixel is missing. Raw samples do not rest.
+ */
+function restOf({ averageLength, replyTime }: HeldSamples): number {
+  const longest = Math.max(LONGEST_REST_WITH_REPLY - replyTime, LEAST_REST_PER_SLOW_REPLY * replyTime);
+  return Math.min(averageLength, REST_PER_REPLY * replyTime, longest);
+}
+
+/** Whether averages do for a window of the same length that has moved on with the present. */
+export function sufficeFor(held: HeldSamples, window: TimeWindow): boolean {
+  const passed = window.end - held.coverage.end;
+  return passed >= 0 && passed < restOf(held) && lengthOf(held.coverage) === lengthOf(window);
 }
 
 export const withoutDifference = (held: HeldSamples): HeldSamples => ({ ...held, reference: null, offset: 0 });
