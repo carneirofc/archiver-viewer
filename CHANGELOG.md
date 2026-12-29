@@ -49,6 +49,7 @@ Changes since 1.5.2.
 - **Export as xlsx** is unavailable while no PV is plotted.
 - Dragging the chart into the past, or choosing dates, ends **Auto scroll** with a message.
 - **Scripts that read the Excel file may have to change:** every time in it now ends with its offset from UTC, as in `04/03/2025, 14:00:00.000 -03:00` instead of `04/03/2025, 14:00:00.000`. Without it, the hour that the clocks repeat was written twice, and a file did not say its time zone. The export page of the docs says how to read these times.
+- The preview container is built on the same nginx image as the container of releases, so both get the same security fixes. It still runs without root, on port 8080.
 
 ### Removed
 
