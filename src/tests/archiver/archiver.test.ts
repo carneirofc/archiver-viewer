@@ -117,6 +117,16 @@ describe("metadata", () => {
     });
   });
 
+  const detailsIn = async (fields: Record<string, string>) => {
+    const body = JSON.stringify({ pvName: "FAKE:Demo", DBRType: "DBR_SCALAR_DOUBLE", scalar: "true", ...fields });
+    const reply = await archiverWith(fakeFetch({ [METADATA]: { body } })).metadata("FAKE:Demo", open);
+    return reply.kind === "found" ? reply.metadata : null;
+  };
+
+  test("an archiver up to version 2.1 calls the number of elements NELM", async () => {
+    expect(await detailsIn({ NELM: "8" })).toMatchObject({ NELM: 8 });
+  });
+
   test("an enum has no host name and no unit in the reply", async () => {
     const body = JSON.stringify({ pvName: "FAKE:Demo", DBRType: "DBR_SCALAR_ENUM", scalar: "true" });
     const archiver = archiverWith(fakeFetch({ [METADATA]: { body } }));

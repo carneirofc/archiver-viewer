@@ -24,7 +24,7 @@ export function parseMetadata(text: string): MetadataReply {
     metadata: {
       pvName,
       DBRType: textOf(fields.DBRType),
-      NELM: numberOf(fields.elementCount),
+      NELM: numberOf(fields.elementCount ?? fields.NELM),
       PREC: numberOf(fields.PREC),
       EGU: textOf(fields.EGU),
       scalar: fields.scalar === "true",
