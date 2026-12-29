@@ -58,6 +58,8 @@ const STRUCTURE_TYPE = "DBR_V4_GENERIC_BYTES";
 
 export const holdsStructure = ({ DBRType }: VariableMetadata): boolean => DBRType === STRUCTURE_TYPE;
 
+export const holdsSeveralValues = ({ scalar, NELM }: VariableMetadata): boolean => scalar === false && NELM > 1;
+
 export const expectsManySamples = (
   { DBRType, computedEventRate }: Pick<VariableMetadata, "DBRType" | "computedEventRate">,
   milliseconds: number

@@ -72,8 +72,8 @@ test("workers are started when needed and the least busy one gets the next reque
 test("a failure says why and for which address", async () => {
   const { workers, load } = startPool(1);
   const request = load("/first", open());
-  workers[0].reply({ kind: "failed", job: 1, failure: "status" });
-  await expect(request).rejects.toMatchObject({ failure: "status", url: "/first" });
+  workers[0].reply({ kind: "failed", job: 1, failure: "status", status: 502 });
+  await expect(request).rejects.toMatchObject({ failure: "status", status: 502, url: "/first" });
 });
 
 test("a cancelled request stops in the worker and ignores a late reply", async () => {

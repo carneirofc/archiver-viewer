@@ -15,6 +15,7 @@ test("a variable that fails is reported and can be tried again while the others 
 
   await expect(viewer.latestAlert).toContainText("Append PV: Fetch data");
   await expect(viewer.latestAlert).toContainText(`Failed to retrieve data for ${FAILING.name}`);
+  await expect(viewer.latestAlert).toContainText("The server answered with HTTP status 500");
   await expect(viewer.channel(FAILING.name)).toContainText("Not loaded");
   await viewer.expectEntries([{ name: FAILING.name }, { name: CURRENT.name }]);
   await viewer.expectConfig({
@@ -51,6 +52,7 @@ test("a variable without samples is reported and not plotted", async ({ viewer }
   await viewer.open(plainLink(inTestWindow(WITHOUT_SAMPLES.name)));
 
   await expect(viewer.latestAlert).toContainText(`Failed to retrieve data for ${WITHOUT_SAMPLES.name}`);
+  await expect(viewer.latestAlert).toContainText("The archiver has no samples of");
   await expect(viewer.channel(WITHOUT_SAMPLES.name)).toContainText("Not loaded");
   expect(await viewer.plottedColors()).toEqual([]);
 });
@@ -59,6 +61,7 @@ test("a variable unknown to every appliance is reported and not plotted", async 
   await viewer.open(plainLink(inTestWindow("FAKE:Demo-Missing:Value")));
 
   await expect(viewer.latestAlert).toContainText("Failed to retrieve data for FAKE:Demo-Missing:Value");
+  await expect(viewer.latestAlert).toContainText("The archiver may not know this PV");
   await expect(viewer.channel("FAKE:Demo-Missing:Value")).toContainText("Not loaded");
   expect(archiver.metadataRequests()).toEqual(["main FAKE:Demo-Missing:Value", "beamlines FAKE:Demo-Missing:Value"]);
 });

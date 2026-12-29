@@ -47,7 +47,8 @@ describe("a request without an answer", () => {
     void app.viewer.plot([{ name: B, optimized: false, difference: false }]);
     await pass(120);
     expect(app.ageOf(A)).toBeLessThan(7);
-    expect(app.series(B).status).toBe("failed");
+    expect(app.series(B).status).toBe("plotted");
+    expect(app.ageOf(B)).toBeLessThan(7);
   });
 
   test("a first load is given up as well", async () => {

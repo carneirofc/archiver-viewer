@@ -90,6 +90,33 @@ test("paused variables say so and can be selected, one by one or all together", 
   ]);
 });
 
+test("a variable whose details could not be loaded says so, and is plotted once they are asked again", async () => {
+  const app = start(["FAILED", "BROKEN", "CHOSEN", "PAUSED"]);
+  app.archiver.metadata = (name) => {
+    if (name === "BROKEN") {
+      return Promise.reject(new Error("offline"));
+    }
+    return Promise.resolve(name === "PAUSED" ? { kind: "empty" } : { kind: "failed" });
+  };
+  await app.search.run("*");
+  await settled();
+  const failed = { kind: "failed", reason: "Details could not be loaded" };
+  expect(app.results().map(({ details }) => details)).toEqual([
+    failed,
+    failed,
+    failed,
+    expect.objectContaining({ kind: "paused", reason: "Paused or without details" }),
+  ]);
+  app.search.selectAll(true);
+  app.search.choose("CHOSEN", "optimized", true);
+  expect(app.search.take().map(({ name, optimized }) => [name, optimized])).toEqual([
+    ["FAILED", "undecided"],
+    ["BROKEN", "undecided"],
+    ["CHOSEN", true],
+    ["PAUSED", false],
+  ]);
+});
+
 describe("options", () => {
   test("choosing an option selects the variable and is not changed by its details", async () => {
     const app = start(["A"]);

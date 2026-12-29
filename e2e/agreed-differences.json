@@ -1716,5 +1716,23 @@
         "now": []
       }
     ]
+  },
+  {
+    "reason": "The alert of a PV that could not be loaded ends with the reason. v1.5.2 only said that it failed.",
+    "differences": [
+      {
+        "where": "variables that cannot be plotted / 0 open / alerts",
+        "was": [
+          "Append PV: Fetch data: Failed to retrieve data for FAKE:Toy-Magnet:Always-Fails [Sun Mar 10 2024 11:00:00 GMT-0300 (Horário Padrão de Brasília), Sun Mar 10 2024 11:10:00 GMT-0300 (Horário Padrão de Brasília)]",
+          "Append PV: Fetch data: Failed to retrieve data for FAKE:Toy-Magnet:No-Samples [Sun Mar 10 2024 11:00:00 GMT-0300 (Horário Padrão de Brasília), Sun Mar 10 2024 11:10:00 GMT-0300 (Horário Padrão de Brasília)]",
+          "Append PV: Fetch data: Failed to retrieve optimized data for FAKE:Toy-Magnet:No-Optimised-Data using optimize_800 [Sun Mar 10 2024 11:00:00 GMT-0300 (Horário Padrão de Brasília), Sun Mar 10 2024 11:10:00 GMT-0300 (Horário Padrão de Brasília)]"
+        ],
+        "now": [
+          "Append PV: Fetch data: Failed to retrieve data for FAKE:Toy-Magnet:Always-Fails [Sun Mar 10 2024 11:00:00 GMT-0300 (Horário Padrão de Brasília), Sun Mar 10 2024 11:10:00 GMT-0300 (Horário Padrão de Brasília)]. The server answered with HTTP status 500",
+          "Append PV: Fetch data: Failed to retrieve data for FAKE:Toy-Magnet:No-Samples [Sun Mar 10 2024 11:00:00 GMT-0300 (Horário Padrão de Brasília), Sun Mar 10 2024 11:10:00 GMT-0300 (Horário Padrão de Brasília)]. The archiver has no samples of FAKE:Toy-Magnet:No-Samples",
+          "Append PV: Fetch data: Failed to retrieve optimized data for FAKE:Toy-Magnet:No-Optimised-Data using optimize_800 [Sun Mar 10 2024 11:00:00 GMT-0300 (Horário Padrão de Brasília), Sun Mar 10 2024 11:10:00 GMT-0300 (Horário Padrão de Brasília)]"
+        ]
+      }
+    ]
   }
 ]

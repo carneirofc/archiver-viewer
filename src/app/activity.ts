@@ -1,3 +1,4 @@
+import { ArchiverError } from "../archiver/errors";
 import type { Clock } from "./clock";
 import type { PatientArchiver } from "./requestQueue";
 import type { Alert, AlertLevel, ViewerState } from "./state";
@@ -14,6 +15,13 @@ export interface Activity {
 
 export const describeError = (error: unknown): string =>
   error instanceof Error ? `${error.name}: ${error.message}` : "unknown error";
+
+export function explainError(error: unknown): string {
+  if (error instanceof ArchiverError) {
+    return error.reason;
+  }
+  return error instanceof Error ? error.message : "The reason is not known";
+}
 
 function untilCancelled<Result>(signal: AbortSignal, request: () => Promise<Result>): Promise<Result> {
   return new Promise((resolve, reject) => {
@@ -49,7 +57,8 @@ export function createActivity(store: Store<ViewerState>, clock: Clock): Activit
     countRequests: (archiver) => ({
       searchNames: (text, signal) => counted(signal, () => archiver.searchNames(text, signal)),
       metadata: (name, signal) => counted(signal, () => archiver.metadata(name, signal)),
-      samples: (request, signal, limits) => counted(signal, () => archiver.samples(request, signal, limits)),
+      samples: (request, signal, limits, onReply) =>
+        counted(signal, () => archiver.samples(request, signal, limits, onReply)),
     }),
   };
 }

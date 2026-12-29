@@ -6,6 +6,9 @@ import type { LoadSamples } from "./workerPool";
 
 const SEARCH_TIMEOUT = 10_000;
 const METADATA_TIMEOUT = 10_000;
+const NOT_FOUND = 404;
+/** What is said about a PV when several appliances answer without details of it. */
+const MOST_TELLING = ["empty", "failed", "missing"] as const;
 
 export interface Archiver {
   searchNames(text: string, signal: AbortSignal): Promise<readonly string[]>;
@@ -50,11 +53,14 @@ export function createArchiver(location: ArchiverLocation, loadSamples: LoadSamp
     try {
       return await withDeadline(signal, METADATA_TIMEOUT, async (limited) => {
         const response = await request(url, { signal: limited });
-        return response.status === 200 ? parseMetadata(await response.text()) : { kind: "missing" };
+        if (response.status === 200) {
+          return parseMetadata(await response.text());
+        }
+        return { kind: response.status === NOT_FOUND ? "missing" : "failed" };
       });
     } catch {
       signal.throwIfAborted();
-      return { kind: "missing" };
+      return { kind: "failed" };
     }
   };
 
@@ -64,7 +70,7 @@ export function createArchiver(location: ArchiverLocation, loadSamples: LoadSamp
       const reply = await withDeadline(signal, SEARCH_TIMEOUT, async (limited) => {
         const response = await request(url, { signal: limited });
         if (response.status !== 200) {
-          throw new ArchiverError("status", url);
+          throw new ArchiverError("status", url, response.status);
         }
         return parsedOrNull(await response.text());
       });
@@ -74,16 +80,16 @@ export function createArchiver(location: ArchiverLocation, loadSamples: LoadSamp
       return reply.filter((name) => typeof name === "string");
     },
     async metadata(name, signal) {
-      let answer: MetadataReply = { kind: "missing" };
+      const answers = new Set<MetadataReply["kind"]>();
       for (const url of metadataUrls(location, name)) {
         // biome-ignore lint/performance/noAwaitInLoops: the next address is asked only if this one has no details
         const reply = await requestMetadata(url, signal);
         if (reply.kind === "found") {
           return reply;
         }
-        answer = answer.kind === "empty" ? answer : reply;
+        answers.add(reply.kind);
       }
-      return answer;
+      return { kind: MOST_TELLING.find((kind) => answers.has(kind)) ?? "missing" };
     },
     samples: (sampleRequest, signal) => loadSamples(samplesUrl(address, sampleRequest), signal),
   };

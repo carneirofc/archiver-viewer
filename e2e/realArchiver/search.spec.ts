@@ -69,6 +69,29 @@ test("the results of a search are plotted", async ({ viewer, period }) => {
   await expect.poll(() => viewer.plottedColors()).toHaveLength(2);
 });
 
+test("a variable whose details could not be loaded is told apart from a paused one, and plotted", async ({
+  page,
+  viewer,
+  archiver,
+  period,
+}) => {
+  await page.route(`**/bpl/getMetadata?pv=${SET_POINT}`, (route) => route.fulfill({ status: 502, body: "" }));
+  await archiver.whilePaused(COIL, async () => {
+    await viewer.open(linkTo(period));
+    await viewer.searchFor("FAKE:Toy-Magnet:*");
+    await expect(cellsOf(viewer, SET_POINT).last()).toHaveText("Details could not be loaded");
+    await expect(cellsOf(viewer, COIL).last()).toHaveText("Paused or without details");
+
+    await viewer.results.getByRole("checkbox", { name: `Select ${SET_POINT}`, exact: true }).check();
+    await viewer.press("Ok");
+    await viewer.settled();
+
+    await viewer.expectEntries([{ name: SET_POINT }]);
+    await expect(viewer.latestAlert).toHaveText("No alerts");
+    await expect(viewer.channel(SET_POINT).locator("td.number")).toHaveText("3.50 A");
+  });
+});
+
 test("a paused variable is listed as such and plotted", async ({ viewer, archiver, period }) => {
   await archiver.whilePaused(COIL, async () => {
     await viewer.open(linkTo(period));

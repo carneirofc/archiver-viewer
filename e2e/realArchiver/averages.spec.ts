@@ -1,6 +1,6 @@
-import { plus, SECOND } from "../support/time";
+import { DAY, plus, SECOND } from "../support/time";
 import type { Viewer } from "../support/viewer";
-import { CURRENT, SET_POINT } from "./archivedVariables";
+import { COIL, CURRENT, SET_POINT } from "./archivedVariables";
 import { stampOf } from "./expectedRows";
 import { type ArchivedSample, type Period, timeOf } from "./realArchiver";
 import { expect, linkTo, test } from "./test";
@@ -95,6 +95,33 @@ test("the newest average does not jump back or past the end during auto scroll",
 
   const times = seen.map(({ time }) => time);
   expect([...times].sort((one, other) => one - other)).toEqual(times);
+});
+
+test("averages over a day are not read again and again when the answers are slow", async ({ page, viewer }) => {
+  const answered: number[] = [];
+  await page.context().route(/getData\.json\?pv=optimized_/, async (route) => {
+    const response = await route.fetch();
+    await new Promise((resolve) => setTimeout(resolve, 3 * SECOND));
+    await route.fulfill({ response });
+    answered.push(Date.now());
+  });
+  const now = new Date();
+  await viewer.open(linkTo({ start: plus(now, -DAY), end: now }, `optimized_800(${CURRENT})`, COIL));
+  await viewer.press("Auto scroll");
+  await expect.poll(() => answered.length).toBe(2);
+  const before = await timeShown(viewer);
+
+  const newestOfCoil = viewer.channel(COIL).locator(".sample-time");
+  const first = await newestOfCoil.innerText();
+  await page.waitForTimeout(20 * SECOND);
+
+  expect(answered, "without the rest, there are four more").toHaveLength(2);
+  expect(await timeShown(viewer)).toBe(before);
+  expect(await newestOfCoil.innerText(), "a PV that answers quickly goes on").not.toBe(first);
+  await expect(page.getByText(/not updated|No new sample/i)).toHaveCount(0);
+
+  await expect.poll(() => answered.length, { timeout: 25 * SECOND }).toBe(3);
+  await expect.poll(() => timeShown(viewer)).toBeGreaterThan(before);
 });
 
 async function timeShown(viewer: Viewer, text?: string): Promise<number> {

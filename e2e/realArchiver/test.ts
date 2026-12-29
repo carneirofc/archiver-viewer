@@ -14,8 +14,8 @@ interface Fixtures {
 }
 
 const FEWEST_SAMPLES_IN_A_MINUTE = 58;
-/** Until it writes them, for about ten seconds, the archiver also sends samples from the whole second of the end. */
-const SECONDS_UNTIL_WRITTEN = 15;
+/** Until it writes them, for up to twenty seconds, the archiver also sends samples from the whole second of the end. */
+const SECONDS_UNTIL_WRITTEN = 25;
 
 export const linkTo = ({ start, end }: Period, ...pvs: string[]): string =>
   compressedLink([

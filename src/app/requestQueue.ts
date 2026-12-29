@@ -19,7 +19,13 @@ const TIMES_FASTER = 3;
 const ORDER: Readonly<Record<Rank, number>> = { quick: 0, unknown: 1, slow: 1, doubtful: 2 };
 
 export interface PatientArchiver extends Pick<Archiver, "searchNames" | "metadata"> {
-  samples(request: SampleRequest, signal: AbortSignal, limits: Limits): Promise<Samples | null>;
+  samples(
+    request: SampleRequest,
+    signal: AbortSignal,
+    limits: Limits,
+    /** Gets the time that the archiver took, without the wait for a turn. */
+    onReply?: (replyTime: number) => void
+  ): Promise<Samples | null>;
 }
 
 export class NoAnswerError extends Error {
@@ -211,7 +217,7 @@ export function queueRequests(archiver: Archiver, clock: Clock): PatientArchiver
       update();
     });
 
-  const requestSamples = (request: SampleRequest, signal: AbortSignal, usualLimits: Limits): Promise<Samples | null> =>
+  const requestSamples: PatientArchiver["samples"] = (request, signal, usualLimits, onReply) =>
     new Promise((resolve, reject) => {
       signal.throwIfAborted();
       const { name } = request;
@@ -278,7 +284,11 @@ export function queueRequests(archiver: Archiver, clock: Clock): PatientArchiver
         };
         sentSamples.add(sent);
         archiver.samples(request, controller.signal).then(
-          (samples) => answer(() => resolve(samples)),
+          (samples) =>
+            answer(() => {
+              onReply?.(durationSince(sentAt, clock.now()));
+              resolve(samples);
+            }),
           (error: Error) => answer(() => reject(error))
         );
       };

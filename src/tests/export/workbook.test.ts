@@ -20,7 +20,7 @@ function exported(name: string, rows: readonly Row[], offset = 0, answeredUntil 
 
 const text = (time: number): string => {
   const date = new Date(time);
-  return `${date.toLocaleString("br-BR")}.${date.toISOString().slice(-4, -1)}`;
+  return `${date.toLocaleString("pt-BR")}.${date.toISOString().slice(-4, -1)}`;
 };
 
 const open = (...variables: ExportedVariable[]) => read(buildWorkbook(variables, window).workbook, { type: "array" });
@@ -51,6 +51,18 @@ test.each([
 ])("%i milliseconds are written as .%s", (milliseconds, written) => {
   const book = open(exported("A", [[START + milliseconds, 7]]));
   expect(table(book, "A")[milliseconds === 0 ? 1 : 2][0]).toMatch(new RegExp(`:\\d\\d\\.${written}$`));
+});
+
+test.each([
+  ["the afternoon", "2025-03-04T14:00:00", "04/03/2025, 14:00:00.000"],
+  ["midnight", "2025-12-31T00:00:00", "31/12/2025, 00:00:00.000"],
+  ["single digits", "2024-02-01T01:02:03.004", "01/02/2024, 01:02:03.004"],
+  ["a year of three digits", "0987-10-11T12:13:14", "11/10/987, 12:13:14.000"],
+])("a time is written as in a Brazilian browser: %s", (_description, local, written) => {
+  const time = Date.parse(local);
+  const { workbook } = buildWorkbook([exported("A", [[time, 7]], 0, time)], { start: time, end: time });
+  expect(table(read(workbook, { type: "array" }), "A")[1][0]).toBe(written);
+  expect(text(time)).toBe(written);
 });
 
 test("the last value is not carried past the time that was answered", () => {

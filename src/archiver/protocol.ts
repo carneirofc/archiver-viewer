@@ -15,4 +15,5 @@ export type WorkerReply =
       readonly kind: "failed";
       readonly job: number;
       readonly failure: ArchiverFailure;
+      readonly status?: number | undefined;
     };
