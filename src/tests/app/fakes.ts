@@ -21,7 +21,7 @@ export function everyMinute({ window }: SampleRequest): Samples {
 
 export class FakeArchiver implements Archiver {
   readonly requests: string[] = [];
-  answerMetadata: (name: string) => MetadataReply = metadataOf;
+  answerMetadata: (name: string) => MetadataReply | Promise<MetadataReply> = metadataOf;
   answerSamples: SampleAnswer = everyMinute;
 
   searchNames(): Promise<readonly string[]> {

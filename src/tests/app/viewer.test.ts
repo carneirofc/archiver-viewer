@@ -8,6 +8,7 @@ import { createViewer, type Viewer } from "../../app/viewer";
 import type { Samples } from "../../core/samples";
 import { samplesOf } from "../core/columns";
 import { everyMinute, FakeAddress, FakeArchiver, FakeClock, FakePreferences, MINUTE, NOW, settled } from "./fakes";
+import type { MetadataReply } from "../../archiver/metadata";
 import { metadataOf } from "../archiver/metadata";
 
 const TEN_MINUTES = "from=2024-03-10T14:50:00Z&to=2024-03-10T15:00:00Z";
@@ -236,6 +237,158 @@ describe("failures", () => {
       const requests = app.archiver.takeRequests();
       expect(requests.length).toBeGreaterThan(0);
       expect(requests.filter((request) => request.startsWith("metadata"))).toEqual([]);
+    });
+  });
+
+  describe("a variable whose details do not arrive", () => {
+    const SECOND = 1000;
+    const described = (request: SampleRequest): Samples => ({
+      ...everyMinute(request),
+      description: { unit: "mA", precision: 2 },
+    });
+    const openWithout = async (answer: FakeArchiver["answerMetadata"], names = ["A"]) => {
+      const app = start(`?${names.map((name) => `pv=${name}&`).join("")}${TEN_MINUTES}`, (archiver) => {
+        archiver.answerMetadata = answer;
+        archiver.answerSamples = described;
+      });
+      const opening = app.viewer.open();
+      await settled();
+      const metadata = (name = "A") => seriesOf(app.state(), name).metadata;
+      const detailsAsked = () => app.archiver.takeRequests().filter((request) => request.startsWith("metadata"));
+      return { ...app, opening, metadata, detailsAsked };
+    };
+    const never = () => new Promise<never>(() => undefined);
+
+    test("is plotted when they fail, with what comes with the samples", async () => {
+      const app = await openWithout(() => ({ kind: "failed" }));
+      await app.opening;
+      expect(app.archiver.takeRequests()).toEqual(["metadata A", "A -10..0"]);
+      expect(seriesOf(app.state(), "A").status).toBe("plotted");
+      expect(app.metadata()).toMatchObject({ EGU: "mA", PREC: 2, DBRType: undefined });
+      expect(app.alerts()).toEqual([]);
+    });
+
+    test("is plotted after two seconds when they are slow, and gets them once they arrive", async () => {
+      let answer: (reply: MetadataReply) => void = () => undefined;
+      const app = await openWithout(() => new Promise((resolve) => (answer = resolve)));
+      await app.clock.pass(1900);
+      expect(app.archiver.takeRequests()).toEqual(["metadata A"]);
+      await app.clock.pass(100);
+      await app.opening;
+      expect(app.archiver.takeRequests()).toEqual(["A -10..0"]);
+      expect(seriesOf(app.state(), "A").status).toBe("plotted");
+      answer(metadataOf("A", { EGU: undefined, PREC: 4 }));
+      await settled();
+      expect(app.metadata()).toMatchObject({ EGU: "mA", PREC: 4, DBRType: "DBR_SCALAR_DOUBLE" });
+      expect(app.detailsAsked()).toEqual([]);
+    });
+
+    test("takes the name that the archiver reports, although it comes late", async () => {
+      let answer: (reply: MetadataReply) => void = () => undefined;
+      const app = await openWithout(() => new Promise((resolve) => (answer = resolve)));
+      await app.clock.pass(2000);
+      await app.opening;
+      app.archiver.takeRequests();
+      answer(metadataOf("REAL"));
+      await settled();
+      expect(app.names()).toEqual(["REAL"]);
+      expect(app.addressText()).toContain("pv=REAL__");
+      expect(app.held("REAL")?.samples.length).toBe(11);
+      expect(app.archiver.takeRequests()).toEqual([]);
+    });
+
+    test("keeps the step that was loading when its other name arrives", async () => {
+      let answer: (reply: MetadataReply) => void = () => undefined;
+      const app = await openWithout(() => new Promise((resolve) => (answer = resolve)));
+      await app.clock.pass(2000);
+      await app.opening;
+      app.archiver.answerSamples = never;
+      const step = app.viewer.step(-1);
+      await settled();
+      app.archiver.answerSamples = described;
+      answer(metadataOf("REAL"));
+      await step;
+      await app.viewer.settled();
+      expect([...app.state().series.keys()]).toEqual(["REAL"]);
+      expect(seriesOf(app.state(), "REAL")).toMatchObject({ status: "plotted", updates: "current" });
+      expect(app.held("REAL")?.coverage.start).toBe(NOW - 20 * MINUTE);
+    });
+
+    test("is updated by Auto scroll while they are missing", async () => {
+      const app = await openWithout(never);
+      await app.clock.pass(2000);
+      await app.opening;
+      app.viewer.toggleAutoScroll();
+      await settled();
+      app.archiver.takeRequests();
+      await app.clock.pass(5000);
+      await app.clock.pass(5000);
+      expect(app.archiver.takeRequests()).toHaveLength(2);
+      expect(seriesOf(app.state(), "A").updates).toBe("current");
+    });
+
+    test("is asked about again after half a minute, until they arrive", async () => {
+      const app = await openWithout(() => ({ kind: "failed" }));
+      await app.opening;
+      app.archiver.takeRequests();
+      await app.clock.pass(29 * SECOND);
+      expect(app.detailsAsked()).toEqual([]);
+      app.archiver.answerMetadata = metadataOf;
+      await app.clock.pass(SECOND);
+      expect(app.detailsAsked()).toEqual(["metadata A"]);
+      expect(app.metadata()).toMatchObject({ DBRType: "DBR_SCALAR_DOUBLE" });
+      await app.clock.pass(20 * MINUTE);
+      expect(app.detailsAsked()).toEqual([]);
+    });
+
+    test("is asked about less and less, and neither by Auto scroll nor by a step", async () => {
+      const app = await openWithout(() => ({ kind: "failed" }));
+      await app.opening;
+      await app.viewer.step(-1);
+      app.viewer.toggleAutoScroll();
+      await settled();
+      expect(app.detailsAsked()).toEqual(["metadata A"]);
+      for (let tick = 0; tick < 720; tick++) {
+        await app.clock.pass(5000);
+      }
+      expect(app.detailsAsked()).toHaveLength(9);
+    });
+
+    test("many are asked about one at a time, and one that always fails does not hold back the others", async () => {
+      const names = ["A", "B", "C", "D"];
+      const app = await openWithout(() => ({ kind: "failed" }), names);
+      await app.opening;
+      app.archiver.takeRequests();
+      await app.clock.pass(30 * SECOND);
+      expect(app.detailsAsked()).toEqual(["metadata A"]);
+      app.archiver.answerMetadata = (name) => (name === "B" ? { kind: "failed" } : metadataOf(name));
+      await app.clock.pass(60 * SECOND);
+      expect(app.detailsAsked()).toEqual(["metadata B"]);
+      await app.clock.pass(120 * SECOND);
+      expect(app.detailsAsked()).toEqual(["metadata C", "metadata D", "metadata A", "metadata B"]);
+      expect(names.map((name) => app.metadata(name)?.DBRType !== undefined)).toEqual([true, false, true, true]);
+    });
+
+    test("is no longer asked about once it is removed", async () => {
+      const app = await openWithout(() => ({ kind: "failed" }));
+      await app.opening;
+      await app.viewer.remove("A");
+      app.archiver.takeRequests();
+      await app.clock.pass(20 * MINUTE);
+      expect(app.archiver.takeRequests()).toEqual([]);
+    });
+
+    test("waits for them when they decide about averages", async () => {
+      let answer: (reply: MetadataReply) => void = () => undefined;
+      const app = await open("");
+      app.archiver.answerMetadata = () => new Promise((resolve) => (answer = resolve));
+      const plotting = app.viewer.plot([{ name: "FAST", optimized: "undecided", difference: false }]);
+      await settled();
+      await app.clock.pass(5000);
+      expect(app.archiver.takeRequests()).toEqual(["metadata FAST"]);
+      answer(metadataOf("FAST", { computedEventRate: 10 }));
+      await plotting;
+      expect(app.archiver.takeRequests()).toEqual(["800 bins of FAST -10..0"]);
     });
   });
 

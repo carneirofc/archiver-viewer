@@ -24,7 +24,7 @@ const archiverWith = (request: typeof fetch) =>
   createArchiver(originalArchiver("http:"), (url, signal) => loadSamples(url, signal, request), request);
 
 test("without a second appliance only the main one is asked for details", async () => {
-  const request = fakeFetch({});
+  const request = fakeFetch({ [METADATA]: { status: 404, body: "" } });
   const location = { address: HOST, secondAppliance: null };
   const archiver = createArchiver(location, (url, signal) => loadSamples(url, signal, request), request);
   expect(await archiver.metadata("FAKE:Demo", open)).toEqual({ kind: "missing" });
@@ -171,7 +171,24 @@ describe("metadata", () => {
   });
 
   test("a variable that neither knows is missing", async () => {
-    expect(await archiverWith(fakeFetch({})).metadata("FAKE:Demo", open)).toEqual({ kind: "missing" });
+    // Archiver Appliance 2.5.0 answers with status 404 then.
+    const request = fakeFetch({
+      [METADATA]: { status: 404, body: "" },
+      [BEAMLINES_METADATA]: { status: 404, body: "" },
+    });
+    expect(await archiverWith(request).metadata("FAKE:Demo", open)).toEqual({ kind: "missing" });
+  });
+
+  const unknown = { status: 404, body: "" };
+  test.each<[string, Answer, Answer]>([
+    ["neither can be reached", new Error("offline"), new Error("offline")],
+    ["the main archiver fails and the beamlines do not know it", { status: 502, body: "" }, unknown],
+    ["the beamlines fail and the main archiver does not know it", unknown, { status: 503, body: "" }],
+    ["both send a login page", { body: "<html>" }, { body: "<html>" }],
+    ["the main archiver sends something else", { body: '{"status": "Not signed in"}' }, unknown],
+  ])("the details have failed, and the variable is not missing, when %s", async (_description, main, beamlines) => {
+    const request = fakeFetch({ [METADATA]: main, [BEAMLINES_METADATA]: beamlines });
+    expect(await archiverWith(request).metadata("FAKE:Demo", open)).toEqual({ kind: "failed" });
   });
 
   test("the beamlines are asked when the main archiver does not answer", async () => {

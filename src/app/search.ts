@@ -57,7 +57,7 @@ const newResult = (name: string): SearchResult => ({
 export const canBePlotted = ({ details }: SearchResult): boolean => details.kind !== "unavailable";
 
 function detailsOf(reply: MetadataReply): Details {
-  if (reply.kind === "missing") {
+  if (reply.kind === "missing" || reply.kind === "failed") {
     return { kind: "unavailable", reason: "Without details" };
   }
   if (reply.kind === "empty") {
@@ -94,7 +94,7 @@ export function createSearch(
     try {
       return detailsOf(await archiver.metadata(name, signal));
     } catch {
-      return detailsOf({ kind: "missing" });
+      return detailsOf({ kind: "failed" });
     }
   };
 

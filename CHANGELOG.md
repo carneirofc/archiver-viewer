@@ -115,6 +115,7 @@ Changes since 1.5.2.
 - `docker compose up --build` gives a working page. It builds the image from the source and takes the certificate from `../archiver-viewer-certs`, as the documentation describes. Before, it named an image of the earlier project, had no certificate and published only the port that redirects. The service `archiver-viewer-latest` and the file `.env` with a version are gone.
 - Times in the Excel file have the same format in every browser, `04/03/2025, 14:00:00.000`. In a browser with another language, the month could come first or the hours could end at 12. Files from a browser in Brazilian Portuguese stay as they are.
 - The alert of a PV that could not be loaded ends with the reason: the HTTP status of the server, no connection, a reply that is cut off, a login page, no answer in time, too much data for the browser, or no samples. Before, all of these looked the same.
+- A PV shows its samples although its details fail to load or are slow. Before, it was "Not loaded" and its samples were dropped. Its unit and precision are taken from the reply with its samples until the details arrive. The viewer asks for them again after 30 seconds, and then less and less often. A PV that the archiver does not know is reported as before.
 
 ### Security
 

@@ -50,4 +50,6 @@ Search and data use only the main archiver. A PV that exists only in the second 
 
 A search asks for the details of every name it finds, one request for each and 24 at a time, so a broad search can send several hundred requests. Closing the list stops them.
 
+When the details of a plotted PV fail, the viewer asks again after 30 seconds, and then after 1, 2, 4 and 8 minutes, and every 10 minutes from then on. It asks about one PV at a time and stops at the first that fails again, so an archiver in trouble gets one such request for all PVs.
+
 With [Auto scroll](../use/follow-new-data.mdx) on, each open viewer sends one request for samples of each PV every 5 seconds.
