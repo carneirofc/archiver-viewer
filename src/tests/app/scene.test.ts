@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { buildScene, readingAt } from "../../app/scene";
 import { createViewer } from "../../app/viewer";
 import { samplesOf } from "../core/columns";
-import { FakeAddress, FakeArchiver, FakeClock, FakePreferences, NOW } from "./fakes";
+import { everyMinute, FakeAddress, FakeArchiver, FakeClock, FakePreferences, MINUTE, NOW } from "./fakes";
 import { metadataOf } from "../archiver/metadata";
 
 const theme: ChartTheme = {
@@ -49,6 +49,34 @@ test("variables share an axis by unit and keep their number when others are hidd
     ["mA", [1, 3]],
     ["D", [4]],
   ]);
+});
+
+test.each([
+  ["the hidden one", "A", ["C"]],
+  ["the other one", "C", ["A"]],
+])("an axis stays as long as a variable uses it, after hiding one and removing %s", async (_which, removed, left) => {
+  const { viewer, scene } = await open("?pv=A&pv=C", withUnits);
+  const names = () => viewer.state.get().history.present.variables.map(({ name }) => name);
+  await viewer.change("A", { visible: false });
+  await viewer.remove(removed);
+  expect(names()).toEqual(left);
+  await viewer.change(left[0], { visible: true });
+  expect(scene().axes.map(({ id, series }) => [id, series.length])).toEqual([["mA", 1]]);
+  await viewer.remove(left[0]);
+  expect([names(), scene().axes]).toEqual([[], []]);
+});
+
+test("samples that a move adds to a difference are differences too", async () => {
+  const minutes = (time: number) => (time - NOW) / MINUTE;
+  const { viewer, scene } = await open("?pv=A_diff&from=2024-03-10T14:50:00Z&to=2024-03-10T15:00:00Z", (archiver) => {
+    archiver.answerSamples = (request) =>
+      samplesOf(...Array.from(everyMinute(request).times, (time) => [time, minutes(time)] as const));
+  });
+  await viewer.setReference(NOW - 5 * MINUTE);
+  await viewer.panBy(-5 * MINUTE);
+  const { window, axes } = scene();
+  const readAt = (minute: number) => readingAt(axes[0].series[0], NOW + minute * MINUTE, window).text;
+  expect([-15, -12, -10, -5].map(readAt)).toEqual(["-10.000", "-7.000", "-5.000", "0.000e+0"]);
 });
 
 test("the settings of an axis return with its last variable", async () => {

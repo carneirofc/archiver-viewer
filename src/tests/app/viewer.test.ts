@@ -225,6 +225,19 @@ describe("requests that overlap", () => {
     expect(seriesOf(app.state(), "A").status).toBe("plotted");
   });
 
+  test("a variable that is chosen again while it loads is requested once, without an alert", async () => {
+    const app = start();
+    const release = blocked(app);
+    const first = app.viewer.plot(plain("A"));
+    await settled();
+    const second = app.viewer.plot(plain("A"));
+    await settled();
+    release();
+    await Promise.all([first, second]);
+    expect(app.archiver.requests).toEqual(["metadata A", "A -10..0"]);
+    expect([app.names(), app.alerts()]).toEqual([["A"], []]);
+  });
+
   test("a variable removed while it loads does not come back", async () => {
     const app = start(`?pv=A&pv=B&${HOUR_BEFORE}`);
     const release = blocked(app);
@@ -338,6 +351,12 @@ describe("differences", () => {
   test("the value at a reference inside the window is subtracted without a request", async () => {
     const app = await open(`?pv=A_diff&${HOUR_BEFORE}`);
     expect(app.held("A")?.offset).toBe(30);
+  });
+
+  test("a link to the past without a reference takes the end of its window", async () => {
+    const app = await open("?pv=A_diff&from=2024-03-10T13:00:00Z&to=2024-03-10T14:00:00Z");
+    expect(app.view().reference).toBe(NOW - 60 * MINUTE);
+    expect([app.held("A")?.offset, app.alerts().filter((text) => !text.startsWith("Data is being"))]).toEqual([60, []]);
   });
 
   test("a reference outside the window is asked for", async () => {
