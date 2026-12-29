@@ -6,6 +6,7 @@ export const REMARK = "FAKE:Demo-Mode:Remark";
 export const REFUSAL = "FAKE:Demo-Mode:Refusal";
 export const WAVEFORM = "FAKE:Demo-Spectrum:Waveform";
 export const NOT_FINITE = "FAKE:Toy-Vacuum:Not-Finite";
+export const WHOLE_SECOND = "FAKE:Toy-Vacuum:Whole-Second";
 export const SET_POINT = "FAKE:Toy-Magnet:Set-Point";
 export const COIL = "FAKE:Toy-Magnet:Coil#1";
 export const UNKNOWN = "FAKE:Demo-Missing:Value";

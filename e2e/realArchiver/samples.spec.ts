@@ -12,6 +12,7 @@ import {
   TURN_COUNT,
   UNKNOWN,
   WAVEFORM,
+  WHOLE_SECOND,
 } from "./archivedVariables";
 import { expectedRows, stampOf } from "./expectedRows";
 import { type ArchivedSample, type Period, type RealArchiver, timeOf } from "./realArchiver";
@@ -51,6 +52,7 @@ const TYPES = [
   { type: "a waveform, by its first element", name: WAVEFORM, dbrType: "DBR_WAVEFORM_DOUBLE", isLine: true },
   { type: "NaN and Infinity", name: NOT_FINITE, dbrType: "DBR_SCALAR_DOUBLE", isLine: true },
   { type: "a name with #", name: COIL, dbrType: "DBR_SCALAR_DOUBLE", isLine: true },
+  { type: "samples on the whole second", name: WHOLE_SECOND, dbrType: "DBR_SCALAR_DOUBLE", isLine: true },
 ];
 
 for (const { type, name, dbrType, isLine } of TYPES) {
@@ -82,6 +84,40 @@ test("samples have the severity and the status of their alarm", async ({ viewer,
   const notFinite = await expectSamplesOf(viewer, archiver, NOT_FINITE, period);
   expect(alarmsIn(notFinite)).toEqual(["severity 0, status 0", "severity 3, status 17"]);
 });
+
+test("a window that starts and ends at a sample shows both", async ({ viewer, archiver, period }) => {
+  await viewer.open(linkTo(period, WHOLE_SECOND));
+
+  const archived = await expectSamplesOf(viewer, archiver, WHOLE_SECOND, period);
+  expect([archived[0], archived[archived.length - 1]].map(timeOf)).toEqual([period.start, period.end]);
+});
+
+test("a window that starts in the millisecond of a sample shows nothing from before it", async ({
+  viewer,
+  archiver,
+  period,
+}) => {
+  const [, first, ...others] = await archiver.samples(CURRENT, period);
+  const window = { start: timeOf(first), end: timeOf(others[others.length - 1]) };
+  await viewer.open(linkTo(window, CURRENT));
+
+  const archived = await expectSamplesOf(viewer, archiver, CURRENT, window);
+  expect(timeOf(archived[0]) < window.start, "the archiver also sends the sample before the start").toBe(true);
+  expect(timeOf(archived[1])).toEqual(window.start);
+});
+
+for (const second of [0, 1, 2, 3, 4, 5]) {
+  test(`averages are shown from second ${second} of a bin of six seconds`, async ({ viewer, archiver, period }) => {
+    const width = 6 * SECOND;
+    const start = new Date(Math.floor(period.start.getTime() / width - 1) * width + second * SECOND);
+    const window = { start, end: plus(start, BINS * width) };
+    await viewer.open(linkTo(window, ...[WHOLE_SECOND, CURRENT, SHUTTER].map((name) => optimized(name))));
+
+    for (const name of [WHOLE_SECOND, CURRENT, SHUTTER]) {
+      await expectSamplesOf(viewer, archiver, name, window, optimized(name));
+    }
+  });
+}
 
 for (const { type, name } of TYPES.filter(({ isLine }) => isLine)) {
   test(`the averages of the archiver are shown for ${type}`, async ({ viewer, archiver, period }) => {
@@ -144,8 +180,9 @@ test("a window from before the first sample starts with a copy of it", async ({ 
   expect(archived[0], "the reply has nothing from before the first sample").toEqual(first);
   await viewer.open(linkTo(period, CURRENT));
 
-  const rows = expectedRows(archived, period);
-  expect(await viewer.samples({ name: CURRENT })).toEqual([{ ...rows[0], time: stampOf(start) }, ...rows]);
+  const shown = await viewer.samples({ name: CURRENT });
+  expect(shown).toEqual(expectedRows(archived, period));
+  expect(shown[0]).toEqual({ ...shown[1], time: stampOf(start) });
 });
 
 test("a text with the words Bad Request is shown", async ({ viewer, archiver, period }) => {

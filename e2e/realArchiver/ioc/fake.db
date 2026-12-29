@@ -1,4 +1,4 @@
-# scripts/real-archiver.mjs archives every record with info(archive, "yes").
+# scripts/real-archiver.mjs archives every record with info(archive, "yes"), and every PV named in info(archive, "pva://NAME").
 
 # Counts from 0 to 39, so every 40 seconds have samples without alarm, in MINOR and in MAJOR.
 record(calc, "FAKE:Demo-Beam:Current") {
@@ -77,4 +77,14 @@ record(calc, "FAKE:Toy-Magnet:Coil#1") {
   field(INPA, "FAKE:Demo-Beam:Current")
   field(CALC, "A+2")
   field(EGU, "A")
+}
+
+# Its time has no fraction of a second over pvAccess, so a window can start and end exactly at a sample.
+record(calc, "FAKE:Toy-Vacuum:Whole-Second") {
+  info(archive, "pva://FAKE:Toy-Vacuum:Whole-Second")
+  info(Q:time:tag, "nsec:lsb:30")
+  field(SCAN, "1 second")
+  field(INPA, "FAKE:Demo-Beam:Current")
+  field(CALC, "A+1")
+  field(EGU, "mBar")
 }
