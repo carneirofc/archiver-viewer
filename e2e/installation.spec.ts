@@ -76,6 +76,25 @@ test("with a mistake in the archiver address no archiver is asked", async ({ pag
   expect(archiver.requests).toEqual([]);
 });
 
+test("a login page instead of the settings keeps every archiver from being asked", async ({
+  page,
+  viewer,
+  archiver,
+}) => {
+  await page.route("**/custom/config.json", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Log in</title>" })
+  );
+  await viewer.open(`/?pv=${CURRENT.name}`);
+  await viewer.button("Alerts (3)").click();
+  await expect(page.getByRole("dialog", { name: "Alerts" })).toContainText("the server answered with another page");
+  await page.keyboard.press("Escape");
+
+  await viewer.search.fill(CURRENT.name);
+  await viewer.search.press("Enter");
+  await expect(viewer.latestAlert).toContainText("The address of the archiver is not known");
+  expect(archiver.requests).toEqual([]);
+});
+
 test("without settings nothing is reported", async ({ page, viewer }) => {
   await viewer.open("/");
   await expect(viewer.latestAlert).toHaveText("No alerts");
