@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { makeSamples, type Samples } from "../../core/samples";
 import {
+  endOfRows,
   extendHeld,
   type HeldSamples,
   replaceHeld,
@@ -46,6 +47,32 @@ describe("a reply for a whole window", () => {
     const held = withDifference(hold(at(100), 100, 200), 100, at(100));
     const reply = { window: { start: 100, end: 200 }, source: RAW, samples: at(100), requestedAt: LONG_AFTER };
     expect(replaceHeld(held, reply)).toMatchObject({ reference: null, offset: 0 });
+  });
+});
+
+describe("the end of the listed samples", () => {
+  const MINUTE = 60_000;
+  const window = { start: 0, end: 10 * MINUTE };
+  const tenAverages = (...minutes: number[]) => at(...minutes.map((minute) => minute * MINUTE));
+  const averages = { optimized: true, bins: 10 };
+
+  test("is the newest average, whose middle can be after the end of the window", () => {
+    const held = hold(tenAverages(8.9, 9.9, 10.4), window.start, window.end, averages);
+    expect(endOfRows(held, window)).toBe(10.4 * MINUTE);
+    expect(endOfRows(held, { start: 5000, end: window.end + 5000 })).toBe(10.4 * MINUTE);
+    expect(endOfRows(hold(tenAverages(8.5, 9.5), window.start, window.end, averages), window)).toBe(window.end);
+  });
+
+  test("is not an average of a time that begins after the end", () => {
+    const reply = { window: { start: 0, end: 60 * MINUTE }, source: averages, samples: tenAverages(3, 9, 15, 21) };
+    const held = replaceHeld(null, { ...reply, requestedAt: 10 * MINUTE });
+    expect(endOfRows(held, reply.window)).toBe(10 * MINUTE);
+  });
+
+  test("is the end of the window or of the answers for raw samples", () => {
+    const held = hold(tenAverages(9, 9.9, 10.1), 0, 12 * MINUTE);
+    expect(endOfRows(held, window)).toBe(window.end);
+    expect(endOfRows(held, { start: 0, end: 20 * MINUTE })).toBe(12 * MINUTE);
   });
 });
 

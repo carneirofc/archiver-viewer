@@ -36,7 +36,9 @@ async function expectSamplesOf(
   const archived = await archiver.samples(series, period);
   const { PREC } = await archiver.metadata(name);
   expect(archived.length, `samples of ${series} in the archiver`).toBeGreaterThan(0);
-  expect(await viewer.samples({ name })).toEqual(expectedRows(archived, period, PREC));
+  expect(await viewer.samples({ name })).toEqual(
+    expectedRows(archived, period, PREC, { isOptimized: series !== name })
+  );
   return archived;
 }
 
@@ -91,6 +93,20 @@ for (const { type, name } of TYPES.filter(({ isLine }) => isLine)) {
     await expect(viewer.latestAlert).toContainText("Data is being optimized");
   });
 }
+
+test("the newest average is listed, whose time is after the end of the window", async ({
+  viewer,
+  archiver,
+  period,
+}) => {
+  const width = (period.end.getTime() - period.start.getTime()) / BINS;
+  const end = new Date(Math.floor(period.end.getTime() / width - 1) * width + 2 * SECOND);
+  const shifted = { start: plus(end, -BINS * width), end };
+  await viewer.open(linkTo(shifted, optimized(CURRENT)));
+
+  const averages = await expectSamplesOf(viewer, archiver, CURRENT, shifted, optimized(CURRENT));
+  expect(timeOf(averages[averages.length - 1]) > end).toBe(true);
+});
 
 test("an optimised variable with few samples is shown with raw ones", async ({ viewer, archiver, period }) => {
   await viewer.open(linkTo(period, optimized(CURRENT, 800)));

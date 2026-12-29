@@ -104,6 +104,7 @@ Changes since 1.5.2.
 - The **NELM** column in the Excel file is also filled with archivers up to version 2.1, which call the number of elements NELM.
 - A PV that has not connected since the archiver started has its unit and its precision. It had an axis of its own, without a unit.
 - A PV that holds a structure (`DBR_V4_GENERIC_BYTES`) shows an alert that it cannot be drawn. **View Data** and the Excel file have its values, as JSON.
+- With **Optimize?**, **View Data** and the Excel file have the newest average again. The archiver gives an average the time of the middle of its bin. When that was after the end of the window, the average was left out, and the value before it was repeated.
 
 ### Security
 

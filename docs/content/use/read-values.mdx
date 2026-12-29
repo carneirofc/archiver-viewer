@@ -41,3 +41,4 @@ The line reaches both sides of the chart, even without a sample exactly there. T
 
 - The first row is the last sample from before the window. Without one, it has the time of the start and the value of the first sample.
 - The last row repeats the last value at the end of the window. For a PV that is not updated, it is at the time of the last update.
+- With **Optimize?**, the archiver gives an average the time of the middle of its bin. The last row can therefore be an average with a time after the end of the window. The chart and the table of PVs show the average before it.

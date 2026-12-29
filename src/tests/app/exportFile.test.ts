@@ -31,6 +31,19 @@ test("every plotted variable is exported as it is drawn, hidden ones too", async
   expect(save).toHaveBeenCalledWith(expect.objectContaining({ size: 2 }), "export.xlsx");
 });
 
+test("the newest average is exported when its time is after the end of the window", async () => {
+  const { archiver, viewer } = await openViewer();
+  archiver.answerSamples = () => samplesOf([NOW - 1000, 5], [NOW + 300, 6]);
+  await viewer.change("A", { optimized: true });
+  const build = vi.fn(() => Promise.resolve(new ArrayBuffer(2)));
+  await createFileExport(build, vi.fn(), viewer.notify)(viewer);
+  const variables = [
+    expect.objectContaining({ name: "A", answeredUntil: NOW + 300 }),
+    expect.objectContaining({ name: "B", answeredUntil: NOW }),
+  ];
+  expect(build).toHaveBeenCalledWith(expect.objectContaining({ variables }));
+});
+
 test("a failed export is reported and saves nothing", async () => {
   const { viewer } = await openViewer();
   const save = vi.fn();

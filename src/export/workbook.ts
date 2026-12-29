@@ -48,7 +48,7 @@ const withoutUnknownNumbers = (metadata: VariableMetadata): object =>
 const written = (count: number): string => count.toLocaleString("en-US");
 
 function rowsOf({ name, samples, offset, answeredUntil }: ExportedVariable, window: TimeWindow): SampleRows {
-  const rows = rowsWithin(samples, { start: window.start, end: Math.min(window.end, answeredUntil) }, offset);
+  const rows = rowsWithin(samples, { start: window.start, end: answeredUntil }, offset);
   if (rows.length > MOST_SHEET_ROWS) {
     const limit = written(MOST_SHEET_ROWS);
     throw new Error(`${name} has more than the ${limit} samples that fit in one sheet. Choose a shorter period.`);
