@@ -26,6 +26,9 @@ export const formatDayStamp = (time: EpochMs): string => `${formatDay(time)} ${f
 
 export const formatStamp = (time: EpochMs): string => `${formatDate(time)} ${formatClock(time)}`;
 
+export const formatClockOrDate = (time: EpochMs, now: EpochMs): string =>
+  formatDate(time) === formatDate(now) ? formatClock(time) : formatDate(time);
+
 export function formatRecent(time: EpochMs, now: EpochMs): string {
   if (formatDate(time) === formatDate(now)) {
     return formatClock(time);

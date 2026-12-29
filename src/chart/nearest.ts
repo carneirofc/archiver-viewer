@@ -1,4 +1,4 @@
-import { heldIndexAt, type Samples } from "../core/samples";
+import { gapAt, heldIndexAt, type Samples } from "../core/samples";
 import type { EpochMs, TimeWindow } from "../core/timeWindow";
 import type { ChartLayout } from "./layout";
 import { type Scale, yOf } from "./scale";
@@ -21,7 +21,7 @@ export function valueAt(series: SeriesScene, time: EpochMs, window: TimeWindow):
   }
   const { samples, offset } = series;
   const index = drawnIndexAt(samples, time, window);
-  if (index < 0) {
+  if (index < 0 || gapAt(samples, time) !== null) {
     return null;
   }
   const value = samples.values[index];

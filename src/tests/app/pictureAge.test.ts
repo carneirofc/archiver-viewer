@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { describePicture } from "../../app/pictureAge";
+import { silentVariables } from "../../app/silence";
+import { viewOf } from "../../app/state";
 import { NOW } from "./fakes";
-import { followLive, openLive, pass, SECOND, setClocks } from "./liveArchive";
+import { followLive, type LiveArchive, openLive, pass, SECOND, setClocks } from "./liveArchive";
 
 const A = "FAKE:Demo-Beam:Current";
 const B = "FAKE:Demo-Beam:Energy";
@@ -48,7 +50,7 @@ describe("how old the picture is", () => {
 
   test("a variable that was never loaded is counted", async () => {
     const app = await openLive([A, B], { prepare: (archive) => (archive.samplesAnswer = () => 503) });
-    expect(pictureOf(app)).toEqual({ text: "", warning: "2 of 2 PVs not loaded" });
+    expect(pictureOf(app)).toEqual({ text: "", warning: "2 of 2 PVs not loaded", note: null });
   });
 
   test("it is not counted as not updated as well", async () => {
@@ -419,4 +421,66 @@ test("a window that was hidden is updated when it is seen again", async () => {
   expect(app.archive.askedFor(A, since)).toEqual([]);
   await pass(0.2);
   expect(app.archive.askedFor(A, since)).toHaveLength(1);
+});
+
+describe("one variable without new samples, while others have them", () => {
+  const DAY = 86_400;
+  const noteAfter = async (seconds: number, prepare?: (archive: LiveArchive) => void, stops = true, listed = B) => {
+    const app = await followLive([A, listed], { prepare });
+    const stopped = Date.now();
+    if (stops) {
+      app.archive.stopOf = (name) => (name === B ? stopped : Infinity);
+    }
+    await pass(seconds);
+    const { variables, window } = viewOf(app.state());
+    return { app, silent: [...silentVariables({ variables, window }, app.state().series, Date.now()).keys()] };
+  };
+  const everyOfB =
+    (period: number, rate = SECOND / period) =>
+    (archive: LiveArchive) => {
+      archive.periodOf = (name) => (name === B ? period : SECOND);
+      archive.rateOf = (name) => (name === B ? rate : 1);
+    };
+
+  test("a note says how many, and it is not a warning", async () => {
+    const { app, silent } = await noteAfter(150);
+    expect(silent).toEqual([B]);
+    expect(pictureOf(app)).toMatchObject({ warning: null, note: "1 of 2 PVs without a new sample" });
+    app.archive.stopOf = () => Infinity;
+    await pass(6);
+    expect(pictureOf(app)?.note).toBeNull();
+  });
+
+  test("it is not said within two minutes", async () => {
+    expect((await noteAfter(110)).silent).toEqual([]);
+  });
+
+  test("it is still said when the last samples have left the window", async () => {
+    expect((await noteAfter(2 * 3600)).silent).toEqual([B]);
+  });
+
+  test("averages that the archiver repeats are not new samples", async () => {
+    const { app, silent } = await noteAfter(
+      300,
+      (archive) => (archive.repeatsAverages = true),
+      true,
+      `optimized_600(${B})`
+    );
+    expect(app.held(B)?.samples.times.at(-1)).toBeGreaterThan(Date.now() - 60 * SECOND);
+    expect(silent).toEqual([B]);
+  });
+
+  test.each([
+    ["changes every ten minutes", 600 * SECOND, 1 / 600],
+    ["never changes, and was counted once by the archiver", DAY * SECOND, 1 / 60],
+    ["has an unknown rate", 600 * SECOND, 0],
+  ])("it is not said of a variable that %s", async (_what, period, rate) => {
+    expect((await noteAfter(1100, everyOfB(period, rate), false)).silent).toEqual([]);
+  });
+
+  test("a slower variable gets it later", async () => {
+    const prepare = everyOfB(20 * SECOND);
+    expect((await noteAfter(300, prepare)).silent).toEqual([]);
+    expect((await noteAfter(500, prepare)).silent).toEqual([B]);
+  });
 });

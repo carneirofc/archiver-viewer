@@ -114,3 +114,53 @@ test.each([
   const data = values.map((value, index) => entry(index, value)).join();
   expect(decodeReply(`[{ "meta": {}, "data": [${data}] }]`)?.description?.elements).toBe(elements);
 });
+
+describe("what the archiver says about its connection", () => {
+  const marked = (secs: number, val: string, fields: object): string =>
+    `${entry(secs, val).slice(0, -2)}, "fields": ${JSON.stringify(fields)} }`;
+  const lossesOf = (...entries: string[]) => [...(decodeReply(reply(...entries))?.losses ?? [])];
+
+  test("the first sample after a loss has the time of the loss", () => {
+    const fields = { cnxlostepsecs: "4", cnxregainedepsecs: "9" };
+    expect(lossesOf(entry(1, "5"), marked(8, "6", fields))).toEqual([[1, { from: 4000, isRecorded: true }]]);
+  });
+
+  test.each([
+    { cnxlostepsecs: "0", startup: "true", cnxregainedepsecs: "9" },
+    { cnxlostepsecs: "4", startup: "true", cnxregainedepsecs: "9" },
+    { cnxlostepsecs: "0", cnxregainedepsecs: "9" },
+    { cnxlostepsecs: "soon", cnxregainedepsecs: "9" },
+  ])("without a usable time, nothing is known since the sample before: %o", (fields) => {
+    expect(lossesOf(entry(1, "5"), marked(8, "6", fields))).toEqual([[1, { from: null, isRecorded: false }]]);
+  });
+
+  test("other fields do not mean a loss", () => {
+    expect(lossesOf(marked(1, "5", { DESC: "a", HIHI: "9" }))).toEqual([]);
+  });
+
+  test("a mark moves with its sample when they are sorted", () => {
+    const fields = { cnxlostepsecs: "4", cnxregainedepsecs: "9" };
+    expect(lossesOf(marked(8, "6", fields), entry(1, "5"))).toEqual([[1, { from: 4000, isRecorded: true }]]);
+  });
+
+  const change = { connectionChange: "true" };
+  const steady = Array.from({ length: 5 }, (_, index) => entry(10 * index, `[${index},1,0,9,10]`));
+
+  test("averages that repeat before a mark are bins without samples", () => {
+    const silent = [50, 60, 70].map((secs) => entry(secs, "[4,1,0,9,10]"));
+    const marks = lossesOf(...steady, ...silent, marked(80, "[7,1,0,9,3]", change));
+    expect(marks).toEqual([[8, { from: 50_000, isRecorded: false }]]);
+  });
+
+  test("a mark that the archiver repeats for bins without samples counts once", () => {
+    const repeated = [60, 70].map((secs) => marked(secs, "[7,1,0,9,3]", change));
+    const marks = lossesOf(...steady, marked(50, "[7,1,0,9,3]", change), ...repeated);
+    expect(marks).toEqual([[5, { from: null, isRecorded: false }]]);
+  });
+
+  test("a PV that is silent for as long at other times may have been connected", () => {
+    const silent = (from: number, value: number) => [0, 10, 20].map((secs) => entry(from + secs, `[${value},0,1,1,1]`));
+    const marks = lossesOf(...silent(0, 1), ...silent(30, 2), marked(60, "[3,0,3,3,1]", change));
+    expect(marks).toEqual([[6, { from: null, isRecorded: false }]]);
+  });
+});

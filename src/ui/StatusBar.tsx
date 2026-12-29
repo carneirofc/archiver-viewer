@@ -23,7 +23,7 @@ const describePending = (count: number): string =>
   count === 0 ? "No requests pending" : `${count} ${count === 1 ? "request" : "requests"} pending`;
 
 const AGE_PERIOD = 1000;
-const NO_PICTURE: Picture = { text: "", warning: null };
+const NO_PICTURE: Picture = { text: "", warning: null, note: null };
 
 function PictureAge() {
   const { now, viewer } = useServices();
@@ -33,7 +33,7 @@ function PictureAge() {
     return () => clearInterval(timer);
   }, [now]);
   const state = useViewerState((current) => current);
-  const { text, warning } = useMemo(() => describePicture(state, time) ?? NO_PICTURE, [state, time]);
+  const { text, warning, note } = useMemo(() => describePicture(state, time) ?? NO_PICTURE, [state, time]);
   const canRetryAll = useMemo(() => {
     const count = [...state.series.values()].filter(needsRetry).length;
     return count > 1 || (count === 1 && isLongTable(state.series.size));
@@ -41,6 +41,7 @@ function PictureAge() {
   return (
     <>
       {text !== "" && <p className={styles.pictureAge}>{text}</p>}
+      {note !== null && <p className={`${styles.pictureAge} quiet`}>{note}</p>}
       <p role="status" className={styles.pictureWarning}>
         {warning !== null && (
           <span className="severity" data-severity="2">

@@ -6,6 +6,7 @@ import {
   type SampleDescription,
   type Samples,
   samplesWithin,
+  withoutRepeatsInGaps,
   sliceSamples,
 } from "../core/samples";
 import { type EpochMs, lengthOf, type TimeWindow } from "../core/timeWindow";
@@ -23,8 +24,10 @@ const LEAST_REST_PER_SLOW_REPLY = 2;
 
 export interface HeldSamples extends Holding {
   readonly samples: Samples;
-  /** The averages with the newest one at the end of the answer, when its own time is later. Raw samples have none. */
+  /** The averages as they are drawn, when that is not as they are held. Raw samples have none. */
   readonly drawn: Samples | null;
+  /** The newest average is drawn at the end of the answer, because its own time is later. */
+  readonly endsWithAverage: boolean;
   /** The time that one average covers, or 0 for raw samples. */
   readonly averageLength: number;
   /** The time that the archiver took for the whole window. */
@@ -84,18 +87,26 @@ function withNewestAtEnd(samples: Samples, averageLength: number, end: EpochMs):
   return { ...drawn, times };
 }
 
+function drawnAverages(samples: Samples, newestAtEnd: Samples | null, averageLength: number): Samples | null {
+  const averages = newestAtEnd ?? samples;
+  const drawn = averageLength === 0 ? averages : withoutRepeatsInGaps(averages);
+  return drawn === samples ? null : drawn;
+}
+
 export function replaceHeld(held: HeldSamples | null, reply: WindowReply): HeldSamples {
   const { window, source, requestedAt, replyTime = 0 } = reply;
   const samples = reply.samples.length === 0 ? knownSamples(held, window) : reply.samples;
   const start = source.optimized || samples.length === 0 ? window.start : Math.min(window.start, samples.times[0]);
   const end = Math.min(window.end, requestedAt);
   const averageLength = averageLengthOf(window, source);
+  const newestAtEnd = withNewestAtEnd(samples, averageLength, end);
   return {
     ...freshnessOf(window.end, requestedAt, newestTime(samples)),
     source,
     coverage: { start, end },
     samples,
-    drawn: withNewestAtEnd(samples, averageLength, end),
+    drawn: drawnAverages(samples, newestAtEnd, averageLength),
+    endsWithAverage: newestAtEnd !== null,
     averageLength,
     replyTime,
     description: reply.samples.description ?? held?.description,

@@ -2,6 +2,7 @@ import type { Samples } from "../core/samples";
 import { type EpochMs, lengthOf } from "../core/timeWindow";
 import { UNIT_MILLISECONDS } from "../domain/periods";
 import { formatRecent, formatStamp } from "../domain/timestamp";
+import { silentVariables } from "./silence";
 import { type Series, seriesOf, type ViewerState, viewOf } from "./state";
 import { isBehind } from "./updates";
 
@@ -17,6 +18,8 @@ const STILL_NOW = 2 * MINUTE;
 export interface Picture {
   readonly text: string;
   readonly warning: string | null;
+  /** What may be all right, such as a PV that has had no new sample for long. */
+  readonly note: string | null;
 }
 
 interface Answer {
@@ -117,8 +120,10 @@ export function describePicture(state: ViewerState, now: EpochMs): Picture | nul
   const isLoading = all.some(({ status, updates }) => status === "loading" || updates === "loading");
   const silence = isLoading ? [] : describeSilence(answers, now);
   const until = Math.min(...answers.map((answer) => answer.until));
+  const silent = silentVariables(viewOf(state), state.series, now).size;
   return {
     text: answers.length === 0 ? "" : `Data until ${formatStamp(until)}, ${formatAge(now - until)}`,
     warning: [...problems, ...silence].join(". ") || null,
+    note: silent === 0 ? null : `${silent} of ${all.length} PVs without a new sample`,
   };
 }

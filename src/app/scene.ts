@@ -1,7 +1,7 @@
 import { readableOn } from "../chart/color";
 import { drawnIndexAt, isAnswered, latestAnswer, valueAt } from "../chart/nearest";
 import type { AxisScene, ChartScene, ChartTheme, SeriesScene } from "../chart/scene";
-import { MISSING_CODE, NO_SAMPLES } from "../core/samples";
+import { gapAt, MISSING_CODE, NO_SAMPLES } from "../core/samples";
 import type { EpochMs, TimeWindow } from "../core/timeWindow";
 import { displayPrecision, formatValue } from "../domain/format";
 import { axisUnit } from "../domain/units";
@@ -39,7 +39,7 @@ export function seriesScene(
     unit: metadata?.EGU ?? "",
     color: readableOn(variable.color, theme.plot, theme.ink),
     samples: shown?.drawn ?? shown?.samples ?? NO_SAMPLES,
-    endsWithAverage: shown !== null && shown.drawn !== null,
+    endsWithAverage: shown?.endsWithAverage ?? false,
     offset: shown?.offset ?? 0,
     answered: shown?.coverage ?? NOTHING_ANSWERED,
     isCurrent: updates === "current",
@@ -83,10 +83,21 @@ export interface Reading {
 
 const noReading = (text: string): Reading => ({ text, time: null, severity: MISSING_CODE, isAverageUntil: false });
 
+function textWithoutValue(series: SeriesScene, time: EpochMs): string {
+  if (!isAnswered(series, time)) {
+    return series.unansweredText;
+  }
+  const gap = gapAt(series.samples, time);
+  if (gap === null) {
+    return "no data";
+  }
+  return gap.isRecorded ? "disconnected" : "not known";
+}
+
 export function readingAt(series: SeriesScene, time: EpochMs, window: TimeWindow): Reading {
   const value = valueAt(series, time, window);
   if (value === null) {
-    return noReading(isAnswered(series, time) ? "no data" : series.unansweredText);
+    return noReading(textWithoutValue(series, time));
   }
   const { samples } = series;
   const index = drawnIndexAt(samples, time, window);

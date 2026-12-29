@@ -21,7 +21,7 @@ const requestedPeriod = ({ searchParams }: URL): TimeWindow => ({
   end: Date.parse(searchParams.get("to") ?? ""),
 });
 
-class LiveArchive {
+export class LiveArchive {
   period = SECOND;
   periodOf: (name: string) => number = () => this.period;
   rateOf: (name: string) => number = (name) => SECOND / this.periodOf(name);
@@ -29,6 +29,8 @@ class LiveArchive {
   lateness: (time: number, name: string) => number = () => 0;
   value: (time: number) => number = (time) => time / SECOND;
   stoppedAt = Infinity;
+  /** The real archiver repeats the last average for each bin without samples. */
+  repeatsAverages = false;
   stopOf: (name: string) => number = () => this.stoppedAt;
   samplesAnswer: (name: string, period: TimeWindow) => Answer = () => "answers";
   metadataAnswer: (name: string) => Answer = () => "answers";
@@ -143,10 +145,17 @@ class LiveArchive {
     const { start, end } = requestedPeriod(url);
     const period = this.periodOf(name);
     const step = bins > 0 ? Math.max(period, Math.round((end - start) / bins)) : period;
-    const data = this.readableTimes(name, start, end, step).map((time) => ({
+    const known = this.readableTimes(name, start, end, step);
+    const repeated: number[] = [];
+    if (this.repeatsAverages && bins > 0 && known.length > 0) {
+      for (let time = known[known.length - 1] + step; time <= Math.min(end, Date.now()); time += step) {
+        repeated.push(time);
+      }
+    }
+    const data = [...known, ...repeated].map((time) => ({
       secs: Math.floor(time / SECOND),
       nanos: (time % SECOND) * 1e6,
-      val: this.value(time),
+      val: this.value(Math.min(time, known[known.length - 1])),
       severity: 0,
       status: 0,
     }));

@@ -11,6 +11,8 @@ export interface ArchivedSample {
   val: Element | Element[];
   severity: number;
   status: number;
+  /** What the archiver adds to a sample, such as the loss of the connection before it. */
+  fields?: Record<string, string>;
 }
 
 export interface Period {
