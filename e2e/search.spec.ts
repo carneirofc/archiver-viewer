@@ -1,7 +1,7 @@
 import type { Locator } from "@playwright/test";
 import { inAnyOrder } from "./support/inAnyOrder";
 import { compressedLink, inTestWindow } from "./support/links";
-import { CURRENT, FAST, INJECTION, MODE, PRESSURE, PROCESS_VARIABLES } from "./support/processVariables";
+import { CURRENT, FAST, INJECTION, MODE, PAUSED, PRESSURE, PROCESS_VARIABLES } from "./support/processVariables";
 import { expect, test } from "./support/test";
 import { utc } from "./support/time";
 import type { Viewer } from "./support/viewer";
@@ -51,10 +51,24 @@ test("variables that cannot be plotted are listed with the reason and cannot be 
   await viewer.open(compressedLink(inTestWindow()));
   await viewer.searchFor("*");
 
-  for (const name of ["FAKE:Toy-Vacuum:Paused-Value", "FAKE:Demo-Spectrum:Waveform-Value"]) {
-    await expect(choice(viewer, "Select", name)).toBeDisabled();
-    await expect(row(viewer, name).getByRole("cell").last()).not.toBeEmpty();
-  }
+  const name = "FAKE:Demo-Spectrum:Waveform-Value";
+  await expect(row(viewer, name).getByRole("cell").last()).toHaveText("Holds more than one value");
+  await expect(choice(viewer, "Select", name)).toBeDisabled();
+  await viewer.press("Select All");
+  await expect(choice(viewer, "Select", name)).not.toBeChecked();
+});
+
+test("a paused variable is listed as such and can be plotted", async ({ viewer }) => {
+  await viewer.open(compressedLink(inTestWindow()));
+  await viewer.searchFor("FAKE:Toy-Vacuum:*");
+  await expect(row(viewer, PAUSED.name).getByRole("cell").last()).toHaveText("Paused or without details");
+
+  await choice(viewer, "Select", PAUSED.name).check();
+  await viewer.press("Ok");
+  await viewer.settled();
+
+  await viewer.expectEntries([{ name: PAUSED.name, optimised: false }]);
+  expect(await viewer.samples(PAUSED)).toHaveLength(61);
 });
 
 test("only variables with many samples are proposed for optimisation", async ({ viewer }) => {

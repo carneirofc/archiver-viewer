@@ -202,7 +202,7 @@ const ResultRow = memo(function ResultRow({ row, result, search }: ResultRowProp
         detailTexts(result).map((text, column) => <td key={column}>{text}</td>)
       ) : (
         <td colSpan={DETAIL_COUNT} className="quiet">
-          {details.kind === "unavailable" ? details.reason : ""}
+          {"reason" in details ? details.reason : ""}
         </td>
       )}
     </tr>

@@ -40,26 +40,54 @@ test("names are listed before their details arrive", async () => {
 });
 
 test("variables that cannot be plotted are listed but not selected", async () => {
-  const app = start(["PAUSED", "EMPTY", "WAVEFORM", "GOOD"]);
+  const app = start(["MISSING", "WAVEFORM", "PAUSED WAVEFORM", "GOOD"]);
   app.archiver.answerMetadata = (name) => {
     const answers: Record<string, MetadataReply> = {
-      PAUSED: metadataOf(name, { paused: true }),
-      EMPTY: { kind: "empty" },
+      MISSING: { kind: "missing" },
       WAVEFORM: metadataOf(name, { scalar: false }),
+      "PAUSED WAVEFORM": metadataOf(name, { scalar: false, paused: true }),
     };
     return answers[name] ?? metadataOf(name);
   };
   await app.search.run("*");
   await settled();
   app.search.selectAll(true);
-  app.search.choose("PAUSED", "isSelected", true);
-  expect(app.results().map(({ details }) => details.kind)).toEqual([
-    "unavailable",
-    "unavailable",
-    "unavailable",
-    "plottable",
+  app.search.choose("WAVEFORM", "isSelected", true);
+  expect(app.results().map(({ details }) => details)).toEqual([
+    { kind: "unavailable", reason: "Without details" },
+    { kind: "unavailable", reason: "Holds more than one value" },
+    { kind: "unavailable", reason: "Holds more than one value" },
+    expect.objectContaining({ kind: "plottable" }),
   ]);
   expect(app.search.take().map(({ name }) => name)).toEqual(["GOOD"]);
+});
+
+test("paused variables say so and can be selected, one by one or all together", async () => {
+  const app = start(["PAUSED", "EMPTY", "FAST", "GOOD"]);
+  app.archiver.answerMetadata = (name) => {
+    const answers: Record<string, MetadataReply> = {
+      PAUSED: metadataOf(name, { paused: true }),
+      EMPTY: { kind: "empty" },
+      FAST: metadataOf(name, { paused: true, computedEventRate: 10 }),
+    };
+    return answers[name] ?? metadataOf(name);
+  };
+  await app.search.run("*");
+  app.search.choose("EMPTY", "isSelected", true);
+  await settled();
+  expect(app.results().map(({ details, isSelected }) => ["reason" in details && details.reason, isSelected])).toEqual([
+    ["Paused", false],
+    ["Paused or without details", true],
+    ["Paused", false],
+    [false, false],
+  ]);
+  app.search.selectAll(true);
+  expect(app.search.take()).toEqual([
+    { name: "PAUSED", optimized: false, difference: false },
+    { name: "EMPTY", optimized: false, difference: false },
+    { name: "FAST", optimized: true, difference: false },
+    { name: "GOOD", optimized: false, difference: false },
+  ]);
 });
 
 describe("options", () => {
