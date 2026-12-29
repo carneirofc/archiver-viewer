@@ -1,5 +1,1115 @@
 [
   {
+    "reason": "View Data shows the milliseconds of a sample. v1.5.2 left them out. The middle of a bin of three seconds is at half a second.",
+    "differences": [
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 1 / time",
+        "was": "10/03/2024, 11:00:01",
+        "now": "10/03/2024, 11:00:01.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 2 / time",
+        "was": "10/03/2024, 11:00:04",
+        "now": "10/03/2024, 11:00:04.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 3 / time",
+        "was": "10/03/2024, 11:00:07",
+        "now": "10/03/2024, 11:00:07.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 4 / time",
+        "was": "10/03/2024, 11:00:10",
+        "now": "10/03/2024, 11:00:10.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 5 / time",
+        "was": "10/03/2024, 11:00:13",
+        "now": "10/03/2024, 11:00:13.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 6 / time",
+        "was": "10/03/2024, 11:00:16",
+        "now": "10/03/2024, 11:00:16.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 7 / time",
+        "was": "10/03/2024, 11:00:19",
+        "now": "10/03/2024, 11:00:19.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 8 / time",
+        "was": "10/03/2024, 11:00:22",
+        "now": "10/03/2024, 11:00:22.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 9 / time",
+        "was": "10/03/2024, 11:00:25",
+        "now": "10/03/2024, 11:00:25.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 10 / time",
+        "was": "10/03/2024, 11:00:28",
+        "now": "10/03/2024, 11:00:28.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 11 / time",
+        "was": "10/03/2024, 11:00:31",
+        "now": "10/03/2024, 11:00:31.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 12 / time",
+        "was": "10/03/2024, 11:00:34",
+        "now": "10/03/2024, 11:00:34.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 13 / time",
+        "was": "10/03/2024, 11:00:37",
+        "now": "10/03/2024, 11:00:37.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 14 / time",
+        "was": "10/03/2024, 11:00:40",
+        "now": "10/03/2024, 11:00:40.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 15 / time",
+        "was": "10/03/2024, 11:00:43",
+        "now": "10/03/2024, 11:00:43.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 16 / time",
+        "was": "10/03/2024, 11:00:46",
+        "now": "10/03/2024, 11:00:46.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 17 / time",
+        "was": "10/03/2024, 11:00:49",
+        "now": "10/03/2024, 11:00:49.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 18 / time",
+        "was": "10/03/2024, 11:00:52",
+        "now": "10/03/2024, 11:00:52.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 19 / time",
+        "was": "10/03/2024, 11:00:55",
+        "now": "10/03/2024, 11:00:55.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 20 / time",
+        "was": "10/03/2024, 11:00:58",
+        "now": "10/03/2024, 11:00:58.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 21 / time",
+        "was": "10/03/2024, 11:01:01",
+        "now": "10/03/2024, 11:01:01.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 22 / time",
+        "was": "10/03/2024, 11:01:04",
+        "now": "10/03/2024, 11:01:04.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 23 / time",
+        "was": "10/03/2024, 11:01:07",
+        "now": "10/03/2024, 11:01:07.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 24 / time",
+        "was": "10/03/2024, 11:01:10",
+        "now": "10/03/2024, 11:01:10.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 25 / time",
+        "was": "10/03/2024, 11:01:13",
+        "now": "10/03/2024, 11:01:13.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 26 / time",
+        "was": "10/03/2024, 11:01:16",
+        "now": "10/03/2024, 11:01:16.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 27 / time",
+        "was": "10/03/2024, 11:01:19",
+        "now": "10/03/2024, 11:01:19.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 28 / time",
+        "was": "10/03/2024, 11:01:22",
+        "now": "10/03/2024, 11:01:22.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 29 / time",
+        "was": "10/03/2024, 11:01:25",
+        "now": "10/03/2024, 11:01:25.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 30 / time",
+        "was": "10/03/2024, 11:01:28",
+        "now": "10/03/2024, 11:01:28.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 31 / time",
+        "was": "10/03/2024, 11:01:31",
+        "now": "10/03/2024, 11:01:31.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 32 / time",
+        "was": "10/03/2024, 11:01:34",
+        "now": "10/03/2024, 11:01:34.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 33 / time",
+        "was": "10/03/2024, 11:01:37",
+        "now": "10/03/2024, 11:01:37.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 34 / time",
+        "was": "10/03/2024, 11:01:40",
+        "now": "10/03/2024, 11:01:40.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 35 / time",
+        "was": "10/03/2024, 11:01:43",
+        "now": "10/03/2024, 11:01:43.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 36 / time",
+        "was": "10/03/2024, 11:01:46",
+        "now": "10/03/2024, 11:01:46.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 37 / time",
+        "was": "10/03/2024, 11:01:49",
+        "now": "10/03/2024, 11:01:49.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 38 / time",
+        "was": "10/03/2024, 11:01:52",
+        "now": "10/03/2024, 11:01:52.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 39 / time",
+        "was": "10/03/2024, 11:01:55",
+        "now": "10/03/2024, 11:01:55.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 40 / time",
+        "was": "10/03/2024, 11:01:58",
+        "now": "10/03/2024, 11:01:58.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 41 / time",
+        "was": "10/03/2024, 11:02:01",
+        "now": "10/03/2024, 11:02:01.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 42 / time",
+        "was": "10/03/2024, 11:02:04",
+        "now": "10/03/2024, 11:02:04.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 43 / time",
+        "was": "10/03/2024, 11:02:07",
+        "now": "10/03/2024, 11:02:07.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 44 / time",
+        "was": "10/03/2024, 11:02:10",
+        "now": "10/03/2024, 11:02:10.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 45 / time",
+        "was": "10/03/2024, 11:02:13",
+        "now": "10/03/2024, 11:02:13.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 46 / time",
+        "was": "10/03/2024, 11:02:16",
+        "now": "10/03/2024, 11:02:16.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 47 / time",
+        "was": "10/03/2024, 11:02:19",
+        "now": "10/03/2024, 11:02:19.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 48 / time",
+        "was": "10/03/2024, 11:02:22",
+        "now": "10/03/2024, 11:02:22.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 49 / time",
+        "was": "10/03/2024, 11:02:25",
+        "now": "10/03/2024, 11:02:25.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 50 / time",
+        "was": "10/03/2024, 11:02:28",
+        "now": "10/03/2024, 11:02:28.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 51 / time",
+        "was": "10/03/2024, 11:02:31",
+        "now": "10/03/2024, 11:02:31.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 52 / time",
+        "was": "10/03/2024, 11:02:34",
+        "now": "10/03/2024, 11:02:34.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 53 / time",
+        "was": "10/03/2024, 11:02:37",
+        "now": "10/03/2024, 11:02:37.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 54 / time",
+        "was": "10/03/2024, 11:02:40",
+        "now": "10/03/2024, 11:02:40.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 55 / time",
+        "was": "10/03/2024, 11:02:43",
+        "now": "10/03/2024, 11:02:43.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 56 / time",
+        "was": "10/03/2024, 11:02:46",
+        "now": "10/03/2024, 11:02:46.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 57 / time",
+        "was": "10/03/2024, 11:02:49",
+        "now": "10/03/2024, 11:02:49.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 58 / time",
+        "was": "10/03/2024, 11:02:52",
+        "now": "10/03/2024, 11:02:52.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 59 / time",
+        "was": "10/03/2024, 11:02:55",
+        "now": "10/03/2024, 11:02:55.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 60 / time",
+        "was": "10/03/2024, 11:02:58",
+        "now": "10/03/2024, 11:02:58.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 61 / time",
+        "was": "10/03/2024, 11:03:01",
+        "now": "10/03/2024, 11:03:01.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 62 / time",
+        "was": "10/03/2024, 11:03:04",
+        "now": "10/03/2024, 11:03:04.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 63 / time",
+        "was": "10/03/2024, 11:03:07",
+        "now": "10/03/2024, 11:03:07.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 64 / time",
+        "was": "10/03/2024, 11:03:10",
+        "now": "10/03/2024, 11:03:10.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 65 / time",
+        "was": "10/03/2024, 11:03:13",
+        "now": "10/03/2024, 11:03:13.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 66 / time",
+        "was": "10/03/2024, 11:03:16",
+        "now": "10/03/2024, 11:03:16.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 67 / time",
+        "was": "10/03/2024, 11:03:19",
+        "now": "10/03/2024, 11:03:19.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 68 / time",
+        "was": "10/03/2024, 11:03:22",
+        "now": "10/03/2024, 11:03:22.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 69 / time",
+        "was": "10/03/2024, 11:03:25",
+        "now": "10/03/2024, 11:03:25.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 70 / time",
+        "was": "10/03/2024, 11:03:28",
+        "now": "10/03/2024, 11:03:28.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 71 / time",
+        "was": "10/03/2024, 11:03:31",
+        "now": "10/03/2024, 11:03:31.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 72 / time",
+        "was": "10/03/2024, 11:03:34",
+        "now": "10/03/2024, 11:03:34.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 73 / time",
+        "was": "10/03/2024, 11:03:37",
+        "now": "10/03/2024, 11:03:37.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 74 / time",
+        "was": "10/03/2024, 11:03:40",
+        "now": "10/03/2024, 11:03:40.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 75 / time",
+        "was": "10/03/2024, 11:03:43",
+        "now": "10/03/2024, 11:03:43.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 76 / time",
+        "was": "10/03/2024, 11:03:46",
+        "now": "10/03/2024, 11:03:46.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 77 / time",
+        "was": "10/03/2024, 11:03:49",
+        "now": "10/03/2024, 11:03:49.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 78 / time",
+        "was": "10/03/2024, 11:03:52",
+        "now": "10/03/2024, 11:03:52.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 79 / time",
+        "was": "10/03/2024, 11:03:55",
+        "now": "10/03/2024, 11:03:55.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 80 / time",
+        "was": "10/03/2024, 11:03:58",
+        "now": "10/03/2024, 11:03:58.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 81 / time",
+        "was": "10/03/2024, 11:04:01",
+        "now": "10/03/2024, 11:04:01.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 82 / time",
+        "was": "10/03/2024, 11:04:04",
+        "now": "10/03/2024, 11:04:04.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 83 / time",
+        "was": "10/03/2024, 11:04:07",
+        "now": "10/03/2024, 11:04:07.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 84 / time",
+        "was": "10/03/2024, 11:04:10",
+        "now": "10/03/2024, 11:04:10.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 85 / time",
+        "was": "10/03/2024, 11:04:13",
+        "now": "10/03/2024, 11:04:13.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 86 / time",
+        "was": "10/03/2024, 11:04:16",
+        "now": "10/03/2024, 11:04:16.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 87 / time",
+        "was": "10/03/2024, 11:04:19",
+        "now": "10/03/2024, 11:04:19.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 88 / time",
+        "was": "10/03/2024, 11:04:22",
+        "now": "10/03/2024, 11:04:22.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 89 / time",
+        "was": "10/03/2024, 11:04:25",
+        "now": "10/03/2024, 11:04:25.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 90 / time",
+        "was": "10/03/2024, 11:04:28",
+        "now": "10/03/2024, 11:04:28.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 91 / time",
+        "was": "10/03/2024, 11:04:31",
+        "now": "10/03/2024, 11:04:31.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 92 / time",
+        "was": "10/03/2024, 11:04:34",
+        "now": "10/03/2024, 11:04:34.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 93 / time",
+        "was": "10/03/2024, 11:04:37",
+        "now": "10/03/2024, 11:04:37.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 94 / time",
+        "was": "10/03/2024, 11:04:40",
+        "now": "10/03/2024, 11:04:40.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 95 / time",
+        "was": "10/03/2024, 11:04:43",
+        "now": "10/03/2024, 11:04:43.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 96 / time",
+        "was": "10/03/2024, 11:04:46",
+        "now": "10/03/2024, 11:04:46.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 97 / time",
+        "was": "10/03/2024, 11:04:49",
+        "now": "10/03/2024, 11:04:49.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 98 / time",
+        "was": "10/03/2024, 11:04:52",
+        "now": "10/03/2024, 11:04:52.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 99 / time",
+        "was": "10/03/2024, 11:04:55",
+        "now": "10/03/2024, 11:04:55.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 100 / time",
+        "was": "10/03/2024, 11:04:58",
+        "now": "10/03/2024, 11:04:58.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 101 / time",
+        "was": "10/03/2024, 11:05:01",
+        "now": "10/03/2024, 11:05:01.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 102 / time",
+        "was": "10/03/2024, 11:05:04",
+        "now": "10/03/2024, 11:05:04.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 103 / time",
+        "was": "10/03/2024, 11:05:07",
+        "now": "10/03/2024, 11:05:07.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 104 / time",
+        "was": "10/03/2024, 11:05:10",
+        "now": "10/03/2024, 11:05:10.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 105 / time",
+        "was": "10/03/2024, 11:05:13",
+        "now": "10/03/2024, 11:05:13.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 106 / time",
+        "was": "10/03/2024, 11:05:16",
+        "now": "10/03/2024, 11:05:16.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 107 / time",
+        "was": "10/03/2024, 11:05:19",
+        "now": "10/03/2024, 11:05:19.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 108 / time",
+        "was": "10/03/2024, 11:05:22",
+        "now": "10/03/2024, 11:05:22.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 109 / time",
+        "was": "10/03/2024, 11:05:25",
+        "now": "10/03/2024, 11:05:25.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 110 / time",
+        "was": "10/03/2024, 11:05:28",
+        "now": "10/03/2024, 11:05:28.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 111 / time",
+        "was": "10/03/2024, 11:05:31",
+        "now": "10/03/2024, 11:05:31.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 112 / time",
+        "was": "10/03/2024, 11:05:34",
+        "now": "10/03/2024, 11:05:34.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 113 / time",
+        "was": "10/03/2024, 11:05:37",
+        "now": "10/03/2024, 11:05:37.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 114 / time",
+        "was": "10/03/2024, 11:05:40",
+        "now": "10/03/2024, 11:05:40.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 115 / time",
+        "was": "10/03/2024, 11:05:43",
+        "now": "10/03/2024, 11:05:43.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 116 / time",
+        "was": "10/03/2024, 11:05:46",
+        "now": "10/03/2024, 11:05:46.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 117 / time",
+        "was": "10/03/2024, 11:05:49",
+        "now": "10/03/2024, 11:05:49.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 118 / time",
+        "was": "10/03/2024, 11:05:52",
+        "now": "10/03/2024, 11:05:52.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 119 / time",
+        "was": "10/03/2024, 11:05:55",
+        "now": "10/03/2024, 11:05:55.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 120 / time",
+        "was": "10/03/2024, 11:05:58",
+        "now": "10/03/2024, 11:05:58.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 121 / time",
+        "was": "10/03/2024, 11:06:01",
+        "now": "10/03/2024, 11:06:01.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 122 / time",
+        "was": "10/03/2024, 11:06:04",
+        "now": "10/03/2024, 11:06:04.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 123 / time",
+        "was": "10/03/2024, 11:06:07",
+        "now": "10/03/2024, 11:06:07.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 124 / time",
+        "was": "10/03/2024, 11:06:10",
+        "now": "10/03/2024, 11:06:10.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 125 / time",
+        "was": "10/03/2024, 11:06:13",
+        "now": "10/03/2024, 11:06:13.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 126 / time",
+        "was": "10/03/2024, 11:06:16",
+        "now": "10/03/2024, 11:06:16.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 127 / time",
+        "was": "10/03/2024, 11:06:19",
+        "now": "10/03/2024, 11:06:19.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 128 / time",
+        "was": "10/03/2024, 11:06:22",
+        "now": "10/03/2024, 11:06:22.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 129 / time",
+        "was": "10/03/2024, 11:06:25",
+        "now": "10/03/2024, 11:06:25.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 130 / time",
+        "was": "10/03/2024, 11:06:28",
+        "now": "10/03/2024, 11:06:28.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 131 / time",
+        "was": "10/03/2024, 11:06:31",
+        "now": "10/03/2024, 11:06:31.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 132 / time",
+        "was": "10/03/2024, 11:06:34",
+        "now": "10/03/2024, 11:06:34.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 133 / time",
+        "was": "10/03/2024, 11:06:37",
+        "now": "10/03/2024, 11:06:37.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 134 / time",
+        "was": "10/03/2024, 11:06:40",
+        "now": "10/03/2024, 11:06:40.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 135 / time",
+        "was": "10/03/2024, 11:06:43",
+        "now": "10/03/2024, 11:06:43.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 136 / time",
+        "was": "10/03/2024, 11:06:46",
+        "now": "10/03/2024, 11:06:46.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 137 / time",
+        "was": "10/03/2024, 11:06:49",
+        "now": "10/03/2024, 11:06:49.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 138 / time",
+        "was": "10/03/2024, 11:06:52",
+        "now": "10/03/2024, 11:06:52.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 139 / time",
+        "was": "10/03/2024, 11:06:55",
+        "now": "10/03/2024, 11:06:55.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 140 / time",
+        "was": "10/03/2024, 11:06:58",
+        "now": "10/03/2024, 11:06:58.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 141 / time",
+        "was": "10/03/2024, 11:07:01",
+        "now": "10/03/2024, 11:07:01.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 142 / time",
+        "was": "10/03/2024, 11:07:04",
+        "now": "10/03/2024, 11:07:04.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 143 / time",
+        "was": "10/03/2024, 11:07:07",
+        "now": "10/03/2024, 11:07:07.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 144 / time",
+        "was": "10/03/2024, 11:07:10",
+        "now": "10/03/2024, 11:07:10.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 145 / time",
+        "was": "10/03/2024, 11:07:13",
+        "now": "10/03/2024, 11:07:13.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 146 / time",
+        "was": "10/03/2024, 11:07:16",
+        "now": "10/03/2024, 11:07:16.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 147 / time",
+        "was": "10/03/2024, 11:07:19",
+        "now": "10/03/2024, 11:07:19.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 148 / time",
+        "was": "10/03/2024, 11:07:22",
+        "now": "10/03/2024, 11:07:22.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 149 / time",
+        "was": "10/03/2024, 11:07:25",
+        "now": "10/03/2024, 11:07:25.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 150 / time",
+        "was": "10/03/2024, 11:07:28",
+        "now": "10/03/2024, 11:07:28.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 151 / time",
+        "was": "10/03/2024, 11:07:31",
+        "now": "10/03/2024, 11:07:31.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 152 / time",
+        "was": "10/03/2024, 11:07:34",
+        "now": "10/03/2024, 11:07:34.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 153 / time",
+        "was": "10/03/2024, 11:07:37",
+        "now": "10/03/2024, 11:07:37.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 154 / time",
+        "was": "10/03/2024, 11:07:40",
+        "now": "10/03/2024, 11:07:40.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 155 / time",
+        "was": "10/03/2024, 11:07:43",
+        "now": "10/03/2024, 11:07:43.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 156 / time",
+        "was": "10/03/2024, 11:07:46",
+        "now": "10/03/2024, 11:07:46.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 157 / time",
+        "was": "10/03/2024, 11:07:49",
+        "now": "10/03/2024, 11:07:49.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 158 / time",
+        "was": "10/03/2024, 11:07:52",
+        "now": "10/03/2024, 11:07:52.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 159 / time",
+        "was": "10/03/2024, 11:07:55",
+        "now": "10/03/2024, 11:07:55.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 160 / time",
+        "was": "10/03/2024, 11:07:58",
+        "now": "10/03/2024, 11:07:58.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 161 / time",
+        "was": "10/03/2024, 11:08:01",
+        "now": "10/03/2024, 11:08:01.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 162 / time",
+        "was": "10/03/2024, 11:08:04",
+        "now": "10/03/2024, 11:08:04.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 163 / time",
+        "was": "10/03/2024, 11:08:07",
+        "now": "10/03/2024, 11:08:07.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 164 / time",
+        "was": "10/03/2024, 11:08:10",
+        "now": "10/03/2024, 11:08:10.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 165 / time",
+        "was": "10/03/2024, 11:08:13",
+        "now": "10/03/2024, 11:08:13.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 166 / time",
+        "was": "10/03/2024, 11:08:16",
+        "now": "10/03/2024, 11:08:16.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 167 / time",
+        "was": "10/03/2024, 11:08:19",
+        "now": "10/03/2024, 11:08:19.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 168 / time",
+        "was": "10/03/2024, 11:08:22",
+        "now": "10/03/2024, 11:08:22.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 169 / time",
+        "was": "10/03/2024, 11:08:25",
+        "now": "10/03/2024, 11:08:25.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 170 / time",
+        "was": "10/03/2024, 11:08:28",
+        "now": "10/03/2024, 11:08:28.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 171 / time",
+        "was": "10/03/2024, 11:08:31",
+        "now": "10/03/2024, 11:08:31.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 172 / time",
+        "was": "10/03/2024, 11:08:34",
+        "now": "10/03/2024, 11:08:34.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 173 / time",
+        "was": "10/03/2024, 11:08:37",
+        "now": "10/03/2024, 11:08:37.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 174 / time",
+        "was": "10/03/2024, 11:08:40",
+        "now": "10/03/2024, 11:08:40.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 175 / time",
+        "was": "10/03/2024, 11:08:43",
+        "now": "10/03/2024, 11:08:43.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 176 / time",
+        "was": "10/03/2024, 11:08:46",
+        "now": "10/03/2024, 11:08:46.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 177 / time",
+        "was": "10/03/2024, 11:08:49",
+        "now": "10/03/2024, 11:08:49.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 178 / time",
+        "was": "10/03/2024, 11:08:52",
+        "now": "10/03/2024, 11:08:52.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 179 / time",
+        "was": "10/03/2024, 11:08:55",
+        "now": "10/03/2024, 11:08:55.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 180 / time",
+        "was": "10/03/2024, 11:08:58",
+        "now": "10/03/2024, 11:08:58.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 181 / time",
+        "was": "10/03/2024, 11:09:01",
+        "now": "10/03/2024, 11:09:01.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 182 / time",
+        "was": "10/03/2024, 11:09:04",
+        "now": "10/03/2024, 11:09:04.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 183 / time",
+        "was": "10/03/2024, 11:09:07",
+        "now": "10/03/2024, 11:09:07.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 184 / time",
+        "was": "10/03/2024, 11:09:10",
+        "now": "10/03/2024, 11:09:10.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 185 / time",
+        "was": "10/03/2024, 11:09:13",
+        "now": "10/03/2024, 11:09:13.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 186 / time",
+        "was": "10/03/2024, 11:09:16",
+        "now": "10/03/2024, 11:09:16.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 187 / time",
+        "was": "10/03/2024, 11:09:19",
+        "now": "10/03/2024, 11:09:19.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 188 / time",
+        "was": "10/03/2024, 11:09:22",
+        "now": "10/03/2024, 11:09:22.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 189 / time",
+        "was": "10/03/2024, 11:09:25",
+        "now": "10/03/2024, 11:09:25.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 190 / time",
+        "was": "10/03/2024, 11:09:28",
+        "now": "10/03/2024, 11:09:28.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 191 / time",
+        "was": "10/03/2024, 11:09:31",
+        "now": "10/03/2024, 11:09:31.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 192 / time",
+        "was": "10/03/2024, 11:09:34",
+        "now": "10/03/2024, 11:09:34.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 193 / time",
+        "was": "10/03/2024, 11:09:37",
+        "now": "10/03/2024, 11:09:37.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 194 / time",
+        "was": "10/03/2024, 11:09:40",
+        "now": "10/03/2024, 11:09:40.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 195 / time",
+        "was": "10/03/2024, 11:09:43",
+        "now": "10/03/2024, 11:09:43.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 196 / time",
+        "was": "10/03/2024, 11:09:46",
+        "now": "10/03/2024, 11:09:46.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 197 / time",
+        "was": "10/03/2024, 11:09:49",
+        "now": "10/03/2024, 11:09:49.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 198 / time",
+        "was": "10/03/2024, 11:09:52",
+        "now": "10/03/2024, 11:09:52.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 199 / time",
+        "was": "10/03/2024, 11:09:55",
+        "now": "10/03/2024, 11:09:55.500"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 200 / time",
+        "was": "10/03/2024, 11:09:58",
+        "now": "10/03/2024, 11:09:58.500"
+      }
+    ]
+  },
+  {
+    "reason": "View Data ends at the end of the window, with the value in force there. v1.5.2 also listed the last average, whose middle is after the end.",
+    "differences": [
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 201 / time",
+        "was": "10/03/2024, 11:10:01",
+        "now": "10/03/2024, 11:10:00"
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 201 / value",
+        "was": 0,
+        "now": -1.673
+      }
+    ]
+  },
+  {
+    "reason": "View Data shows as many decimals as the precision of the PV, here three. v1.5.2 showed four significant digits. The averages have more decimals than that.",
+    "differences": [
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 26 / value",
+        "was": -0.8373,
+        "now": -0.837
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 30 / value",
+        "was": -10.35,
+        "now": -10.36
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 76 / value",
+        "was": -0.8373,
+        "now": -0.837
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 80 / value",
+        "was": -10.35,
+        "now": -10.36
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 126 / value",
+        "was": -0.8373,
+        "now": -0.837
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 130 / value",
+        "was": -10.35,
+        "now": -10.36
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 176 / value",
+        "was": -0.8373,
+        "now": -0.837
+      },
+      {
+        "where": "compressed link with options / 2 samples of the averages / result / 180 / value",
+        "was": -10.35,
+        "now": -10.36
+      }
+    ]
+  },
+  {
+    "reason": "The workbook has the number of elements of a PV in the NELM column. The archiver sends elementCount, v1.5.2 looked for NELM (issue 117).",
+    "differences": [
+      {
+        "where": "export / 1 workbook / result / Sheet Info / 0 / NELM",
+        "was": null,
+        "now": 1
+      },
+      {
+        "where": "export / 1 workbook / result / Sheet Info / 1 / NELM",
+        "was": null,
+        "now": 1
+      },
+      {
+        "where": "window that starts between two samples / 2 workbook / result / Sheet Info / 0 / NELM",
+        "was": null,
+        "now": 1
+      },
+      {
+        "where": "window that starts between two samples / 2 workbook / result / Sheet Info / 1 / NELM",
+        "was": null,
+        "now": 1
+      }
+    ]
+  },
+  {
+    "reason": "The workbook has the host name of a PV. The archiver sends hostName, v1.5.2 looked for hostname (issue 62).",
+    "differences": [
+      {
+        "where": "export / 1 workbook / result / Sheet Info / 0 / hostName",
+        "was": null,
+        "now": "fake-host-01"
+      },
+      {
+        "where": "export / 1 workbook / result / Sheet Info / 1 / hostName",
+        "was": null,
+        "now": "fake-host-vacuum"
+      },
+      {
+        "where": "window that starts between two samples / 2 workbook / result / Sheet Info / 0 / hostName",
+        "was": null,
+        "now": "fake-host-01"
+      }
+    ]
+  },
+  {
     "reason": "A link with only a start works. v1.5.2 stopped with an error (issue 40).",
     "differences": [
       {

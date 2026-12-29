@@ -66,6 +66,27 @@ test("a plain link with percent-encoded names is accepted", async ({ viewer, arc
   expect(archiver.dataRequests()).toEqual([{ pv: CURRENT.name, from: utc("14:00:00"), to: utc("14:10:00") }]);
 });
 
+for (const name of ["FAKE:Demo-Beam:Hash#1", "FAKE:Demo-Beam:Plus+1"]) {
+  test(`${name} loads raw and averaged, and opens again from its own link`, async ({ page, viewer, archiver }) => {
+    archiver.variables.set(name, { ...CURRENT, name });
+    const encoded = encodeURIComponent(name);
+
+    for (const link of [`optimized_10(${encoded})`, encoded]) {
+      archiver.forgetRequests();
+      await viewer.open(plainLink(inTestWindow(link)));
+      await page.reload();
+      await viewer.settled();
+
+      const range = { from: utc("14:00:00"), to: utc("14:10:00") };
+      const request = { pv: decodeURIComponent(link), ...range };
+      expect(archiver.metadataRequests()).toEqual([`main ${name}`, `main ${name}`]);
+      expect(archiver.dataRequests()).toEqual([request, request]);
+      await viewer.expectEntries([{ name, unit: "mA", optimised: link !== encoded }]);
+      await viewer.expectPlottedColors(["#5d5eac"]);
+    }
+  });
+}
+
 test("a compressed link restores colours, optimisation and difference", async ({ viewer, archiver }) => {
   await viewer.open(
     compressedLink(

@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { originalArchiver, samplesUrl } from "../../archiver/addresses";
+import { metadataUrls, originalArchiver, samplesUrl } from "../../archiver/addresses";
 import { createArchiver, createUnknownArchiver } from "../../archiver/archiver";
 import { loadSamples } from "../../archiver/loadSamples";
 
@@ -47,13 +47,44 @@ describe("addresses", () => {
     expect(ask(false)).toBe(`${HOST}/retrieval/data/getData.json?pv=FAKE:Demo&${period}`);
     expect(ask(true)).toBe(`${HOST}/retrieval/data/getData.json?pv=optimized_800(FAKE:Demo)&${period}`);
   });
+
+  const addressesOf = (name: string): readonly string[] => [
+    ...metadataUrls(originalArchiver("http:"), name),
+    samplesUrl(HOST, { name, window, source: { optimized: false, bins: 800 } }),
+    samplesUrl(HOST, { name, window, source: { optimized: true, bins: 800 } }),
+  ];
+
+  test.each(["FAKE:Demo-Beam_2:Value.EGU", "FAKE/Demo;1=2,3@4"])("the name %s is sent byte for byte", (name) => {
+    const [main, beamlines, raw, averaged] = addressesOf(name);
+    expect(main).toBe(`${HOST}/retrieval/bpl/getMetadata?pv=${name}`);
+    expect(beamlines).toBe(`${HOST}/archiver-beamlines/retrieval/bpl/getMetadata?pv=${name}`);
+    expect(raw).toContain(`?pv=${name}&from=2024-03-10T14:00:00.000Z&`);
+    expect(averaged).toContain(`?pv=optimized_800(${name})&from=2024-03-10T14:00:00.000Z&`);
+  });
+
+  test.each(["FAKE:Hash#1", "FAKE:Plus+1", "FAKE:A&to=B", "FAKE:100%41", "FAKE:{Dev:1}[2] <é>"])(
+    "the name %s arrives whole",
+    (name) => {
+      const received = addressesOf(name).map((address) => {
+        const { hash, searchParams } = new URL(address);
+        return [searchParams.get("pv"), hash];
+      });
+      expect(received).toEqual([
+        [name, ""],
+        [name, ""],
+        [name, ""],
+        [`optimized_800(${name})`, ""],
+      ]);
+      expect(addressesOf(name).join("")).toMatch(/^[\w\-.~!$'()*,;=:@/?&%]+$/);
+    }
+  );
 });
 
 describe("metadata", () => {
   const found = JSON.stringify({
     pvName: "FAKE:Demo",
     DBRType: "DBR_SCALAR_DOUBLE",
-    NELM: "1",
+    elementCount: "1",
     PREC: "3.0",
     EGU: "mA",
     scalar: "true",
@@ -62,7 +93,7 @@ describe("metadata", () => {
     samplingMethod: "MONITOR",
     samplingPeriod: "1.0",
     applianceIdentity: "fake-appliance",
-    hostname: "fake-host-01",
+    hostName: "fake-host-01",
   });
 
   test("the fields are read into their types", async () => {
@@ -83,6 +114,15 @@ describe("metadata", () => {
         applianceIdentity: "fake-appliance",
         hostName: "fake-host-01",
       },
+    });
+  });
+
+  test("an enum has no host name and no unit in the reply", async () => {
+    const body = JSON.stringify({ pvName: "FAKE:Demo", DBRType: "DBR_SCALAR_ENUM", scalar: "true" });
+    const archiver = archiverWith(fakeFetch({ [METADATA]: { body } }));
+    expect(await archiver.metadata("FAKE:Demo", open)).toMatchObject({
+      kind: "found",
+      metadata: { hostName: undefined, EGU: undefined },
     });
   });
 
@@ -145,10 +185,20 @@ describe("samples", () => {
     expect([...(samples?.values ?? [])]).toEqual([5]);
   });
 
+  test("a text that contains the words of a refusal is a sample like any other", async () => {
+    const sample = '{ "secs": 1, "val": "say \\"hi\\" NaN Bad Request", "nanos": 0, "severity":0, "status":0 }';
+    const body = `[ \n{ "meta": { "name": "FAKE:Demo" , "PREC": "0" },\n"data": [ \n${sample}\n] }\n ]\n`;
+    const samples = await archiverWith(fakeFetch({ [url]: { body } })).samples(request, open);
+    expect([...(samples?.specials ?? [])]).toEqual([[0, 'say "hi" NaN Bad Request']]);
+  });
+
   test.each([
     ["network", new Error("offline")],
     ["status", { status: 503, body: "" }],
+    ["status", { status: 400, body: "<h1>HTTP Status 400 – Bad Request</h1>" }],
     ["refused", { body: "Bad Request" }],
+    ["refused", { body: "<h1>HTTP Status 400 – Bad Request</h1>" }],
+    ["refused", { body: '{"status": "Bad Request"}' }],
     ["malformed", { body: "<html>" }],
   ])("a failure is of the kind %s", async (failure, answer) => {
     await expect(archiverWith(fakeFetch({ [url]: answer })).samples(request, open)).rejects.toMatchObject({

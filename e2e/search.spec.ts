@@ -32,6 +32,7 @@ test("a search lists the matching variables with their details", async ({ viewer
     "main-appliance",
     "fake-host-vacuum",
   ]);
+  await expect(row(viewer, MODE.name).getByRole("cell").last()).toBeEmpty();
   await viewer.capture("search-results");
 });
 

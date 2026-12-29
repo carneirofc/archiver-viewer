@@ -97,11 +97,12 @@ async function answerAsArchiver(context) {
     async (route) => {
       waiting += 1;
       const { status, body } = answer(new URL(route.request().url()));
-      await route.fulfill({
-        status,
-        json: body,
-        headers: { "Access-Control-Allow-Origin": "*" },
-      });
+      const headers = { "Access-Control-Allow-Origin": "*" };
+      await route.fulfill(
+        typeof body === "string"
+          ? { status, headers, body, contentType: "text/html;charset=utf-8" }
+          : { status, headers, json: body },
+      );
       waiting -= 1;
       lastChange = Date.now();
     },
