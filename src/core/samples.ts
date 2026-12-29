@@ -16,6 +16,8 @@ export interface SampleColumns {
 export interface SampleDescription {
   readonly unit: string | undefined;
   readonly precision: number;
+  /** The most elements that one sample came with, when there are several. Averages always come with five numbers. */
+  readonly elements?: number | undefined;
 }
 
 export interface Samples extends SampleColumns {

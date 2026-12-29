@@ -43,25 +43,34 @@ async function expectSamplesOf(
   return archived;
 }
 
+const FIRST_ONLY = `Chart: ${WAVEFORM} holds several values at a time, such as a waveform. The chart, View Data and the Excel file have only the first of them.`;
+
 const TYPES = [
   { type: "a double", name: CURRENT, dbrType: "DBR_SCALAR_DOUBLE", isLine: true },
   { type: "a long", name: TURN_COUNT, dbrType: "DBR_SCALAR_INT", isLine: true },
   { type: "an enum", name: SHUTTER, dbrType: "DBR_SCALAR_ENUM", isLine: true },
   { type: "a text that changes", name: SHUTTER_TEXT, dbrType: "DBR_SCALAR_STRING", isLine: false },
   { type: "a text with quotes and NaN", name: REMARK, dbrType: "DBR_SCALAR_STRING", isLine: false },
-  { type: "a waveform, by its first element", name: WAVEFORM, dbrType: "DBR_WAVEFORM_DOUBLE", isLine: true },
+  {
+    type: "a waveform, by its first element",
+    name: WAVEFORM,
+    dbrType: "DBR_WAVEFORM_DOUBLE",
+    isLine: true,
+    alert: FIRST_ONLY,
+  },
   { type: "NaN and Infinity", name: NOT_FINITE, dbrType: "DBR_SCALAR_DOUBLE", isLine: true },
   { type: "a name with #", name: COIL, dbrType: "DBR_SCALAR_DOUBLE", isLine: true },
   { type: "samples on the whole second", name: WHOLE_SECOND, dbrType: "DBR_SCALAR_DOUBLE", isLine: true },
 ];
 
-for (const { type, name, dbrType, isLine } of TYPES) {
+for (const { type, name, dbrType, isLine, alert = "No alerts" } of TYPES) {
   test(`the raw samples of the archiver are shown for ${type}`, async ({ viewer, archiver, period }) => {
     expect(await archiver.metadata(name)).toMatchObject({ DBRType: dbrType });
     await viewer.open(linkTo(period, name));
 
     await expectSamplesOf(viewer, archiver, name, period);
-    await expect(viewer.latestAlert).toHaveText("No alerts");
+    await expect(viewer.latestAlert).toHaveText(alert);
+    await expect(viewer.button(`Alerts (${alert === "No alerts" ? 0 : 1})`)).toBeVisible();
     await expect.poll(() => viewer.plottedColors()).toHaveLength(isLine ? 1 : 0);
   });
 }

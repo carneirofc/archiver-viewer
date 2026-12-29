@@ -7,6 +7,7 @@ import {
   completedWith,
   expectsManySamples,
   hasDetails,
+  holdsSeveralValues,
   holdsStructure,
   UNKNOWN_DETAILS,
   type Variable,
@@ -44,6 +45,19 @@ export interface SeriesLoader {
 
 const describeWindow = ({ start, end }: TimeWindow): string =>
   `[${new Date(start).toString()}, ${new Date(end).toString()}]`;
+
+/** What the viewer cannot show of a PV. Without its details, its raw samples tell whether it holds several values. */
+function describeLimits(metadata: VariableMetadata | null, held: HeldSamples | null): string | null {
+  if (metadata !== null && holdsStructure(metadata)) {
+    return "holds a structure, which cannot be drawn. View Data and the Excel file have its values.";
+  }
+  const hasSeveral = held !== null && !held.source.optimized && held.description?.elements !== undefined;
+  if (hasSeveral || (metadata !== null && holdsSeveralValues(metadata))) {
+    const shown = "The chart, View Data and the Excel file have only the first of them.";
+    return `holds several values at a time, such as a waveform. ${shown}`;
+  }
+  return null;
+}
 
 /** Waits for a task, but not longer than a time or than the signal allows. */
 function untilWaited(clock: Clock, signal: AbortSignal, task: Promise<void>, milliseconds: number): Promise<void> {
@@ -109,15 +123,16 @@ export function createSeriesLoader(
     return !isKnown;
   };
 
-  const noticeStructure = (name: string, metadata: VariableMetadata): void => {
-    if (holdsStructure(metadata)) {
-      const advice = "View Data and the Excel file have its values.";
-      notify("warning", "Chart", `${name} holds a structure, which cannot be drawn. ${advice}`);
+  const noticeLimits = (name: string): void => {
+    const { metadata, held } = currentSeries(name);
+    const limits = describeLimits(metadata, held);
+    if (limits !== null) {
+      notify("warning", "Chart", `${name} ${limits}`);
     }
   };
 
   const adoptDetails = (name: string, reply: MetadataReply): void => {
-    const { metadata: known, status, updates } = currentSeries(name);
+    const { metadata: known, status, updates, held } = currentSeries(name);
     if (reply.kind === "empty" && known === null) {
       // The archiver sends no details of a paused PV, but it has the samples.
       setSeries(name, { metadata: UNKNOWN_DETAILS });
@@ -129,8 +144,8 @@ export function createSeriesLoader(
     setSeries(name, { metadata: completedWith(metadata, { unit: known?.EGU, precision: known?.PREC ?? NaN }) });
     if (status === "plotted") {
       const reported = metadata.pvName ?? name;
-      if (adoptReportedName(name, reported)) {
-        noticeStructure(reported, metadata);
+      if (adoptReportedName(name, reported) && describeLimits(known, held) === null) {
+        noticeLimits(reported);
       }
       if (reported !== name) {
         forgetRemoved();
@@ -249,8 +264,8 @@ export function createSeriesLoader(
       if (adoptReportedName(askedName, name)) {
         const kept = withoutDistantSamples(held, window, cause, currentView().variables.length);
         showLoaded(name, kept, attempt);
-        if (isFirstLoad && metadata !== null) {
-          noticeStructure(name, metadata);
+        if (isFirstLoad) {
+          noticeLimits(name);
         }
       }
     } catch (error) {

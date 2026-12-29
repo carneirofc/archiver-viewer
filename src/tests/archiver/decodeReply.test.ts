@@ -104,3 +104,13 @@ test("entries without a usable time are skipped", () => {
 test.each([["not json"], ["{}"], ["null"], ["[1]"], ['[{"meta": {}}]']])("%s is refused as malformed", (text) => {
   expect(() => decodeReply(text)).toThrow(MalformedReply);
 });
+
+test.each([
+  ["waveforms", ["[1.0,2.0]", "[1.0,2.0,3.0]"], 3],
+  ["waveforms with one element", ["[1.0]"], undefined],
+  ["empty waveforms", ["[]"], undefined],
+  ["numbers", ["5"], undefined],
+])("the description counts the elements of %s", (_values, values, elements) => {
+  const data = values.map((value, index) => entry(index, value)).join();
+  expect(decodeReply(`[{ "meta": {}, "data": [${data}] }]`)?.description?.elements).toBe(elements);
+});

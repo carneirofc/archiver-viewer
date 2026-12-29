@@ -414,6 +414,45 @@ describe("failures", () => {
     ]);
   });
 
+  describe("a variable that holds several values at a time", () => {
+    const NOTICE =
+      "Chart: A holds several values at a time, such as a waveform. The chart, View Data and the Excel file have only the first of them.";
+    const several = (request: SampleRequest): Samples => ({
+      ...everyMinute(request),
+      description: { unit: "mA", precision: 2, elements: 8 },
+    });
+    const waveform = metadataOf("A", { scalar: false, NELM: 8, DBRType: "DBR_WAVEFORM_DOUBLE" });
+
+    test.each<[string, string, MetadataReply]>([
+      ["its details", `?pv=A&${TEN_MINUTES}`, waveform],
+      ["its details, with averages", `?pv=optimized_50(A)&${TEN_MINUTES}`, waveform],
+      ["its samples while it is paused", `?pv=A&${TEN_MINUTES}`, { kind: "empty" }],
+      ["its samples when its details fail", `?pv=A&${TEN_MINUTES}`, { kind: "failed" }],
+    ])("says once that only the first is shown, known from %s", async (_description, query, details) => {
+      const app = await open(query, (archiver) => {
+        archiver.answerMetadata = () => details;
+        archiver.answerSamples = several;
+      });
+      const notices = () => app.alerts().filter((alert) => alert.startsWith("Chart: "));
+      expect(notices()).toEqual([NOTICE]);
+      await app.viewer.step(-1);
+      app.archiver.answerMetadata = () => waveform;
+      await app.clock.pass(30_000);
+      expect(notices()).toEqual([NOTICE]);
+    });
+
+    test.each<[string, string, MetadataReply]>([
+      ["an average of a variable without details", `?pv=optimized_50(A)&${TEN_MINUTES}`, { kind: "failed" }],
+      ["a waveform with one element", `?pv=A&${TEN_MINUTES}`, metadataOf("A", { scalar: false, NELM: 1 })],
+    ])("nothing is said about %s", async (_description, query, details) => {
+      const app = await open(query, (archiver) => {
+        archiver.answerMetadata = () => details;
+        archiver.answerSamples = (request) => (request.source.optimized ? several(request) : everyMinute(request));
+      });
+      expect(app.alerts().filter((alert) => alert.startsWith("Chart: "))).toEqual([]);
+    });
+  });
+
   test("a variable without averages is plotted raw, with a warning", async () => {
     const app = await open(`?pv=optimized_50(A)_diff&${TEN_MINUTES}`, (archiver) => {
       archiver.answerSamples = (request) => (request.source.optimized ? samplesOf() : everyMinute(request));

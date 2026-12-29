@@ -109,9 +109,23 @@ function toColumns(entries: readonly unknown[]): SampleColumns {
   };
 }
 
-function descriptionOf(meta: unknown): SampleDescription {
+function mostElements(entries: readonly unknown[]): number | undefined {
+  let most = 1;
+  for (const entry of entries) {
+    if (isRecord(entry) && Array.isArray(entry.val)) {
+      most = Math.max(most, entry.val.length);
+    }
+  }
+  return most > 1 ? most : undefined;
+}
+
+function descriptionOf(meta: unknown, entries: readonly unknown[]): SampleDescription {
   const { EGU, PREC } = isRecord(meta) ? meta : {};
-  return { unit: typeof EGU === "string" ? EGU : undefined, precision: numberOf(PREC) };
+  return {
+    unit: typeof EGU === "string" ? EGU : undefined,
+    precision: numberOf(PREC),
+    elements: mostElements(entries),
+  };
 }
 
 const isOrdered = (times: Float64Array): boolean =>
@@ -151,5 +165,6 @@ export function decodeReply(text: string): Samples | null {
   if (!isRecord(series) || !Array.isArray(series.data)) {
     throw new MalformedReply("The reply has a series without samples");
   }
-  return { ...makeSamples(inOrder(toColumns(series.data))), description: descriptionOf(series.meta) };
+  const { data, meta } = series;
+  return { ...makeSamples(inOrder(toColumns(data))), description: descriptionOf(meta, data) };
 }

@@ -117,6 +117,7 @@ Changes since 1.5.2.
 - The alert of a PV that could not be loaded ends with the reason: the HTTP status of the server, no connection, a reply that is cut off, a login page, no answer in time, too much data for the browser, or no samples. Before, all of these looked the same.
 - A PV shows its samples although its details fail to load or are slow. Before, it was "Not loaded" and its samples were dropped. Its unit and precision are taken from the reply with its samples until the details arrive. The viewer asks for them again after 30 seconds, and then less and less often. A PV that the archiver does not know is reported as before.
 - The search says "Details could not be loaded" when the archiver failed or was too slow, and such a PV can be selected, because its samples may still arrive. Plotting it asks for the details again. Before, it could not be selected.
+- A link with a PV that holds several values at a time, such as a waveform, shows an alert that the chart, **View Data** and the Excel file have only the first of them. Before, nothing said so.
 
 ### Security
 
