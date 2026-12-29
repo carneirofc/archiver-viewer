@@ -1,5 +1,6 @@
 import type { ArchiverLocation } from "../archiver/addresses";
 import type { Notify } from "./activity";
+import { isViewerPage } from "./viewerPage";
 
 const CONFIG_FILE = "config.json";
 const PROBLEMS_TITLE = "Settings of this installation";
@@ -167,8 +168,7 @@ export async function readInstallation(
       cache: "no-cache",
       signal: AbortSignal.timeout(DEADLINE),
     });
-    const isPageInstead = reply.headers.get("Content-Type")?.includes("text/html") ?? false;
-    if (MISSING.has(reply.status) || (reply.ok && isPageInstead)) {
+    if (MISSING.has(reply.status)) {
       return { installation: defaults, problems: [] };
     }
     if (!reply.ok) {
@@ -176,6 +176,12 @@ export async function readInstallation(
         defaults,
         `${CONFIG_FILE} could not be read, the server answered with status ${reply.status}`
       );
+    }
+    if (reply.headers.get("Content-Type")?.includes("text/html")) {
+      // Many servers answer a missing file with the page of the viewer. Any other page, such as a login, hides the file.
+      return isViewerPage(await reply.text())
+        ? { installation: defaults, problems: [] }
+        : withoutArchiver(defaults, `${CONFIG_FILE} could not be read, the server answered with another page`);
     }
     return parseInstallation(await reply.json(), defaults, folder);
   } catch (error) {

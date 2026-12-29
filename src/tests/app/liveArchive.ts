@@ -208,11 +208,12 @@ export async function openLive(names: readonly string[], { prepare, minutes = 10
   const archive = new LiveArchive();
   prepare?.(archive);
   const workers: InPageWorker[] = [];
-  const pool = createWorkerPool(4, () => {
+  const startWorker = () => {
     const worker = new InPageWorker(archive);
     workers.push(worker);
     return worker;
-  });
+  };
+  const pool = createWorkerPool(4, startWorker, () => undefined);
   const [from, to] = [Date.now() - minutes * 60 * SECOND, Date.now()].map((time) => new Date(time).toJSON());
   const address = new FakeAddress(`?${names.map((name) => `pv=${name}&`).join("")}from=${from}&to=${to}`);
   const viewer = createViewer({

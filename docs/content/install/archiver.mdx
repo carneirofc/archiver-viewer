@@ -17,10 +17,23 @@ If the archiver does not allow requests from other addresses, let the server of 
 
 ```nginx
 location /archiver/ {
-    proxy_pass https://archiver.example.org/;
+    resolver 192.0.2.53 valid=30s;
+    set $archiver archiver.example.org;
+    rewrite ^/archiver/(.*)$ /$1 break;
+    proxy_pass https://$archiver;
     proxy_ssl_server_name on;
+    proxy_read_timeout 130s;
 }
 ```
+
+Change two values:
+
+- **`resolver`** is the address of your DNS server. `/etc/resolv.conf` on the server, or in the container, names it. nginx asks this server only, so the archiver needs its full name, and `/etc/hosts` does not count.
+- **`$archiver`** is the host of the archiver, with a port if it needs one. For an archiver without HTTPS, write `http://$archiver` in `proxy_pass`.
+
+With the name in a variable, nginx looks it up again when `valid` has passed. A plain `proxy_pass https://archiver.example.org/;` keeps the address from its start: requests fail when the archiver moves, and nginx does not start at all while the name is unknown.
+
+The viewer waits up to 120 seconds for samples. Without `proxy_read_timeout`, nginx gives up after 60.
 
 ## Requests
 
